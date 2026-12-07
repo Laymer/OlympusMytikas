@@ -1,7 +1,7 @@
--- Olympus Mytikas - one window, two guild tools.
+-- Olympus Mytikas - one window, two guild tools and a Start here page.
 --
--- This file is only the shell. It builds a single window with two tabs and one
--- minimap button, then hands each tab its addon's existing window as a child.
+-- This file is only the shell. It builds a single window with three tabs and one
+-- minimap button, then hands the two tool tabs their addon's existing windows.
 -- It never changes either addon's rules, commands, guild protocol or data:
 --   Recruit      = OlympusRecruit 1.6.5  (global OlympusRecruit_BuildUI)
 --   Kill on Sight = KillOnSight 1.5.4     (global KillOnSight_BuildUI)
@@ -11,15 +11,22 @@
 local ADDON = ...
 OlympusMytikasLoaded = true
 
-if type(OlympusMytikasDB) ~= "table" then OlympusMytikasDB = {} end
+OlympusMytikasDB = OlympusMytikasDB or {}
 if type(OlympusMytikasDB.minimap) ~= "boolean" then OlympusMytikasDB.minimap = true end
 if type(OlympusMytikasDB.minimapAngle) ~= "number" then OlympusMytikasDB.minimapAngle = 200 end
 -- The button used to slide on a fixed 80 px ring (angle only). The distance is
 -- saved too now, so it can be dragged into the middle of the minimap or out
 -- past the rim. Old profiles without a radius keep the familiar 80.
 if type(OlympusMytikasDB.minimapRadius) ~= "number" then OlympusMytikasDB.minimapRadius = 80 end
-if OlympusMytikasDB.lastTab ~= "recruit" and OlympusMytikasDB.lastTab ~= "kos" then
+if OlympusMytikasDB.lastTab ~= "recruit" and OlympusMytikasDB.lastTab ~= "kos"
+	and OlympusMytikasDB.lastTab ~= "guide" then
 	OlympusMytikasDB.lastTab = "recruit"
+end
+-- The first time anybody opens the window, land on the plain-English guide.
+-- From then on remember whichever tab they actually used.
+if OlympusMytikasDB.guideSeen ~= true then
+	OlympusMytikasDB.lastTab = "guide"
+	OlympusMytikasDB.guideSeen = true
 end
 -- Saved with the addon's account-wide settings: the KoS half of this window can
 -- be switched off without touching Recruit. Old profiles with no flag keep it on.
@@ -34,16 +41,11 @@ local hiddenChat = {}
 local HIDDEN_MAX = 50
 local wrappedCommands = {}
 
-local function IsSecret(value)
-	return type(issecretvalue) == "function" and issecretvalue(value)
-end
-
 local function StripColors(s)
-	return s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+	return tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
 end
 
 local function IsOlympusLocal(text)
-	if IsSecret(text) or type(text) ~= "string" then return false end
 	local s = StripColors(text):gsub("^%s+", "")
 	return s:match("^Olympus:") ~= nil
 		or s:match("^Olympus%s") ~= nil
@@ -76,12 +78,6 @@ local function ShouldWrapCommand(key)
 	return false
 end
 
-local function FinishCommand(ok, ...)
-	commandDepth = commandDepth - 1
-	if not ok then error((...), 0) end
-	return ...
-end
-
 local function WrapCommand(key)
 	if type(SlashCmdList) ~= "table" then return end
 	local fn = SlashCmdList[key]
@@ -89,7 +85,9 @@ local function WrapCommand(key)
 	local original = fn
 	SlashCmdList[key] = function(...)
 		commandDepth = commandDepth + 1
-		return FinishCommand(pcall(original, ...))
+		local ok, err = pcall(original, ...)
+		commandDepth = commandDepth - 1
+		if not ok then error(err, 0) end
 	end
 	wrappedCommands[key] = SlashCmdList[key]
 end
@@ -104,35 +102,19 @@ end
 local realPrint = print
 if type(realPrint) == "function" then
 	print = function(...)
-		local first = ...
-		if commandDepth > 0 or IsSecret(first) or type(first) ~= "string" then return realPrint(...) end
 		local n = select("#", ...)
-		if not IsOlympusLocal(n > 1 and first .. " " or first) then return realPrint(...) end
-		local parts = { first }
-		for i = 2, n do
-			local value = select(i, ...)
-			if IsSecret(value) then return realPrint(...) end
-			-- Objects may implement their own conversion in the game's print function.
-			local kind = type(value)
-			if kind ~= "string" and kind ~= "number" and kind ~= "boolean" and kind ~= "nil" then
-				return realPrint(...)
-			end
-			parts[i] = tostring(value)
-		end
-		RecordHidden(table.concat(parts, " "))
+		local parts = {}
+		for i = 1, n do parts[i] = tostring((select(i, ...))) end
+		local text = table.concat(parts, " ")
+		if commandDepth == 0 and IsOlympusLocal(text) then RecordHidden(text) return end
+		return realPrint(...)
 	end
 end
 
 if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
 	local realAddMessage = DEFAULT_CHAT_FRAME.AddMessage
 	DEFAULT_CHAT_FRAME.AddMessage = function(self, text, ...)
-		if commandDepth == 0 and IsOlympusLocal(text) then
-			for i = 1, select("#", ...) do
-				if IsSecret((select(i, ...))) then return realAddMessage(self, text, ...) end
-			end
-			RecordHidden(text)
-			return
-		end
+		if commandDepth == 0 and IsOlympusLocal(text) then RecordHidden(text) return end
 		return realAddMessage(self, text, ...)
 	end
 end
@@ -140,10 +122,12 @@ end
 OlympusMytikasChat = { hidden = hiddenChat, wrap = WrapCommands, isOlympus = IsOlympusLocal }
 WrapCommands()
 
-local GOLD  = { 0.95, 0.89, 0.62 }
-local AMBER = { 0.79, 0.58, 0.33 }
-local DIM   = { 0.70, 0.63, 0.54 }
-local INK   = { 0.055, 0.032, 0.026 }
+-- The guild's identity is black and white: no WoW gold, no bronze. These are
+-- the only accents the shell uses - white headings, silver labels, grey hints.
+local GOLD  = { 1.00, 1.00, 1.00 }
+local AMBER = { 0.82, 0.84, 0.88 }
+local DIM   = { 0.64, 0.66, 0.70 }
+local INK   = { 0.030, 0.030, 0.035 }
 
 local WIN_W, WIN_H = 560, 850
 local CONTENT_W, CONTENT_H = 540, 760
@@ -162,17 +146,27 @@ local function HasAtlas(name)
 	return ok and info ~= nil
 end
 
+-- The game's own stone art is brown/gold. Desaturating it and tinting a cool
+-- grey keeps Forever's chrome but drops every trace of gold, which is the
+-- guild's black-and-white identity. No texcoord, no slicing: one flat picture.
+local function GreyArt(tex, v)
+	if not tex then return end
+	pcall(tex.SetDesaturated, tex, true)
+	pcall(tex.SetVertexColor, tex, v, v, v)
+end
+
 local function ApplyPageArt(f)
 	if not HasAtlas(PAGE_ART) then return end
 	local anchor = type(f.Bg) == "table" and f.Bg or f
 	if not f.koPage then f.koPage = f:CreateTexture(nil, "BACKGROUND", nil, 1) end
 	f.koPage:SetAllPoints(anchor)
 	if pcall(f.koPage.SetAtlas, f.koPage, PAGE_ART) then
+		GreyArt(f.koPage, 0.80)
 		if type(f.Bg) == "table" then
 			if not f.koFill then
 				f.koFill = f:CreateTexture(nil, "BACKGROUND", nil, 0)
 				f.koFill:SetAllPoints(f.Bg)
-				f.koFill:SetColorTexture(0.082, 0.086, 0.059)
+				f.koFill:SetColorTexture(0.085, 0.085, 0.095)
 			end
 			f.Bg:Hide()
 		end
@@ -180,16 +174,42 @@ local function ApplyPageArt(f)
 	end
 end
 
-local shell, content, tabRecruit, tabKos, kosToggle, mapBtn, dragging
+local shell, content, tabRecruit, tabKos, guideTab, guide, kosToggle, mapBtn, dragging
 local panels = {}
 local active = nil
 
-local function Say(msg, visible)
+local function Say(msg)
 	if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
-		if visible then commandDepth = commandDepth + 1 end
-		pcall(DEFAULT_CHAT_FRAME.AddMessage, DEFAULT_CHAT_FRAME, "|cffca9455Olympus|r: " .. tostring(msg))
-		if visible then commandDepth = commandDepth - 1 end
+		pcall(DEFAULT_CHAT_FRAME.AddMessage, DEFAULT_CHAT_FRAME, "|cffffffffOlympus|r: " .. tostring(msg))
 	end
+end
+
+-- Every control says what it does before the player has to guess or read a file.
+local function Tip(b, title, ...)
+	if not b then return end
+	local lines = { ... }
+	b:SetScript("OnEnter", function(self)
+		if type(GameTooltip) ~= "table" then return end
+		pcall(function()
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			GameTooltip:AddLine(title, GOLD[1], GOLD[2], GOLD[3])
+			for i = 1, #lines do
+				local line = lines[i]
+				if line then GameTooltip:AddLine(line, 0.94, 0.90, 0.84, true) end
+			end
+			GameTooltip:Show()
+		end)
+	end)
+	b:SetScript("OnLeave", function()
+		if type(GameTooltip) == "table" then pcall(function() GameTooltip:Hide() end) end
+	end)
+end
+
+-- The game's buttons print gold text by default. Black and white means white
+-- text on the same game buttons, so the label helper lives next to Tip().
+local function WhiteText(b)
+	if b and b.SetTextColor then pcall(b.SetTextColor, b, 0.96, 0.97, 0.98) end
+	return b
 end
 
 local function KosEnabled()
@@ -201,30 +221,116 @@ end
 local function SetKosEnabled(on)
 	on = on and true or false
 	OlympusMytikasDB.kosEnabled = on
-	if kosToggle then kosToggle:SetText(on and "KoS ON" or "KoS OFF") end
+	if kosToggle then
+		kosToggle:SetText(on and "KoS ON" or "KoS OFF")
+		Tip(kosToggle, "Kill on Sight: " .. (on and "ON" or "OFF"),
+			"Click to turn it " .. (on and "off" or "on") .. ".",
+			"Off = no kill notices, no board sync, no badges or pins. Recruit keeps working.")
+	end
 	if tabKos then tabKos:SetShown(on) end
 	if not on and active == "kos" then OlympusMytikas_Show("recruit") end
 	if type(KillOnSight_SetEnabled) == "function" then pcall(KillOnSight_SetEnabled, on) end
-	Say("Kill on Sight is now " .. (on and "ON" or "OFF") .. ".", true)
+	commandDepth = commandDepth + 1
+	Say("Kill on Sight is now " .. (on and "ON" or "OFF") .. ".")
+	commandDepth = commandDepth - 1
 	return on
 end
 
 OlympusMytikas_KoS = { enabled = KosEnabled, set = SetKosEnabled }
 
--- The game's own portrait frame, like the kill board uses, so the merged window
--- reads as part of Forever. Fallbacks keep it working on any interface version.
-local function MyVersion()
-	local v
-	if type(C_AddOns) == "table" and type(C_AddOns.GetAddOnMetadata) == "function" then
-		v = C_AddOns.GetAddOnMetadata(ADDON, "Version")
+-- A page that assumes nobody has read the instructions. It uses the same game
+-- insets as the two real pages and only explains the next click, not internals.
+local function BuildGuide()
+	if guide then return guide end
+	local g = CreateFrame("Frame", "OlympusMytikasGuide", content)
+	g:SetAllPoints(content)
+
+	local fill = g:CreateTexture(nil, "BACKGROUND")
+	fill:SetAllPoints(g)
+	fill:SetColorTexture(INK[1], INK[2], INK[3], 0.66)
+
+	local function Box(y, h, title, body)
+		local b = CreateFrame("Frame", nil, g)
+		b:SetSize(496, h)
+		b:SetPoint("TOPLEFT", g, "TOPLEFT", 22, y)
+		local tex = b:CreateTexture(nil, "BACKGROUND", nil, 2)
+		if HasAtlas(INSET_ART) and pcall(tex.SetAtlas, tex, INSET_ART) then
+			GreyArt(tex, 0.62)
+		else
+			tex:SetColorTexture(0.09, 0.09, 0.10, 0.95)
+		end
+		tex:SetAllPoints(b)
+		local head = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+		head:SetPoint("TOPLEFT", 10, -8)
+		head:SetWidth(470)
+		head:SetText(title)
+		head:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+		local text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		text:SetPoint("TOPLEFT", 10, -27)
+		text:SetWidth(470)
+		text:SetHeight(h - 34)
+		text:SetJustifyH("LEFT")
+		text:SetJustifyV("TOP")
+		text:SetWordWrap(true)
+		text:SetMaxLines(5)
+		text:SetTextColor(0.94, 0.90, 0.84)
+		text:SetText(body)
+		return b
 	end
-	if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
-		v = GetAddOnMetadata(ADDON, "Version")
-	end
-	if type(v) ~= "string" or v == "" then v = "1.1.4" end
-	return v
+
+	local title = g:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+	title:SetPoint("TOPLEFT", g, "TOPLEFT", 22, -16)
+	title:SetText("START HERE - DO THIS FIRST")
+	title:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+	local sub = g:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	sub:SetPoint("TOPLEFT", g, "TOPLEFT", 22, -44)
+	sub:SetWidth(496)
+	sub:SetText("Two jobs, two tabs. Hover any button and it tells you what it does.")
+	sub:SetTextColor(DIM[1], DIM[2], DIM[3])
+
+	Box(-76, 116, "1. RECRUIT - FIND MEMBERS",
+		"Click Recruit. Use Previous ad and Next ad to choose. Click Post this ad now. "
+		.. "That sends the ad once to /1 General and /2 Trade. Nothing posts by itself.")
+	Box(-204, 116, "2. KILL ON SIGHT - PUT UP A BOUNTY",
+		"Click Kill on Sight. Left-click a name to view it, or right-click a name to put up a "
+		.. "live 1g bounty. The person who asked owes the bank until an officer clicks Mark paid.")
+	Box(-332, 116, "3. MONEY - WHO GETS WHAT",
+		"The bank keeps 30%. The hunter's 70% goes into one monthly prize pool. The hunter "
+		.. "with the most completed bounties wins it. An officer pays by hand; the addon never moves gold.")
+	Box(-460, 116, "4. BUTTONS - PLAIN ENGLISH",
+		"Delete removes a name for everyone (guild master or Valar only). Ask layer invite "
+		.. "whispers the person who set the bounty. Post owed sends the debt list to officer chat "
+		.. "where possible. Sync refreshes the board from guildmates.")
+
+	local footer = g:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	footer:SetPoint("BOTTOMLEFT", g, "BOTTOMLEFT", 22, 68)
+	footer:SetWidth(496)
+	footer:SetText("You can reopen this page with Start here. /om help and /kos help list every command.")
+	footer:SetTextColor(DIM[1], DIM[2], DIM[3])
+
+	local openRecruit = CreateFrame("Button", nil, g, "UIPanelButtonTemplate")
+	openRecruit:SetSize(220, 26)
+	openRecruit:SetPoint("BOTTOMLEFT", g, "BOTTOMLEFT", 22, 26)
+	openRecruit:SetText("Open Recruit")
+	WhiteText(openRecruit)
+	openRecruit:SetScript("OnClick", function() OlympusMytikas_Show("recruit") end)
+	Tip(openRecruit, "Open Recruit", "Go straight to choosing and posting an ad.")
+
+	local openKos = CreateFrame("Button", nil, g, "UIPanelButtonTemplate")
+	openKos:SetSize(220, 26)
+	openKos:SetPoint("BOTTOMRIGHT", g, "BOTTOMRIGHT", -22, 26)
+	openKos:SetText("Open Kill on Sight")
+	WhiteText(openKos)
+	openKos:SetScript("OnClick", function() OlympusMytikas_Show("kos") end)
+	Tip(openKos, "Open Kill on Sight", "Go straight to the enemy list and bounties.")
+
+	guide = g
+	panels.guide = g
+	return g
 end
 
+-- The game's own portrait frame, like the kill board uses, so the merged window
+-- reads as part of Forever. Fallbacks keep it working on any interface version.
 local function BuildShell()
 	if shell then return shell end
 	local f
@@ -259,7 +365,7 @@ local function BuildShell()
 		f.closeBox:SetScript("OnClick", function() f:Hide() end)
 	end
 
-	-- The one portrait: Olympus' white mountain on navy, not the kill-board emblem.
+	-- The one portrait: Olympus' white mountain on black, not the kill-board emblem.
 	if f.SetPortraitToAsset then pcall(f.SetPortraitToAsset, f, PORTRAIT) end
 
 	-- This is the only window art in the addon: both tabs sit on top of it.
@@ -268,7 +374,7 @@ local function BuildShell()
 	-- A plain backing for the no-template case; one flat fill, no sliced art.
 	if not f.Bg and not f.koPage then
 		local edge = f:CreateTexture(nil, "BORDER")
-		edge:SetColorTexture(0.62, 0.42, 0.24, 0.90)
+		edge:SetColorTexture(0.78, 0.80, 0.84, 0.90)
 		edge:SetAllPoints(f)
 		local bg = f:CreateTexture(nil, "BACKGROUND")
 		bg:SetColorTexture(INK[1], INK[2], INK[3], 0.96)
@@ -280,56 +386,41 @@ local function BuildShell()
 	bar:SetSize(CONTENT_W, 28)
 	bar:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -44)
 
-	local function MakeTab(label, x, width, key)
+	local function MakeTab(label, x, w, key, tip)
 		local b = CreateFrame("Button", nil, bar, "UIPanelButtonTemplate")
-		b:SetSize(width, 24)
+		b:SetSize(w, 24)
 		b:SetPoint("TOPLEFT", bar, "TOPLEFT", x, 0)
 		b:SetText(label)
+		WhiteText(b)
 		b:SetScript("OnClick", function() OlympusMytikas_Show(key) end)
+		Tip(b, label, tip)
 		return b
 	end
-	tabRecruit = MakeTab("Recruit", 0, 74, "recruit")
-	tabKos = MakeTab("Kill on Sight", 78, 96, "kos")
+	-- Order, left to right: Start here, Recruit, Kill on Sight, then the KoS switch.
+	guideTab = MakeTab("Start here", 0, 100, "guide",
+		"Open the four-step guide. It explains every main button in plain words.")
+	tabRecruit = MakeTab("Recruit", 105, 140, "recruit",
+		"Choose an ad and post it to /1 General and /2 Trade. One click, one post, nothing automatic.")
+	tabKos = MakeTab("Kill on Sight", 250, 140, "kos",
+		"See enemies who killed guild members. Left-click selects; right-click puts up a live 1g bounty.")
 	tabKos:SetShown(KosEnabled())
 
-	-- Right of the two tabs: a plain on/off switch for the KoS half. Recruit is
+	-- Right of the tabs: a plain on/off switch for the KoS half. Recruit is
 	-- always available; this only stops the kill board, its chat and its syncing.
 	kosToggle = CreateFrame("Button", "OlympusMytikasKosToggle", bar, "UIPanelButtonTemplate")
-	kosToggle:SetSize(78, 24)
-	kosToggle:SetPoint("TOPLEFT", bar, "TOPLEFT", 178, 0)
+	kosToggle:SetSize(130, 24)
+	kosToggle:SetPoint("TOPLEFT", bar, "TOPLEFT", 400, 0)
 	kosToggle:SetText(KosEnabled() and "KoS ON" or "KoS OFF")
+	WhiteText(kosToggle)
 	kosToggle:SetScript("OnClick", function() SetKosEnabled(not KosEnabled()) end)
-	kosToggle:SetScript("OnEnter", function(self)
-		if type(GameTooltip) ~= "table" then return end
-		pcall(function()
-			GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-			GameTooltip:AddLine("Kill on Sight: " .. (KosEnabled() and "ON" or "OFF"), GOLD[1], GOLD[2], GOLD[3])
-			GameTooltip:AddLine("Click to turn it " .. (KosEnabled() and "off" or "on") .. ".", 1, 1, 1)
-			GameTooltip:AddLine("Off = no kill notices, no board sync, no badges or pins. Recruit keeps working.", DIM[1], DIM[2], DIM[3])
-			GameTooltip:Show()
-		end)
-	end)
-	kosToggle:SetScript("OnLeave", function()
-		if type(GameTooltip) == "table" then pcall(function() GameTooltip:Hide() end) end
-	end)
-
-	local version = bar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-	version:SetPoint("LEFT", kosToggle, "RIGHT", 8, 0)
-	version:SetText("v" .. MyVersion())
-	local url = CreateFrame("EditBox", nil, bar, "InputBoxTemplate")
-	url:SetPoint("LEFT", version, "RIGHT", 10, 0)
-	url:SetPoint("RIGHT", bar, "RIGHT", -4, 0)
-	url:SetHeight(22)
-	url:SetAutoFocus(false)
-	local memberHome = "https://app.mytikas.monster/account.html"
-	url:SetText(memberHome)
-	url:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
-	url:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
-	url:SetScript("OnEditFocusLost", function(self) self:SetText(memberHome) end)
+	Tip(kosToggle, "Kill on Sight: " .. (KosEnabled() and "ON" or "OFF"),
+		"Click to turn it " .. (KosEnabled() and "off" or "on") .. ".",
+		"Off = no kill notices, no board sync, no badges or pins. Recruit keeps working.")
 
 	content = CreateFrame("Frame", nil, f)
 	content:SetSize(CONTENT_W, CONTENT_H)
 	content:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -76)
+	BuildGuide()
 
 	if type(UISpecialFrames) == "table" then
 		local exists = false
@@ -401,8 +492,8 @@ end
 -- Open the merged window, optionally on a named tab. Addon windows are passed
 -- in by their own toggle functions so they are only built when first needed.
 OlympusMytikas_Show = function(tab, child)
-	if tab ~= "recruit" and tab ~= "kos" then tab = OlympusMytikasDB.lastTab end
-	if tab ~= "recruit" and tab ~= "kos" then tab = "recruit" end
+	if tab ~= "recruit" and tab ~= "kos" and tab ~= "guide" then tab = OlympusMytikasDB.lastTab end
+	if tab ~= "recruit" and tab ~= "kos" and tab ~= "guide" then tab = "recruit" end
 	if tab == "kos" and not KosEnabled() then tab = "recruit" end
 	local f = BuildShell()
 	if child then Embed(tab, child) end
@@ -412,6 +503,7 @@ OlympusMytikas_Show = function(tab, child)
 	for key, panel in pairs(panels) do panel:SetShown(key == tab) end
 	tabRecruit:SetAlpha(tab == "recruit" and 1 or 0.55)
 	tabKos:SetAlpha(tab == "kos" and 1 or 0.55)
+	guideTab:SetAlpha(tab == "guide" and 1 or 0.55)
 	f:Show()
 	if panels[tab] then panels[tab]:Show() end
 	return f
@@ -445,8 +537,8 @@ local function BuildMapButton()
 	-- Minimap's children. The invisible-button bug was the missing first
 	-- anchor (fixed below), not the parent, so both setups work now.
 	local b = CreateFrame("Button", "OlympusMytikasMinimap", Minimap)
-	-- The game's own minimap-button chrome, the same geometry Olympus uses,
-	-- plus a solid plate so it is visible even before any texture loads.
+	-- The game's own minimap-button chrome, the same geometry Olympus uses.
+	-- No solid backing plate: it was a square and showed around the round disc.
 	local k = 32 / 31
 	b:SetSize(32, 32)
 	b:SetFrameStrata("HIGH")
@@ -455,11 +547,6 @@ local function BuildMapButton()
 	b:RegisterForDrag("LeftButton")
 	-- Without this the client never delivers "RightButton" to OnClick.
 	b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-
-	local plate = b:CreateTexture(nil, "BACKGROUND")
-	plate:SetColorTexture(0.055, 0.032, 0.026, 0.96)
-	plate:SetSize(24 * k, 24 * k)
-	plate:SetPoint("TOPLEFT", 4 * k, -4 * k)
 
 	local bg = b:CreateTexture(nil, "BACKGROUND")
 	bg:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
@@ -482,7 +569,7 @@ local function BuildMapButton()
 	b.icon = icon
 
 	b:SetScript("OnEnter", function(self)
-		if self.icon then self.icon:SetVertexColor(1, 0.93, 0.72) end
+		if self.icon then self.icon:SetVertexColor(1, 1, 1) end
 		if type(GameTooltip) ~= "table" then return end
 		pcall(function()
 			GameTooltip:SetOwner(self, "ANCHOR_LEFT")
@@ -634,11 +721,24 @@ local function VerNow()
 	return 0
 end
 
+local function MyVersion()
+	local v
+	if type(C_AddOns) == "table" and type(C_AddOns.GetAddOnMetadata) == "function" then
+		v = C_AddOns.GetAddOnMetadata(ADDON, "Version")
+	elseif type(GetAddOnMetadata) == "function" then
+		v = GetAddOnMetadata(ADDON, "Version")
+	end
+	if type(v) ~= "string" or v == "" then v = "1.2.0" end
+	return v
+end
+
 local function ParseVersion(v)
 	if type(v) ~= "string" then return nil end
-	if #v > 26 then return nil end
-	local major, minor, patch = v:match("^(%d+)%.(%d+)%.(%d+)$")
-	if major then return { tonumber(major), tonumber(minor), tonumber(patch) } end
+	local nums = v:match("^%s*(%d[%d%.]*)")
+	if not nums then return nil end
+	local t = {}
+	for n in nums:gmatch("%d+") do t[#t + 1] = tonumber(n) end
+	return #t > 0 and t or nil
 end
 
 local function NewerVersion(a, b)
@@ -652,7 +752,7 @@ end
 local myVersion = MyVersion()
 local myNums = ParseVersion(myVersion) or { 0 }
 local verLoginAt, verLastSeen
-local verTold, verAnsweredAt, verLastAnswer = {}, {}, {}
+local verTold, verReports, verAnsweredBy, verLastAnswer = {}, {}, {}, {}
 
 local function VersionEnabled()
 	return OlympusMytikasDB.versionNotice ~= false
@@ -661,8 +761,8 @@ end
 local function AnnounceVersion(v)
 	if verTold[v] then return end
 	verTold[v] = true
-	Say("|cffffd100A newer Olympus Mytikas version is available: " .. tostring(v)
-		.. " (you have " .. myVersion .. ").|r", true)
+	Say("|cffffffffA newer Olympus Mytikas version is available: " .. tostring(v)
+		.. " (you have " .. myVersion .. ").|r")
 end
 
 local function ConfirmVersion(v)
@@ -700,7 +800,7 @@ local function AnswerVersion(dist)
 	if verLastAnswer[dist] and t - verLastAnswer[dist] < 60 then return end
 	verLastAnswer[dist] = t
 	local function go()
-		if verAnsweredAt[dist] and VerNow() - verAnsweredAt[dist] < 30 then return end
+		if verAnsweredBy[myVersion] and VerNow() - verAnsweredBy[myVersion] < 30 then return end
 		SendVersion("V\t" .. myVersion, dist)
 	end
 	if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
@@ -710,20 +810,29 @@ local function AnswerVersion(dist)
 	end
 end
 
-local function OnVersionMessage(prefix, msg, dist)
-	if IsSecret(prefix) or IsSecret(msg) or IsSecret(dist) then return end
-	if prefix ~= VER_PREFIX or type(msg) ~= "string" then return end
+local function OnVersionReport(v, sender, dist)
 	if dist ~= "GUILD" and dist ~= "PARTY" and dist ~= "RAID" then return end
-	local kind, v = msg:match("^([QV])\t(.+)$")
-	local reported = ParseVersion(v)
-	if not reported then return end
-	if kind == "V" and v == myVersion then verAnsweredAt[dist] = VerNow() end
-	if NewerVersion(reported, myNums) then
-		local previous = ParseVersion(verLastSeen)
-		if not previous or NewerVersion(reported, previous) then verLastSeen = v end
-		if not verTold[v] then ConfirmVersion(v) end
-	elseif kind == "Q" and NewerVersion(myNums, reported) then
-		AnswerVersion(dist)
+	local t = ParseVersion(v)
+	if not (t and NewerVersion(t, myNums)) then return end
+	verLastSeen = v
+	if verTold[v] then return end
+	local seen = verReports[v] or {}
+	verReports[v] = seen
+	seen[tostring(sender or "?")] = true
+	-- One guild/group member with a newer build is enough. We never listen to
+	-- whispers or random channels here, so a stranger cannot make the note fire.
+	ConfirmVersion(v)
+end
+
+local function OnVersionMessage(prefix, msg, dist, sender)
+	if prefix ~= VER_PREFIX or type(msg) ~= "string" then return end
+	local kind, v = msg:match("^(%a)\t(.+)$")
+	if not kind or (kind ~= "Q" and kind ~= "V") then return end
+	if kind == "V" then verAnsweredBy[v] = VerNow() end
+	OnVersionReport(v, sender, dist)
+	if kind == "Q" then
+		local t = ParseVersion(v)
+		if t and NewerVersion(myNums, t) then AnswerVersion(dist) end
 	end
 end
 
@@ -739,7 +848,7 @@ local function StartVersionCheck()
 	if type(C_Timer) ~= "table" or type(C_Timer.After) ~= "function" then return end
 	pcall(C_Timer.After, 8, function()
 		if VersionEnabled() then
-			Say("|cffffd100Olympus Mytikas " .. myVersion .. " loaded.|r")
+			Say("|cffffffffOlympus Mytikas " .. myVersion .. " loaded.|r")
 		end
 		local p = OlympusMytikasDB.pendingNewVersion
 		OlympusMytikasDB.pendingNewVersion = nil

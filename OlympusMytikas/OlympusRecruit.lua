@@ -11,8 +11,9 @@
 --                       whether the right-click line is in the game's menus)
 --   /om why             what the client last blocked
 --   /om minimap         minimap button on/off
+--   /om raid [on|off]   sincere raid recruitment ad on/off (or use the button)
 --   /om profile         which character the settings belong to
---   /om reset           reset this character and clear the shared custom ads
+--   /om reset           this character back to defaults (custom ads too)
 --
 -- RIGHT CLICK A PLAYER and there is "Invite to <guild>": on their portrait (target,
 -- party, raid) and on their name in chat, the Who list and the friends list. Added
@@ -37,7 +38,7 @@
 -- SETTINGS ARE PER CHARACTER. This client only saves per account, so the minimap
 -- button and its angle live in OlympusRecruitDB.chars["<realm>-<name>"]. A
 -- character that has never been seen inherits the account settings.
-local PREFIX = "|cffca9455Olympus|r: "
+local PREFIX = "|cffffffffOlympus|r: "
 local ECHO_WAIT = 4    -- how long the client gets to echo our own post back
 -- The two channels, as the client numbers them. Nothing resolves these at run
 -- time: no lookup, no fallback, no alternative. If General and Trade ever sit on
@@ -45,6 +46,7 @@ local ECHO_WAIT = 4    -- how long the client gets to echo our own post back
 local SLOT_GENERAL = 1   -- /1
 local SLOT_TRADE = 2     -- /2
 local ADS = {
+	"<Olympus Mytikas> Looking for players who want a steady raid group. We progress together, keep loot fair and help new members learn the fights. Raids, dungeons and PvP every week. Whisper me if you want to join.",
 	"<Olympus Mytikas> Everyone's recruiting gods. We're recruiting people who can be on time. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
 	"<Olympus Mytikas> We're not hardcore. We're consistent. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
 	"<Olympus Mytikas> We're not selling a dream. We're selling a raid slot. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
@@ -76,8 +78,8 @@ local ADS = {
 	"<Olympus Mytikas> We raid like people with jobs, not like gods with worshippers. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
 	"<Olympus Mytikas> The mountain doesn't make gods. It makes regulars. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
 	"<Olympus Mytikas> Highest peak on Olympus. We need climbers, not tourists. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Olympus Mytikas> THE SUMMIT IS CLAIMED IN BLOOD! Join our ranks, crush our enemies, and carve your legend into Azeroth. Steel in hand. Thunder in our hearts. No surrender. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Olympus Mytikas> Is Recruiting! This is Peak Olympus! Join for the events, the banter, and the shared disdain for the Red Menace. Every race and class is welcome on Olympus. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
+	"<Olympus Mytikas> THE SUMMIT IS CLAIMED IN BLOOD! Join our ranks, crush our enemies, and carve your legend into Azeroth. Steel in our hands. Thunder in our hearts. No mercy. No surrender. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
+	"<Olympus Mytikas> Is Recruiting! This is Peak Olympus! Join for the events, the banter, and the shared disdain for the Red Menace. Other guilds discriminate based on Race and Class, but here you are an Equal. Here: You're an Olympian. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
 	"<Olympus Mytikas> They say we want everyone on this server in the guild. They are right and you are behind schedule. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
 	"<Olympus Mytikas> They call it mass recruitment spam. We call it a queue. Read the ad, join the queue. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
 	"<Olympus Mytikas> They built an addon to mute us. Install it. We will still be raiding. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
@@ -107,7 +109,8 @@ local ADS = {
 	"<Olympus Mytikas> We are recruiting. You are complaining. Only one of us is doing something. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
 	"<Olympus Mytikas> Nobody in the game says your guild's name. They say ours. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
 }
-local DEFAULTS = { custom = {}, lastPick = 0, minimap = true, minimapAngle = 200 }
+local RAID_AD_INDEX = 1   -- ad 1 is the sincere raid recruitment ad the user picked
+local DEFAULTS = { custom = {}, lastPick = 0, minimap = true, minimapAngle = 200, raidAd = true }
 local frame = CreateFrame("Frame")
 --============================== per-character settings ========================
 -- SavedVariables on this client are per ACCOUNT, so every setting used to be
@@ -148,10 +151,10 @@ end
 local dbCache
 
 local function EnsureDB()
-	if type(OlympusRecruitDB) ~= "table" then OlympusRecruitDB = {} end
+	OlympusRecruitDB = OlympusRecruitDB or {}
 	local g = OlympusRecruitDB
 	for k, v in pairs(DEFAULTS) do
-		if g[k] == nil or (type(v) == "table" and type(g[k]) ~= "table") then
+		if g[k] == nil then
 			if type(v) == "table" then
 				local t = {}
 				for i = 1, #v do t[i] = v[i] end
@@ -168,9 +171,9 @@ local function EnsureDB()
 
 	local p
 	if key then
-		if type(g.chars) ~= "table" then g.chars = {} end
+		g.chars = g.chars or {}
 		p = g.chars[key]
-		if type(p) ~= "table" then
+		if not p then
 			-- first time this character is seen since the update: keep whatever it
 			-- was using, so nothing changes under the player
 			p = {}
@@ -197,6 +200,24 @@ local function EnsureDB()
 	dbCache = { g = g, key = key, p = p, proxy = proxy }
 	return proxy
 end
+
+-- The sincere raid ad follows this character's Recruit settings. Switching it
+-- off skips only that one entry; the other ads and all posting stay as they are.
+local function RaidAdOn()
+	return EnsureDB().raidAd ~= false
+end
+
+local function ShippedCount()
+	return #ADS - (RaidAdOn() and 0 or 1)
+end
+
+local function SetRaidAd(on)
+	local db = EnsureDB()
+	db.raidAd = on and true or false
+	db.lastPick = 0
+	return db.raidAd
+end
+
 local uiSink   -- set while the window exists: every Say() also lands in its footer
 
 local function Say(msg)
@@ -208,8 +229,11 @@ end
 -- pool = shipped ads + anything the user added
 local function Pool()
 	local pool = {}
-	for i = 1, #ADS do pool[#pool + 1] = ADS[i] end
 	local db = EnsureDB()
+	local skip = (db.raidAd == false) and RAID_AD_INDEX or 0
+	for i = 1, #ADS do
+		if i ~= skip then pool[#pool + 1] = ADS[i] end
+	end
 	if db and db.custom then
 		for i = 1, #db.custom do pool[#pool + 1] = db.custom[i] end
 	end
@@ -234,28 +258,28 @@ local function AddAd(text)
 		tagged = true
 	end
 	if #text > AD_LIMIT then
-		return nil, "too long: " .. #text .. " bytes, the limit is " .. AD_LIMIT
+		return nil, "too long: " .. #text .. " characters, the limit is " .. AD_LIMIT
 	end
 	local db = EnsureDB()
 	db.custom = db.custom or {}
 	for i = 1, #db.custom do
 		if db.custom[i] == text then
-			return nil, "that ad is already in the list (number " .. (#ADS + i) .. ")"
+			return nil, "that ad is already in the list (number " .. (ShippedCount() + i) .. ")"
 		end
 	end
 	db.custom[#db.custom + 1] = text
-	return #ADS + #db.custom, tagged
+	return ShippedCount() + #db.custom, tagged
 end
 
 local function DelAd(n)
 	local db = EnsureDB()
 	db.custom = db.custom or {}
-	local first = #ADS + 1
-	if not n or n ~= math.floor(n) then return false, "choose a whole-number ad position" end
-	if n < first or n > #ADS + #db.custom then
+	local first = ShippedCount() + 1
+	if not n then return false, "no ad selected" end
+	if n < first or n > ShippedCount() + #db.custom then
 		return false, "only your own ads (number " .. first .. " and up) can be deleted"
 	end
-	table.remove(db.custom, n - #ADS)
+	table.remove(db.custom, n - ShippedCount())
 	return true
 end
 
@@ -292,7 +316,7 @@ local function PostAll(forceIndex, quiet)
 		return
 	end
 
-	local p = { text = msg, channels = {}, sent = 0, seen = 0 }
+	local p = { texts = { [msg] = true }, sent = 0, seen = 0 }
 	pending = p
 
 	-- THE POST: both channels, one pass, nothing between them
@@ -306,7 +330,6 @@ local function PostAll(forceIndex, quiet)
 	-- The client echoes our own post back through CHAT_MSG_CHANNEL, and that echo
 	-- is the only proof it landed. Reading events is not restricted, so this can
 	-- wait; sending from here would be, which is what the old code got wrong.
-	if type(C_Timer) ~= "table" or type(C_Timer.After) ~= "function" then return idx end
 	C_Timer.After(ECHO_WAIT + 1, function()
 		if pending ~= p or quiet then return end
 		if p.sent < 2 then
@@ -337,12 +360,12 @@ end
 -- dependency to break. Frame is 480x480 = the texture's own 1:1 aspect, so the
 -- art can only ever scale evenly.
 
-local WIN_W, WIN_H = 480, 480
+local WIN_W, WIN_H = 480, 500
 local MEDIA = "Interface\\AddOns\\OlympusMytikas\\Media\\"
-local GOLD  = { 0.95, 0.89, 0.62 }
-local AMBER = { 0.79, 0.58, 0.33 }
-local DIM   = { 0.70, 0.63, 0.54 }
-local INK   = { 0.055, 0.032, 0.026 }
+local GOLD  = { 1.00, 1.00, 1.00 }
+local AMBER = { 0.82, 0.84, 0.88 }
+local DIM   = { 0.64, 0.66, 0.70 }
+local INK   = { 0.030, 0.030, 0.035 }
 
 local win, uiStatus, uiAdHead, uiAdText, uiFooter
 local uiInput, uiInputHint
@@ -356,8 +379,9 @@ local function Fill(parent, layer, sub, r, g, b, a)
 	return t
 end
 
--- A recessed box in the same Forever bronze as the kill board, so both tabs
--- of the merged window are cut from the same art.
+-- A recessed box in the same grey metal as the kill board, so both tabs of the
+-- merged window are cut from the same art. The game's bronze atlas is
+-- desaturated: the guild identity is black and white.
 local function Inset(parent, w, h)
 	local f = CreateFrame("Frame", nil, parent)
 	f:SetSize(w, h)
@@ -368,7 +392,12 @@ local function Inset(parent, w, h)
 			return C_Texture.GetAtlasInfo("heavybronze-frame-background") ~= nil
 		end) and pcall(fill.SetAtlas, fill, "heavybronze-frame-background")
 	end
-	if not ok then fill:SetColorTexture(0.20, 0.13, 0.07, 0.95) end
+	if ok then
+		pcall(fill.SetDesaturated, fill, true)
+		pcall(fill.SetVertexColor, fill, 0.62, 0.62, 0.62)
+	else
+		fill:SetColorTexture(0.09, 0.09, 0.10, 0.95)
+	end
 	fill:SetAllPoints(f)
 	f.fill = fill
 	return f
@@ -380,6 +409,7 @@ local function Button(parent, text, w, h)
 	if not (ok and b) then b = CreateFrame("Button", nil, parent) end
 	b:SetSize(w, h)
 	b:SetText(text)
+	if b.SetTextColor then pcall(b.SetTextColor, b, 0.96, 0.97, 0.98) end
 	return b
 end
 
@@ -392,7 +422,7 @@ local function Line(parent, template, x, y, w, justify, col)
 	if col then fs:SetTextColor(col[1], col[2], col[3]) end
 	return fs
 end
-local UIStatus   -- forward: buttons refresh the numbers straight away
+local UIStatus, uiRaid   -- forward: buttons refresh the numbers/labels straight away
 
 local function BuildUI()
 	local f = CreateFrame("Frame", "OlympusRecruitWindow", UIParent)
@@ -406,16 +436,35 @@ local function BuildUI()
 	f:SetScript("OnDragStart", f.StartMoving)
 	f:SetScript("OnDragStop", f.StopMovingOrSizing)
 
+	-- The button text is short; the hover text says exactly what the click does.
+	local function Tip(b, title, ...)
+		local lines = { ... }
+		b:SetScript("OnEnter", function(self)
+			if not GameTooltip then return end
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			GameTooltip:AddLine(title, GOLD[1], GOLD[2], GOLD[3])
+			for i = 1, #lines do
+				local line = lines[i]
+				if line then GameTooltip:AddLine(line, 0.96, 0.97, 0.98, true) end
+			end
+			GameTooltip:Show()
+		end)
+		b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+	end
+
 	local art = f:CreateTexture(nil, "BACKGROUND")
 	art:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
 	art:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
 	art:SetTexture(MEDIA .. "panel")
+	pcall(art.SetDesaturated, art, true)
+	pcall(art.SetVertexColor, art, 0.55, 0.55, 0.58)
 	f.art = art
 
 	local glow = f:CreateTexture(nil, "ARTWORK")
 	glow:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
 	glow:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
 	glow:SetTexture(MEDIA .. "glow")
+	pcall(glow.SetDesaturated, glow, true)
 	glow:SetBlendMode("ADD")
 	glow:SetAlpha(0.08)
 	f.glow = glow
@@ -431,11 +480,13 @@ local function BuildUI()
 	sub:SetFontObject("GameFontHighlightSmall")
 	sub:SetPoint("TOP", f, "TOP", 0, -47)
 	sub:SetTextColor(DIM[1], DIM[2], DIM[3])
-	sub:SetText("recruitment ads  -  /1 General  +  /2 Trade")
+	sub:SetText("STEP 1 choose an ad  -  STEP 2 click post  -  /1 General + /2 Trade")
 
 	uiStatus = Line(f, "GameFontHighlightSmall", 40, -80, 400, "CENTER", GOLD)
 	Line(f, "GameFontHighlightSmall", 44, -100, 392, "LEFT", AMBER)
 		:SetText("/1 General      +      /2 Trade      (always both)")
+	Line(f, "GameFontNormalSmall", 40, -112, 400, "LEFT", GOLD)
+		:SetText("STEP 1 - CHOOSE AN AD")
 
 	local box = Inset(f, 400, 104)
 	box:SetPoint("TOPLEFT", f, "TOPLEFT", 40, -128)
@@ -446,48 +497,75 @@ local function BuildUI()
 	uiAdText:SetJustifyV("TOP")
 	uiAdText:SetSize(380, 74)
 	uiAdText:SetPoint("TOPLEFT", box, "TOPLEFT", 10, -24)
-	uiAdText:SetTextColor(0.92, 0.88, 0.80)
+	uiAdText:SetTextColor(0.96, 0.97, 0.98)
 
-	local prev = Button(f, "<", 74, 22)
-	prev:SetPoint("TOPLEFT", f, "TOPLEFT", 68, -242)
+	Line(f, "GameFontNormalSmall", 40, -244, 400, "LEFT", GOLD)
+		:SetText("STEP 2 - CLICK TO POST")
+
+	local prev = Button(f, "Previous", 74, 22)
+	prev:SetPoint("TOPLEFT", f, "TOPLEFT", 68, -260)
 	prev:SetScript("OnClick", function()
 		uiPage = uiPage - 1
 		UIStatus()
 	end)
+	Tip(prev, "Previous ad", "Moves back one ad in the list. Nothing is posted.")
 
-	local this = Button(f, "Post this ad", 180, 22)
-	this:SetPoint("TOPLEFT", f, "TOPLEFT", 150, -242)
+	local this = Button(f, "Post this ad now", 180, 22)
+	this:SetPoint("TOPLEFT", f, "TOPLEFT", 150, -260)
 	this:SetScript("OnClick", function()
 		PostAll(uiPage)
 	end)
+	Tip(this, "Post this ad now",
+		"Sends the exact ad above once to /1 General and once to /2 Trade.",
+		"The click is the post. There is no timer and no auto-post.")
 
-	local nxt = Button(f, ">", 74, 22)
-	nxt:SetPoint("TOPLEFT", f, "TOPLEFT", 338, -242)
+	local nxt = Button(f, "Next", 74, 22)
+	nxt:SetPoint("TOPLEFT", f, "TOPLEFT", 338, -260)
 	nxt:SetScript("OnClick", function()
 		uiPage = uiPage + 1
 		UIStatus()
 	end)
+	Tip(nxt, "Next ad", "Moves forward one ad in the list. Nothing is posted.")
 
-	local post = Button(f, "Post a random ad", 344, 24)
-	post:SetPoint("TOPLEFT", f, "TOPLEFT", 68, -268)
+	local post = Button(f, "Post a random ad now", 344, 24)
+	post:SetPoint("TOPLEFT", f, "TOPLEFT", 68, -286)
 	post:SetScript("OnClick", function()
 		local idx = PostAll()
 		if idx then uiPage = idx end
 		UIStatus()
 	end)
+	Tip(post, "Post a random ad now",
+		"Picks one ad from the pool and sends it to /1 General and /2 Trade.",
+		"Use this when you do not care which ad goes out.")
+
+	-- the sincere raid recruitment ad can be left in or taken out of the pool
+	uiRaid = Button(f, RaidAdOn() and "Serious raid ad: ON" or "Serious raid ad: OFF", 344, 22)
+	uiRaid:SetPoint("TOPLEFT", f, "TOPLEFT", 68, -310)
+	uiRaid:SetScript("OnClick", function()
+		local on = SetRaidAd(not RaidAdOn())
+		Say("raid recruitment ad: " .. (on and "ON - ad 1 is in the pool" or "OFF - ad 1 is skipped"))
+		if uiPage > #Pool() then uiPage = #Pool() end
+		UIStatus()
+	end)
+	Tip(uiRaid, "Serious raid recruitment ad",
+		"ON includes the serious raid ad in the pool. OFF skips only that one ad.",
+		"This is saved for this character. It does not turn off /om or the other ads.")
 
 	-- no auto-post: this client refuses a channel send from a timer (and from
 	-- macro text run by one), so offer the reason instead of a dead button
-	Line(f, "GameFontHighlightSmall", 84, -303, 330, "LEFT", DIM)
-		:SetText("no auto-post - this client only posts on a click or key press")
+	Line(f, "GameFontHighlightSmall", 84, -338, 330, "LEFT", DIM)
+		:SetText("no auto-post - the click above is the post")
 
 	-- nothing else to configure: the post goes to /1 and /2, every time
 
-	-- your own ad: type it here, Enter (or "Add ad") saves it to the pool for
+	-- your own ad: type it here, Enter (or "Save my ad") saves it to the pool for
 	-- good. The box is a plain EditBox inside the same drawn inset used for the
 	-- ad preview, so no template and no client art is involved.
+	Line(f, "GameFontNormalSmall", 40, -352, 400, "LEFT", GOLD)
+		:SetText("OPTIONAL - SAVE YOUR OWN AD")
+
 	local inputBox = Inset(f, 258, 22)
-	inputBox:SetPoint("TOPLEFT", f, "TOPLEFT", 40, -348)
+	inputBox:SetPoint("TOPLEFT", f, "TOPLEFT", 40, -366)
 	local eb = CreateFrame("EditBox", "OlympusRecruitInput", inputBox)
 	eb:SetSize(242, 18)
 	eb:SetPoint("TOPLEFT", inputBox, "TOPLEFT", 8, -3)
@@ -497,7 +575,7 @@ local function BuildUI()
 	if not pcall(eb.SetFontObject, eb, "ChatFontNormal") then
 		pcall(eb.SetFontObject, eb, "GameFontHighlightSmall")
 	end
-	pcall(function() eb:SetTextColor(0.96, 0.93, 0.86) end)
+	pcall(function() eb:SetTextColor(0.97, 0.98, 1.00) end)
 	uiInput = eb
 
 	uiInputHint = inputBox:CreateFontString(nil, "OVERLAY")
@@ -545,12 +623,13 @@ local function BuildUI()
 	end)
 	Hint()
 
-	local addBtn = Button(f, "Add ad", 62, 22)
-	addBtn:SetPoint("TOPLEFT", f, "TOPLEFT", 306, -348)
+	local addBtn = Button(f, "Save my ad", 74, 22)
+	addBtn:SetPoint("TOPLEFT", f, "TOPLEFT", 306, -366)
 	addBtn:SetScript("OnClick", SaveTyped)
+	Tip(addBtn, "Save my ad", "Saves the text you typed into the ad list. It does not post anything.")
 
-	local delBtn = Button(f, "Del", 64, 22)
-	delBtn:SetPoint("TOPLEFT", f, "TOPLEFT", 376, -348)
+	local delBtn = Button(f, "Delete my ad", 86, 22)
+	delBtn:SetPoint("TOPLEFT", f, "TOPLEFT", 388, -366)
 	delBtn:SetScript("OnClick", function()
 		local ok, why = DelAd(uiPage)
 		if not ok then
@@ -561,9 +640,12 @@ local function BuildUI()
 		if uiPage > #Pool() then uiPage = #Pool() end
 		UIStatus()
 	end)
+	Tip(delBtn, "Delete my ad",
+		"Deletes the ad shown above if it is yours. The built-in ads cannot be deleted.",
+		"Use Previous or Next to show the ad you want to remove.")
 
 	local foot = Inset(f, 400, 30)
-	foot:SetPoint("TOPLEFT", f, "TOPLEFT", 40, -376)
+	foot:SetPoint("TOPLEFT", f, "TOPLEFT", 40, -394)
 	uiFooter = foot:CreateFontString(nil, "OVERLAY")
 	uiFooter:SetFontObject("GameFontHighlightSmall")
 	uiFooter:SetJustifyH("LEFT")
@@ -571,10 +653,10 @@ local function BuildUI()
 	uiFooter:SetSize(380, 22)
 	uiFooter:SetPoint("TOPLEFT", foot, "TOPLEFT", 10, -4)
 	uiFooter:SetTextColor(DIM[1], DIM[2], DIM[3])
-	uiFooter:SetText("ready")
+	uiFooter:SetText("Clicking a post button is the only thing that sends an ad.")
 
 	local close = Button(f, "Close", 100, 22)
-	close:SetPoint("TOP", f, "TOP", 0, -412)
+	close:SetPoint("TOP", f, "TOP", 0, -432)
 	close:SetScript("OnClick", function() f:Hide() end)
 	f.closeBox = close
 
@@ -602,7 +684,8 @@ UIStatus = function()
 	if uiPage > n then uiPage = n end
 
 	uiStatus:SetText(#pool .. " ads      click to post")
-	uiAdHead:SetText("ad " .. uiPage .. " of " .. #pool .. (uiPage > #ADS and "   (yours)" or "")
+	if uiRaid then uiRaid:SetText(RaidAdOn() and "Serious raid ad: ON" or "Serious raid ad: OFF") end
+	uiAdHead:SetText("ad " .. uiPage .. " of " .. #pool .. (uiPage > ShippedCount() and "   (yours)" or "")
 		.. "      /1 General + /2 Trade in one post")
 	uiAdText:SetText(pool[uiPage] or "")
 end
@@ -684,7 +767,7 @@ local function BuildMapButton()
 	b.icon = icon
 
 	b:SetScript("OnEnter", function(self)
-		if self.icon then self.icon:SetVertexColor(1, 0.93, 0.72) end
+		if self.icon then self.icon:SetVertexColor(1, 1, 1) end
 		if type(GameTooltip) == "table" then
 			pcall(function()
 				GameTooltip:SetOwner(self, "ANCHOR_LEFT")
@@ -892,12 +975,15 @@ local function BuildInviteBox()
 	art:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
 	art:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
 	art:SetTexture(MEDIA .. "panel")
+	pcall(art.SetDesaturated, art, true)
+	pcall(art.SetVertexColor, art, 0.55, 0.55, 0.58)
 	f.art = art
 
 	local glow = f:CreateTexture(nil, "ARTWORK")
 	glow:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
 	glow:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
 	glow:SetTexture(MEDIA .. "glow")
+	pcall(glow.SetDesaturated, glow, true)
 	glow:SetBlendMode("ADD")
 	glow:SetAlpha(0.08)
 	f.glow = glow
@@ -919,7 +1005,7 @@ local function BuildInviteBox()
 	body:SetPoint("TOP", f, "TOP", 0, -66)
 	body:SetWidth(280)
 	body:SetJustifyH("CENTER")
-	body:SetTextColor(0.92, 0.88, 0.80)
+	body:SetTextColor(0.96, 0.97, 0.98)
 	body:SetText("This client does not let an addon invite. The command is below, already "
 		.. "selected - copy it and press it yourself.")
 
@@ -1084,7 +1170,7 @@ local function MenuBuild(root, ctx)
 		if type(d.SetTooltip) == "function" then
 			pcall(d.SetTooltip, d, function(tooltip)
 				if not (tooltip and tooltip.AddLine) then return end
-				tooltip:AddLine("Guild invite", 1, 0.82, 0)
+				tooltip:AddLine("Guild invite", 1, 1, 1)
 				tooltip:AddLine("Shows /ginvite " .. name .. " ready to copy: this client takes no invite from an addon.",
 					1, 1, 1, true)
 			end)
@@ -1161,16 +1247,8 @@ frame:SetScript("OnEvent", function(_, event, ...)
 	end
 	if event == "CHAT_MSG_CHANNEL" then
 		-- our own post comes back through here; that is the only proof it landed
-		local text, sender = ...
-		local channel = select(8, ...)
-		if Secret(text, sender, channel) or not pending or pending.text ~= text then return end
-		if channel ~= SLOT_GENERAL and channel ~= SLOT_TRADE then return end
-		local name = UnitName("player")
-		local realm = GetRealmName()
-		if Secret(name, realm) or not name then return end
-		local fullName = realm and name .. "-" .. realm:gsub("%s+", "")
-		if (sender == name or sender == fullName) and not pending.channels[channel] then
-			pending.channels[channel] = true
+		local text = ...
+		if pending and pending.texts[text] then
 			pending.seen = pending.seen + 1
 		end
 		return
@@ -1200,10 +1278,11 @@ local function Help()
 	Say("/om ui - open the window; type your own ad in the box there")
 	Say("/om - post a random ad to /1 General and /2 Trade")
 	Say("/om list | pick <n> | test")
-	Say("/om add <text> | del <n> | reset (clears shared custom ads)")
+	Say("/om add <text> | del <n> | reset")
 	Say("/om invite <name> - the guild invite command, ready to copy")
 	Say("/om why - what the client last blocked")
 	Say("/om minimap - minimap button on/off")
+	Say("/om raid [on|off] - sincere raid recruitment ad on/off")
 	Say("/om profile - which character the settings belong to")
 	Say("/om version - build-check notice on/off")
 	Say("right-click a player's portrait or a name in chat: Invite to <guild>")
@@ -1272,6 +1351,15 @@ local function Handle(msg)
 		db.minimap = on
 		Say("minimap button: " .. (on and "ON" or "OFF"))
 
+	elseif cmd == "raid" then
+		local arg = string.lower(rest or "")
+		local on
+		if arg == "on" then on = true
+		elseif arg == "off" then on = false
+		else on = not RaidAdOn() end
+		SetRaidAd(on)
+		Say("raid recruitment ad: " .. (on and "ON - ad 1 is in the pool" or "OFF - ad 1 is skipped"))
+
 	elseif cmd == "invite" or cmd == "ginvite" then
 		if rest == "" then
 			local hooked = HookGuildMenus(false)
@@ -1327,7 +1415,8 @@ local function Handle(msg)
 		d.lastPick = 0
 		d.minimap = true
 		d.minimapAngle = DEFAULTS.minimapAngle
-		Say("this character is back to defaults; the shared custom ads were cleared")
+		d.raidAd = DEFAULTS.raidAd
+		Say("wiped - this character is back to defaults, custom ads gone")
 		Say("posts still go to /1 General and /2 Trade")
 
 	elseif cmd == "profile" or cmd == "char" then
@@ -1337,6 +1426,8 @@ local function Handle(msg)
 			.. (key and "" or " - using the account settings until the name is known"))
 		Say("  minimap " .. tostring(d.minimap ~= false) .. "   ads are shared by the account ("
 			.. #Pool() .. " in the pool)")
+		Say("  raid recruitment ad: " .. (RaidAdOn() and "ON" or "OFF")
+			.. " - /om raid toggles it without touching the other ads")
 		Say("  posts go to /1 General and /2 Trade - nothing joins, leaves or moves a channel")
 		Say("  blocked this session: " .. tostring(lastBlock or "nothing"))
 

@@ -2,13 +2,18 @@
 WOW FOREVER - INSTRUCTIONS FOR OUR ADDONS
 ===============================================================================
 
-Install the OlympusMytikas folder in _forever_/Interface/AddOns. Keep your
-WTF folder to preserve saved settings. The merged addon replaces the old
-OlympusRecruit and KillOnSight folders. Part 2 covers the separate MineWatch
-addon for players who also have it installed.
+These are the add-ons we built together. Only two are installed and active:
+
+  1. OlympusMytikas   - one addon containing Recruit + Kill on Sight (KoS)
+  2. MineWatch        - warns you when another player comes near while mining
+
+OlympusPaladin / Montgomery's Tool Box was scrapped and deleted. Do not look
+for it. The old OlympusRecruit and KillOnSight folders are NOT needed: load
+only OlympusMytikas. Texture and icon changes need a FULL WoW restart, not
+just /reload.
 
 ===============================================================================
-PART 1 - OLYMPUS MYTIKAS (version 1.1.4)
+PART 1 - OLYMPUS MYTIKAS (version 1.2.0)
 ===============================================================================
 
 -------------------------------------------------------------------------------
@@ -16,8 +21,10 @@ PART 1 - OLYMPUS MYTIKAS (version 1.1.4)
 -------------------------------------------------------------------------------
 
 - Type /mytikas (or /omg), or left-click the OlympusMytikas minimap button.
-- The window shows your installed version and a selectable Member Home
-  address. Use the Recruit and Kill on Sight tabs to switch tools.
+- The window has three tabs: Start here, Recruit and Kill on Sight.
+- The first time you open it, Start here explains the two jobs in four short
+  boxes. Click Start here at any time to reopen it. Every main button also
+  explains itself when you hover over it.
 - Minimap button: left click = window, right click = post one random ad,
   drag = move it anywhere in or around the minimap.
 - /om minimap hides or shows the button.
@@ -30,10 +37,16 @@ PART 1 - OLYMPUS MYTIKAS (version 1.1.4)
 
 Post an ad:
 - /om with no argument posts ONE random ad to /1 General and /2 Trade.
-- In the Recruit tab: choose an ad with < / >, then click "Post this ad" or
-  "Post a random ad".
+- In the Recruit tab, follow the two steps: "STEP 1 - choose an ad" with
+  Previous and Next, then "STEP 2 - click post" with "Post this ad now" or
+  "Post a random ad now".
 - /om pick <number> selects an ad from the keyboard.
-- Add ads in the ad box with "Add ad"; remove the selected one with "Del".
+- Ad 1 is a serious raid recruitment ad. The "Serious raid ad: ON/OFF" button
+  in the Recruit tab (or /om raid, /om raid on, /om raid off) toggles just that
+  ad for this character. OFF removes ad 1 from the pool; the other ads and
+  posting stay.
+- Save your own ad in the box with "Save my ad"; remove the selected one with
+  "Delete my ad".
 - There is NO auto-post. Forever only accepts a chat send from a real click or
   key press, so every post must be something you actually press.
 
@@ -50,6 +63,7 @@ Key bindings (Key Bindings > Olympus Mytikas):
 
 Other useful commands:
 - /om help  - list Recruit commands.
+- /om raid [on|off] - toggle the serious raid ad on this character.
 - /om why   - show menu-hook and blocked-action status.
 - /om version - show the build; /om version off|on toggles newer-version notices.
 - /mytikas hidden (or /mytikas chat) - replay the last 50 hidden Olympus-family
@@ -61,7 +75,7 @@ Other useful commands:
 
 - /kos opens the board.
 - Right-click a name in the board or death feed to start a bounty, or use
-  /kos bounty <name> / /kos fund <name>, or click the Fund button.
+  /kos bounty <name> / /kos fund <name>, or click "Put up 1g".
 - A bounty is LIVE at once and is a flat 1 gold. No bank visit, no deposit
   check, no pending state.
 - The requester owes that 1g until a guild master or Valar clears it. The
@@ -82,8 +96,8 @@ guild sync; a genuinely new kill moves to the top, newest first.
 - 70/30: the guild bank keeps 30%; the hunter's 70% joins ONE prize pool for
   the month. The hunter with the most completed bounties wins the pool.
   A person pays the winner by hand; /kos boardpaid records that hand-over.
-- /kos owed shows who owes what. The Officers button posts the same owed line
-  into chat for the bank officers.
+- /kos owed shows who owes what. The "Post owed" button posts the same owed
+  line into officer chat where possible.
 - GM or Valar: /kos paidup <name> clears a requester's debt. The "Mark paid"
   button does the same and has a hover explanation. Use it only after the 1g
   has actually reached the guild bank.
@@ -97,7 +111,7 @@ guild sync; a genuinely new kill moves to the top, newest first.
 
 - /kos kills (or /kos kills mine) shows recorded deaths.
 - Bounties show the killer's level and layer when readable: board row, detail
-  panel, death-feed tooltip, Announce and /kos where. Level comes from visible
+  panel, death-feed tooltip, "Post to guild" and /kos where. Level comes from visible
   units, tooltips, the roster or Olympus evidence; layer comes from LayerSwap.
   Unreadable values stay blank - never guessed.
 - A layer only starts on a NEW kill and lasts one hour. Old kills do not start
@@ -106,7 +120,7 @@ guild sync; a genuinely new kill moves to the top, newest first.
   killer was on your layer then. Later sightings do not borrow it.
 - /kos where [name] prints the last known location and the level/layer reads.
   Map pins last 30 minutes after the last sighting; the board keeps the spot.
-- /kos swap [name] (or the "swap to layer" button) opens a chat box with a
+- /kos swap [name] (or the "Ask layer invite" button) opens a chat box with a
   plain whisper to the victim who set the bounty, asking for a layer invite.
   Press Enter to send it. Hidden LayerSwap notes let a host auto-invite.
   Old or expired kills refuse.

@@ -1,8 +1,12 @@
-Olympus Mytikas 1.1.4 for WoW Forever 1.60.1
+Olympus Mytikas — 1.2.0
+# OlympusRecruit + KillOnSight → OlympusMytikas
+## Full change log — through 4 December 2026, current build 1.2.0
 
-The guild logo now appears in the AddOns list. After installing the update, fully exit and restart WoW to load the new icon. A /reload is insufficient.
+This is the full history shipped as `OlympusMytikas\CHANGELOG.txt`. The short paste-ready announcement is a separate file (`OLYMPUS_MYTIKAS_DISCORD_ANNOUNCEMENT.txt`), so the complete log is no longer cut down to fit a Discord message. Exact per-version notes for the very earliest Recruit builds and some 1.5.x point releases were not retained, so those are grouped honestly rather than invented.
 
-Open INSTRUCTIONS.txt in the OlympusMytikas folder for the Recruit and Kill on Sight commands. The guide also covers MineWatch for players who install it separately. CHANGELOG.txt includes the history of both original addons. This release keeps the gameplay and shared window from 1.1.2.
+Public version guide: **1.1.0 = major update**, **1.1.1 = small follow-up**, **1.1.2 = published build**, **1.1.3 = published build**, **1.1.4 = pipeline tag**, **1.2.0 = current build**. Older development numbers for the first two updates are retired; the public 1.x labels are used everywhere below.
+
+---
 
 ## 1. OlympusRecruit (standalone)
 
@@ -156,37 +160,14 @@ Open INSTRUCTIONS.txt in the OlympusMytikas folder for the Recruit and Kill on S
 - No `SecureActionButtonTemplate`, `/tm !8`, `/kos skull`, `ns.UpdateSkullButton` or `PLAYER_REGEN_ENABLED` handler remains.
 
 ### Distribution and verification notes
-- The merged addon installs in one OlympusMytikas folder.
+- The user deleted the original `OlympusRecruit` and `KillOnSight` source folders after following an old changelog line. The build script now falls back to the installed merged copies, so rebuilds still work. Art is snapshotted before the Olympus marks are regenerated.
 - At the 1.0.0 merge the checks were: syntax OK on all three installed Lua files, 267 Recruit checks, 724 KoS checks and 78 merged-addon checks with 0 failures. The first zip was `OlympusMytikas-1.0.0.zip`, 19 files, 283,355 bytes.
 
 ---
 
-Olympus Mytikas 1.0.3 for WoW Forever 1.60.1
+## 4. OlympusMytikas 1.x — public updates
 
-The addon now displays version 1.0.3. Gameplay and settings are identical to 1.0.2.
-
-Olympus Mytikas 1.0.2 for WoW Forever 1.60.1
-
-- Monthly hunter prizes use UTC month boundaries. Dated credits saved under “unknown” are recovered before rollover, and officers can record the archived prize after a reload. Officer audit timestamps now display in Forever. [#5](https://github.com/Mytikas-Monster/OlympusMytikas/pull/5) [#15](https://github.com/Mytikas-Monster/OlympusMytikas/pull/15)
-- Clearing targets with /kos reset preserves hunter credits, prize pools, payments, guild deaths and the audit log. [#4](https://github.com/Mytikas-Monster/OlympusMytikas/pull/4)
-- Partial deposits accumulate across /kos deposited and guild bank updates. Seeing the same balance twice credits it once. [#6](https://github.com/Mytikas-Monster/OlympusMytikas/pull/6)
-- Guildmates can share and remove offscreen targets by name. The board reconciles the name when a player GUID becomes available, and kill credit requires a real player GUID. [#11](https://github.com/Mytikas-Monster/OlympusMytikas/pull/11)
-- Guild sync now delivers messages around the 210-byte boundary intact, separates simultaneous sends from different players and splits large boards at row boundaries so 1.0.1 peers can receive them before their timeout. [#8](https://github.com/Mytikas-Monster/OlympusMytikas/pull/8) [#9](https://github.com/Mytikas-Monster/OlympusMytikas/pull/9) [#13](https://github.com/Mytikas-Monster/OlympusMytikas/pull/13) [#14](https://github.com/Mytikas-Monster/OlympusMytikas/pull/14)
-- Map pins use Forever’s world coordinates. The package includes HereBeDragons 2.18 core and its BSD redistribution notice. [#10](https://github.com/Mytikas-Monster/OlympusMytikas/pull/10)
-- Bounty entry and reward settings accept fractional gold down to one copper and enforce copper bounds. The add dialog preserves fractional defaults, malformed legacy rewards recover safely, and /kos add keeps the reason when gold is omitted. Commands report an unknown named target instead of acting on the selected row. [#2](https://github.com/Mytikas-Monster/OlympusMytikas/pull/2)
-- Recruitment ads 32 and 33 fit the channel limit at their original positions. Delivery checks recognize your own matching post once per intended channel, and posting works when echo timers are unavailable. [#7](https://github.com/Mytikas-Monster/OlympusMytikas/pull/7) [#12](https://github.com/Mytikas-Monster/OlympusMytikas/pull/12) [#2](https://github.com/Mytikas-Monster/OlympusMytikas/pull/2)
-- Custom ad deletion requires a whole-number position, and the length warning counts bytes. Recruit recovers malformed saved profiles and the /om reset notice explains that custom ads are shared account-wide. [#2](https://github.com/Mytikas-Monster/OlympusMytikas/pull/2)
-
-Testing, packaging and publishing
-
-- Lua 5.1 checks cover the shared window, installed version, selectable Member Home link, tab switching, saved profiles and gameplay. New regression fixtures exercise UTC rollover, bank accounting, guild sync, recruitment and map coordinates. [#1](https://github.com/Mytikas-Monster/OlympusMytikas/pull/1) [#2](https://github.com/Mytikas-Monster/OlympusMytikas/pull/2)
-- The CurseForge publisher verifies the tagged addon and GitHub ZIP, uploads the same asset and release notes for Forever, and records a receipt to support safe retries. Python tests cover packaging, release preparation and submission. [#3](https://github.com/Mytikas-Monster/OlympusMytikas/pull/3)
-
-[Full comparison from v1.0.1 to v1.0.2](https://github.com/Mytikas-Monster/OlympusMytikas/compare/v1.0.1...v1.0.2)
-
-1.0.1 - Show installed version and a selectable Member Home URL in the shared window.
-
-## 4. OlympusMytikas 1.1.x — public updates
+Public version guide: **1.1.0 = major update**, **1.1.1 = small follow-up**, **1.1.2 = published build**, **1.1.3 = published build**, **1.1.4 = pipeline tag**, **1.2.0 = current build**. The older internal numbers for the first two updates are retired; the public 1.x labels are used everywhere.
 
 ### 1.1.0 — live 1g bounties
 - Live bounties: right-click a name in either list, `/kos bounty <name>`, `/kos fund <name>` or the window's Fund button all open a 1g bounty at once. No bank visit, no deposit gate and no pending job.
@@ -209,18 +190,90 @@ Testing, packaging and publishing
 - The first-run notice is seven numbered steps covering levels/layers, 1g bounties, debts, kills, the prize, refunds and final deletes. `/kos notice` previews it without changing the acknowledgement.
 - 1.1.1 added the quiet version check; `/om version` checks or toggles it. Your own build is printed in held local chat after login, and an updated guildmate's newer build is reported once.
 
-### 1.1.2 — fixes for WoW Forever
-The shared window shows your installed version and a selectable Member Home address alongside the KoS toggle.
-Forever map pins use the correct map coordinates. Recruit keeps saved profiles, fits its ads in the chat limit, and checks for your own message in each channel.
-The debt Ledger follows the current bounty on each target. Deleting or resetting targets removes their Ledger rows. Starting a new bounty on a settled target replaces its previous Ledger row.
-Guildmates can sync large boards and offscreen targets. The monthly prize rolls over in UTC and saved payouts survive a board reset.
+### 1.1.2 — published build
+- The 1.1.1 fixes went live on the site as 1.1.2. No behaviour change.
+
+### 1.1.3 — published build
+- Added the addon-list logo from the guild logo (`Media\addon-logo.tga` plus `## IconTexture:` in the `.toc`). A full WoW restart, not just `/reload`, is needed for the icon to appear.
+- `INSTRUCTIONS.txt` now ships inside the addon and the zip and covers Olympus Mytikas and MineWatch. A copy is on the Desktop as `ADDON_INSTRUCTIONS.txt`.
+- This full change log is shipped as `CHANGELOG.txt`; the short paste-ready note is a separate file. All labels use the public 1.1.x numbers.
+
+### 1.1.4 — pipeline tag
+- The guild pipeline created a `v1.1.4` tag from the repository on 25 November. No new build was made under that label and it never reached the public listing, so nothing is claimed for it here.
+
+### 1.2.0 — current build
+
+Everything built after the 1.1.3 release ships in this one build. This is the
+complete list of what changed, not a summary.
+
+**The window**
+
+- **Start here tab (new, and now first in the tab bar).** A plain-English page with four numbered boxes: 1. RECRUIT - FIND MEMBERS, 2. KILL ON SIGHT - PUT UP A BOUNTY, 3. MONEY - WHO GETS WHAT, 4. BUTTONS - PLAIN ENGLISH. It also has **Open Recruit** and **Open Kill on Sight** buttons, each with a tooltip saying where it goes, and a footer line saying the page can be reopened from the Start here tab and that `/om help` and `/kos help` list every command.
+- **Tab order is now Start here, Recruit, Kill on Sight, then the KoS ON/OFF switch.** Recruit used to be first.
+- **The window opens on Start here the first time**, then reopens on the tab you used last (Start here included). An unknown saved tab falls back to Recruit.
+- **Hover help everywhere.** Every main button and every tab now explains itself in a tooltip: what it does, and for money buttons that the addon never reads or moves gold and a person pays at the guild bank.
+- **The top bar is cleaner.** The `v1.1.x` build text and the **Member Home** editable web address that used to sit beside the tabs are gone; the bar holds only the tabs and the KoS switch. `/om version` still reports your build and the newest build a guildmate has.
+
+**Recruit**
+
+- **The page is two numbered steps.** **STEP 1 - CHOOSE AN AD** with **Previous ad** / **Next ad** (neither posts anything), then **STEP 2 - CLICK TO POST** with **Post this ad now** / **Post a random ad now**. The heading line reads `STEP 1 choose an ad - STEP 2 click post - /1 General + /2 Trade`.
+- **STEP 2 is no longer inside the ad box.** The panel is 500 tall instead of 480, the ad box keeps its position and STEP 2 sits below it with a clear gap.
+- **Your own ad has its own labelled box:** **OPTIONAL - SAVE YOUR OWN AD** with **Save my ad** and **Delete my ad** (were "Add ad" and "Del"), plus a line saying that saving does not post anything.
+- **Footer** reads `no auto-post - the click above is the post`.
+- **Serious raid ad.** Ad 1 is now `<Olympus Mytikas> Looking for players who want a steady raid group. We progress together, keep loot fair and help new members learn the fights. Raids, dungeons and PvP every week. Whisper me if you want to join.` It is 211 characters, inside the channel limit. The older fun ads are still in the list behind it.
+- **Serious raid ad: ON/OFF.** A button in the Recruit tab, plus `/om raid`, `/om raid on` and `/om raid off`. It is saved per character and skips **only ad 1**; the other ads, `/om`, the window buttons and every post are untouched. The pool is 62 ads with it ON and 61 with it OFF, and `/om del` numbering follows (`/om del 1` is the first ad that can actually be deleted).
+- **Clearer wording:** the ad limit says "characters" instead of "bytes", an unset position says `no ad selected` instead of failing silently, and `/om reset` answers `wiped - this character is back to defaults, custom ads gone`.
+- **Help updated:** `/om help` and the profile line list `/om raid` and use the new add / delete / reset wording.
+
+**Kill on Sight**
+
+- **Plain button names:** **Add name**, **Put up 1g**, **Prize pool**, **Start refund**, **Hand back now**, **Post to guild**, **Post owed**, **Delete name**, **Ask layer invite**, **Sync**. "swap to layer" is now **Ask layer invite**; "Handed back" is now **Hand back now**.
+- **Each page explains itself on hover:** **Enemy board**, **Hunter Board** and **Debts ledger** on the three tabs, each with one sentence about what it shows.
+- **Pager names are words, not arrows:** **Previous names** / **Next names** on the board, **Older deaths** / **Newer deaths** in the death feed, and **Show my kills only** filters the feed to your own deaths (click again for everyone).
+- **Rows teach the clicks on hover:** "Left-click: view this enemy and his last known location." and "Right-click: put up a live 1g bounty. You owe the bank until an officer marks it paid."
+- **Delete name** says on hover that the delete is final and that only the guild master or Valar can do it.
+- **Prize pool** explains the money in plain words: the bank keeps 30%, each hunter's 70% joins one pool, the top hunter wins it at month end, and a person pays by hand.
+- **Ask layer invite** says it only works for a new kill while its layer is still fresh (one hour) and that it whispers the person who set the bounty.
+- `/kos reward` is now `/kos reward <gold>` and answers `a bounty now asks for X - live as soon as somebody requests it.`
+- **All KoS text is white.** The `[KoS]` chat prefix (was brick red), every help line, notice, audit-log heading, board heading and "who killed you" line is now white or silver. Command replies still print normally; automatic notices still go to the `/kos chat` buffer.
+
+**Black and white identity**
+
+- **Palette:** the old gold (`#f3e29d`), amber and bronze text is white (`#ffffff`), silver and cool grey. The tab title in the AddOns list is white instead of gold.
+- **Window chrome:** the game's own brown/gold page art and bronze inset frames are desaturated and grey-tinted, and the brightest accent left is silver.
+- **Button labels** on the game's own buttons are white instead of gold.
+- **New guild marks:** the window portrait is a white mountain on a black disc; the minimap button is the same mark on the game's round disc; the AddOns-list icon is the guild logo as a black mark on white (`Media\addon-logo.tga` plus `## IconTexture:` in the `.toc`); the kill-board crest is grey metal. Every shipped texture is pure grey (no coloured pixels).
+- **Minimap button:** the square backing plate is deleted. Only the game's round `UI-Minimap-Background` disc (20 px), the `MiniMap-TrackingBorder` ring and the mark are drawn, the mark is clipped with the portrait alpha mask, and the art keeps a transparent margin (56 px disc in a 64 px file, corners alpha 0).
+- **Map pins:** exact killer pins are white, "nearby" pins are grey and still say so in the tooltip. Pins still expire after 30 minutes.
+- **Class colours are kept** in the enemy board, death feed and nameplate badges, so players stay easy to tell apart.
+- **Screen text:** chat lines from this addon are white; `[KoS]` prefix included.
+
+**Other fixes in this build**
+
+- The square behind the minimap button is gone (see above).
+- **STEP 2** no longer overlaps the ad box (see above).
+- **Refund fix:** a refund that is due but was saved without the payer's name no longer breaks the window refresh, so **Hand back now** is enabled and the refund can be completed. The Ledger and the detail panel name the payer, or say `the payer`.
+- **AddOns-list tooltip** (`## Notes:` in the `.toc`) now says "three tabs: Start here, Recruit and Kill on Sight" and the old gold title is white.
+- **Dead code removed:** unused `Board.AddDraft`, `Board.ArchiveMonth`, `Board.GoldToCopper`, `Board.TargetID`, `FinishCommand` and `IsSecret` helpers are gone. No behaviour change.
+- **Docs:** `INSTRUCTIONS.txt` is rewritten for 1.2.0 (two addons only, Start here, the two Recruit steps, `/om raid`, the new button names, plus a note that OlympusPaladin was deleted). `CHANGELOG.txt` is this file.
+
+**Still exactly as it was**
+
+- Live 1g bounties on request, the requester owing the bank until a manager marks it paid, the 70/30 prize pool and the monthly top-hunter prize.
+- GM/Valar are the only delete authorities and a delete is final.
+- Recruit sends exactly two literal channel messages in one pass, only from a real click or keypress, with no auto-post and no channel machinery.
+- No addon guild invite, no `COMBAT_LOG_EVENT_UNFILTERED`, no `SetRaidTarget`, no secure Skull button, no `RAID_WARNING` chat, no `SetTexCoord`, and the addon never moves gold.
+- Kill and death notices still go to `/kos chat`, the KoS ON/OFF switch still works, and automatic Olympus-family chat is still held for `/mytikas hidden`.
+- The `.toc` manifest is 1.2.0 to match this build.
+
+---
 
 ## Hard rules carried to the end
 
 - Forever 1.60.1 forbids addon guild invites: no `C_GuildInfo.Invite` or `GuildInvite`; the menu line only copies `/ginvite First Surname`.
 - Recruit posts exactly two literal `SendChatMessage(..., "CHANNEL", nil, 1/2)` sends in one pass, only from a click or key press. No channel machinery, no auto-post, no guild-note dates.
 - KoS never uses `COMBAT_LOG_EVENT_UNFILTERED`; deaths come from `PLAYER_DEAD` plus `C_DeathRecap`.
-- The addon never moves gold. Humans deposit and pay; officers record payment with /kos paidup.
+- The addon never moves gold. Humans deposit and pay; the addon only verifies bank-balance deltas.
 - Rank spelling is `Valar`, never `Lalar`.
 - No `SetTexCoord`; one flat texture per window.
 - No real raid marker from addon code or timers: no `SetRaidTarget`, no secure Skull button, no `SendChatMessage(..., "RAID_WARNING")`.

@@ -66,7 +66,6 @@ local PREFIX = ns.PREFIX
 local DEATH_WINDOW = 5
 local MSG_MAX = 250
 local CHUNK = 210
-local MAX_PARTS = 40
 local SEND_INTERVAL = 1.2
 local RETRY_WAIT = { 2, 4, 8, 15, 30 }
 local HELLO_EVERY = 600
@@ -156,8 +155,8 @@ end
 -- ends even when a PC clock is wrong. A guarded fallback keeps an odd client from breaking onboard.
 function Board.BoardMonth(at)
 	at = math.floor(tonumber(at) or 0)
-	if at > 0 and type(date) == "function" then
-		local ok, value = pcall(date, "!%Y-%m", at)
+	if at > 0 and type(os) == "table" and type(os.date) == "function" then
+		local ok, value = pcall(os.date, "!%Y-%m", at)
 		if ok and type(value) == "string" and value:match("^%d%d%d%d%-%d%d$") then return value end
 	end
 	return "unknown"
@@ -202,13 +201,13 @@ local function ClassCode(name)
 end
 
 local function ClassColor(entry)
-	local hex = COLORS[entry and entry.class or ""] or "ffd100"
+	local hex = COLORS[entry and entry.class or ""] or "ffffff"
 	return "|cff" .. hex
 end
 
 local function RawSay(text)
 	if type(DEFAULT_CHAT_FRAME) == "table" and DEFAULT_CHAT_FRAME.AddMessage then
-		DEFAULT_CHAT_FRAME:AddMessage("|cffbe5720[KoS]|r " .. text)
+		DEFAULT_CHAT_FRAME:AddMessage("|cffffffff[KoS]|r " .. text)
 	end
 end
 
@@ -311,7 +310,6 @@ end
 -- Only the guild master and the Valar rank may remove rows or clear what the bank owes. Everybody
 -- else can still add a name, fund a bounty, announce it and read the board. These live on Board
 -- rather than as more top-level locals (Lua 5.1's main chunk is at its 200-local ceiling).
-Board.MAX_COPPER = 100000000
 Board.MANAGER_RANK = "Valar"
 Board.DENIED = "only the guild master or " .. Board.MANAGER_RANK ..
 	" can remove entries or clear what the bank owes"
@@ -390,28 +388,48 @@ local function Init()
 	end
 	if type(db.scopes) ~= "table" then db.scopes = {} end
 	if type(db.bank) ~= "table" then db.bank = {} end
-	-- Pending deposits from older clients become unfunded names. Preserve settled amounts and
-	-- the corresponding ledger records when migrating an existing profile to live 1g bounties.
-	if not db.v120Migrated and tonumber(db.defaultReward) == 30000 then db.defaultReward = DEFAULT_REWARD end
-	for _, scope in pairs(db.scopes) do
-		local entries = type(scope) == "table" and scope.entries
-		for _, e in pairs(type(entries) == "table" and entries or {}) do
-			if type(e) == "table" and not db.v120Migrated and (tonumber(e.funded) or 0) > 0 and e.paidUp == nil then
-				-- Funding on a deposit-based client required gold already in the bank.
-				e.paidUp, e.legacyDeposit = true, true
-			end
-			if type(e) == "table" and not e.paid and not e.refunded and not e.refundDue then
+	-- 1.2.0: flat 1g bounties, live on request. Old 3g asks move to 1g; a previously pending job
+	-- keeps its name on the board but is no longer a half-state, and any live bounty now records a
+	-- debt owed by the requester until a manager marks it paid.
+	if not db.v120Migrated then
+		if tonumber(db.defaultReward) == 30000 then db.defaultReward = 10000 end
+		for _, scope in pairs(db.scopes) do
+			for _, e in pairs(type(scope) == "table" and scope.entries or {}) do
 				e.job = nil
-				if (tonumber(e.funded) or 0) > 0 then
-					e.want, e.funded = DEFAULT_REWARD, DEFAULT_REWARD
-				elseif not db.v120Migrated then
+				if not e.paid and not e.refunded then
 					e.want = DEFAULT_REWARD
+					if (tonumber(e.funded) or 0) > 0 then
+						e.funded = DEFAULT_REWARD
+						e.paidUp = false
+					end
 				end
 			end
 		end
+		db.v120Migrated = true
 	end
-	db.killBonus = 0
-	db.v146Migrated, db.v120Migrated = true, true
+	-- One-time move to a flat ask: every bounty is 3g, with no +5g for further kills.
+	if not db.v146Migrated then
+		db.killBonus = 0 -- left in old profiles only; never read again
+		local ask = tonumber(db.defaultReward) or DEFAULT_REWARD
+		for _, scope in pairs(db.scopes) do
+			for _, e in pairs(type(scope) == "table" and scope.entries or {}) do
+				if (tonumber(e.kills) or 0) > 1 and not e.paid and not e.refunded then
+					e.want = math.max(ask, tonumber(e.funded) or 0)
+				end
+			end
+		end
+		db.v146Migrated = true
+	end
+	-- An old guildmate can replay a row with a 3g ask long after the one-time migration has run.
+	-- Keep the flat 1g rule on EVERY load, so a stale synced row can never put the old price back.
+	for _, scope in pairs(db.scopes) do
+		for _, e in pairs(type(scope) == "table" and scope.entries or {}) do
+			if (tonumber(e.want) or 0) > DEFAULT_REWARD then e.want = DEFAULT_REWARD end
+			if (tonumber(e.funded) or 0) > DEFAULT_REWARD and not e.paid and not e.refunded then
+				e.funded = DEFAULT_REWARD
+			end
+		end
+	end
 	clock = tonumber(db.clock) or 0
 	return db
 end
@@ -633,8 +651,6 @@ local function RowFor(e, quiet)
 		e.layerNew and "1" or "0",
 		-- field 36: the time of the last kill. The board sorts by this, not by when a sync arrived.
 		tostring(math.floor(tonumber(e.killAt) or tonumber(e.at) or 0)),
-		-- Older clients ignore this provenance field. Modern relays retain pre-1.1 deposits.
-		e.legacyDeposit and (tonumber(e.funded) or 0) > 0 and "1" or "0",
 	}, "~")
 end
 
@@ -645,33 +661,20 @@ local function Fields(row)
 	return out
 end
 
-function Board.TargetID(value)
-	if type(value) == "string" and value:sub(1, 2) == "n:" then
-		local name = value:sub(3)
-		if name ~= "" and name == Clean(name, MAX_NAME):lower() then return value end
-	end
-	return Guid(value)
-end
-
 local function ParseEntry(row)
 	local f = Fields(row)
 	if f[1] ~= "E" then return nil end
-	local guid = Board.TargetID(f[2])
-	if not guid or (guid:sub(1, 2) == "n:" and guid ~= "n:" .. Clean(f[9], MAX_NAME):lower()) then return nil end
+	local guid = Guid(f[2])
+	if not guid then return nil end
 	local stamp = Num(f[3], 0, 4294967295)
 	if not stamp then return nil end
-	local funded = Num(f[5], 0, Board.MAX_COPPER) or 0
-	local want = Num(f[4], 0, Board.MAX_COPPER) or 0
-	local settled = f[7] == "1" or f[7] == "2" or f[7] == "3"
-	if not settled then
-		if funded > 0 then funded = DEFAULT_REWARD end
-		if funded > 0 or not f[36] then want = DEFAULT_REWARD end
-	end
-	local legacyDeposit = funded > 0 and (not f[29] or f[37] == "1")
 	local e = {
 		guid = guid,
 		stamp = stamp,
-		want = want, funded = funded,
+		-- Field 4 is kept on the wire for older clients, but this build asks a flat 1g: never let a
+		-- replayed 3g row set the price, and never let an old 3g deposit show as a 3g live bounty.
+		want = DEFAULT_REWARD,
+		funded = math.min(Num(f[5], 0, 100000000) or 0, DEFAULT_REWARD),
 		kills = Num(f[6], 0, 9999) or 0,
 		paid = f[7] == "1",
 		refunded = f[7] == "2",
@@ -691,9 +694,7 @@ local function ParseEntry(row)
 		refundedTo = Clean(f[20], 24),
 		refundedAt = Num(f[21], 0, 4294967295) or 0,
 		refundDays = Num(f[22], 0, 365) or 0,
-		-- The previous format ended at field 28 and used field 23 for a pending deposit.
-		legacyDeposit = legacyDeposit,
-		paidUp = legacyDeposit or (f[29] ~= nil and f[23] == "1"),
+		paidUp = f[23] == "1",
 		clearedAt = Num(f[31], 0, 4294967295) or 0,
 		clearedBy = Clean(f[32], 24) or "",
 		reborn = Num(f[33], 0, 4294967295) or 0,
@@ -749,7 +750,7 @@ local function SendFn()
 end
 
 local function CanSend()
-	if not ns.Enabled() or DB().share == false then return false end
+	if DB().share == false then return false end
 	if not SendFn() then return false end
 	return Ask(IsInGuild) == true
 end
@@ -757,14 +758,19 @@ end
 local function QueueParts(payload, urgent)
 	-- One payload is one chunk set: every part must carry the SAME id or the receiver files each part
 	-- under its own set and never assembles any of them.
-	if #payload <= MSG_MAX then
-		queue[#queue + 1] = payload
-	else
+	local cid
+	if #payload > MSG_MAX then
 		chunkID = (chunkID + 1) % 1000
-		local count = math.ceil(#payload / CHUNK)
-		for index = 1, count do
-			local body = payload:sub((index - 1) * CHUNK + 1, index * CHUNK)
-			queue[#queue + 1] = ("C%d:%d:%d:%s"):format(chunkID, index, count, body)
+		cid = chunkID
+	end
+	for i = 1, #payload, CHUNK do
+		local body = payload:sub(i, i + CHUNK - 1)
+		if not cid then
+			queue[#queue + 1] = body
+		else
+			local count = math.ceil(#payload / CHUNK)
+			local index = math.floor(i / CHUNK) + 1
+			queue[#queue + 1] = ("C%d:%d:%d:%s"):format(cid, index, count, body)
 		end
 	end
 	while #queue > MAX_QUEUE do table.remove(queue, 1) end
@@ -816,7 +822,7 @@ end
 -- GM/Valar, so a plain member cannot write or forge shared history.
 Board.AUDIT_MAX = 200
 Board.AUDIT_DIGEST = 20
-Board.AUDIT_LABELS = { R = "removed", F = "refund decided", H = "handed back", P = "prize paid", U = "cleared debt" }
+Board.AUDIT_LABELS = { R = "removed", F = "refund decided", H = "handed back", P = "prize paid" }
 
 function Board.AuditRow(rec)
 	if type(rec) ~= "table" then return nil end
@@ -869,10 +875,10 @@ function Board.LogPrint()
 		Say("no log entries yet - removals, refunds and prize hand-overs are recorded here.")
 		return
 	end
-	Say("|cffffd100audit log|r - newest first (shared with GM and " .. Board.MANAGER_RANK .. " only):")
+	Say("|cffffffffaudit log|r - newest first (shared with GM and " .. Board.MANAGER_RANK .. " only):")
 	for i = 1, math.min(#audit, 15) do
 		local r = audit[i]
-		local ok, when = pcall(date, "!%Y-%m-%d %H:%M", tonumber(r.at) or 0)
+		local ok, when = pcall(os.date, "!%Y-%m-%d %H:%M", tonumber(r.at) or 0)
 		if not ok then when = tostring(r.at) end
 		Say("%s  %s %s %s%s", tostring(when), r.who, Board.AUDIT_LABELS[r.action] or r.action,
 			r.target, r.detail ~= "" and (" - " .. r.detail) or "")
@@ -1068,7 +1074,7 @@ function Board.ParseBoardRow(row)
 	if f[2] ~= "C" then return nil end
 	local who = Clean(f[3], MAX_NAME)
 	local target = Guid(f[4])
-	local amount = Num(f[6], 1, Board.MAX_COPPER)
+	local amount = Num(f[6], 1, 100000000)
 	if who == "" or not target or not amount then return nil end
 	return { kind = "C", who = who, target = target, tname = Clean(f[5], MAX_NAME),
 		amount = amount, at = at }
@@ -1171,42 +1177,24 @@ function Board.BoardWinner(month)
 	return Board.BoardRanks(month)[1]
 end
 
-function Board.ArchiveMonth(b, month, now)
-	local winner = Board.BoardWinner(month)
-	if winner then
-		local h = { month = month, who = winner.who, count = winner.count,
-			amount = winner.amount, prize = Board.FundForMonth(month),
-			paid = false, by = "", at = math.floor(tonumber(now) or 0) }
-		local a = b.award
-		if a.month == month and SameName(a.who, winner.who) then
-			h.paid, h.by = true, a.by
-		end
-		b.history[#b.history + 1] = h
-		while #b.history > 12 do table.remove(b.history, 1) end
-	end
-end
-
 function Board.BoardRollover(now)
 	local b = Store().board
 	local month = Board.BoardMonth(now)
-	if month == "unknown" then return false end
 	if b.month == month then return false end
-	local closed = {}
-	if b.month == "unknown" or b.month == "" then
-		for _, rec in ipairs(b.ledger) do
-			if rec.month == "unknown" then
-				rec.month = Board.BoardMonth(rec.at)
-				rec.key = rec.month .. "|" .. rec.who:lower() .. "|" .. rec.target
+	if b.month ~= "" and b.month ~= "unknown" then
+		local winner = Board.BoardWinner(b.month)
+		if winner then
+			local h = { month = b.month, who = winner.who, count = winner.count,
+				amount = winner.amount, prize = Board.FundForMonth(b.month),
+				paid = false, by = "", at = math.floor(tonumber(now) or 0) }
+			local a = b.award
+			if a.month == b.month and SameName(a.who, winner.who) then
+				h.paid, h.by = true, a.by
 			end
-			if rec.month ~= "unknown" and rec.month < month then closed[rec.month] = true end
+			b.history[#b.history + 1] = h
+			while #b.history > 12 do table.remove(b.history, 1) end
 		end
-	elseif b.month < month then
-		closed[b.month] = true
 	end
-	local ordered = {}
-	for past in pairs(closed) do ordered[#ordered + 1] = past end
-	table.sort(ordered)
-	for _, past in ipairs(ordered) do Board.ArchiveMonth(b, past, now) end
 	b.month = month
 	local keep = {}
 	for i = 1, #b.ledger do
@@ -1307,7 +1295,7 @@ function Board.BoardPrint()
 	Board.BoardRollover(Clock())
 	local b = Store().board
 	local ranks = Board.BoardRanks(b.month)
-	Say("|cffffd100monthly hunter board - %s|r - who killed the most bounties this month", b.month)
+	Say("|cffffffffmonthly hunter board - %s|r - who killed the most bounties this month", b.month)
 	if #ranks == 0 then
 		Say("no bounties killed this month yet. The hunter with the most kills wins the pool.")
 	else
@@ -1816,7 +1804,7 @@ end
 ns.SwapToLayer = function(entry)
 	local e = entry
 	if not e then
-		Say("select a killer on the board first, then press swap to layer.")
+		Say("select a killer on the board first, then press Ask layer invite.")
 		return false
 	end
 	local letter = ns.LayerFresh(e)
@@ -2101,7 +2089,7 @@ function MapLib.MakePin()
 			if not e then return end
 			if not GameTooltip then return end
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-			GameTooltip:AddLine(Plain(e.name or "unknown") .. " - last known location", 1, 0.82, 0)
+			GameTooltip:AddLine(Plain(e.name or "unknown") .. " - last known location", 1, 1, 1)
 			GameTooltip:AddLine(SpotLine(e) or "last known location unavailable", 1, 1, 1, true)
 			if e.spot and e.spot.kind == "nearby" then
 				GameTooltip:AddLine("nearby, not an exact killer pin", 0.95, 0.55, 0.3)
@@ -2162,11 +2150,11 @@ function MapLib.Refresh()
 				a.world:SetSize(24, 24)
 				a.mini:SetSize(18, 18)
 				if near then
-					a.world.icon:SetVertexColor(0.95, 0.45, 0.2, 1)
-					a.mini.icon:SetVertexColor(0.95, 0.45, 0.2, 1)
+					a.world.icon:SetVertexColor(0.72, 0.74, 0.78, 1)
+					a.mini.icon:SetVertexColor(0.72, 0.74, 0.78, 1)
 				else
-					a.world.icon:SetVertexColor(1, 0.82, 0, 1)
-					a.mini.icon:SetVertexColor(1, 0.82, 0, 1)
+					a.world.icon:SetVertexColor(1, 1, 1, 1)
+					a.mini.icon:SetVertexColor(1, 1, 1, 1)
 				end
 				a.world:Show()
 				a.mini:Show()
@@ -2215,7 +2203,7 @@ local function SpotStatus(e)
 end
 
 local function DeathColor(d)
-	local hex = COLORS[d and d.kclass or ""] or "ffd100"
+	local hex = COLORS[d and d.kclass or ""] or "ffffff"
 	return "|cff" .. hex
 end
 
@@ -2249,17 +2237,7 @@ local function SendDigest(urgent)
 		end
 	end
 	if #rows == 0 then return false end
-	local batch, bytes = {}, 0
-	for _, row in ipairs(rows) do
-		-- Keep a set below the 1.0.1 peer timeout (30s at 1.2s per frame).
-		if bytes + #row + 1 > 20 * CHUNK then
-			QueueParts(table.concat(batch, ";"), urgent)
-			batch, bytes = {}, 0
-		end
-		batch[#batch + 1] = row
-		bytes = bytes + #row + (#batch > 1 and 1 or 0)
-	end
-	QueueParts(table.concat(batch, ";"), urgent)
+	QueueParts(table.concat(rows, ";"), urgent)
 	return true
 end
 
@@ -2295,7 +2273,6 @@ local function Fund(entry)
 	e.funded = amount
 	e.fundedBy = MyName()
 	e.fundedAt = Clock()
-	e.legacyDeposit, e.clearedAt, e.clearedBy = nil, nil, nil
 	e.cutPct = tonumber(DB().cutPercent) or 0
 	e.paidUp = false
 	Bump(e)
@@ -2323,7 +2300,7 @@ local function StartJob(entry, speak)
 		local where = SpotLine(e)
 		local suffix = where and (" " .. where) or ""
 		if ok then
-			Say("%s%s|r: |cffffd100live %s bounty|r - %s owes the bank that gold until a manager marks it paid (/kos paidup). On the kill, %s joins the prize pool and the bank keeps %s.%s",
+			Say("%s%s|r: |cfffffffflive %s bounty|r - %s owes the bank that gold until a manager marks it paid (/kos paidup). On the kill, %s joins the prize pool and the bank keeps %s.%s",
 				ClassColor(e), e.name, Money(amount), e.fundedBy ~= "" and e.fundedBy or MyName(),
 				Money(PayoutOf(amount)), Money(CutOf(amount)), suffix)
 		else
@@ -2344,7 +2321,7 @@ local function Notify(entry, fresh)
 	local info = ns.KillerLine(entry)
 	local detail = info and (" killer: " .. info .. ".") or ""
 	if state == "unfunded" then
-		Notice("%s killed %s - on the board, nobody has asked for a bounty yet. |cffca9455/kos fund %s|r makes a %s bounty live at once.%s%s",
+		Notice("%s killed %s - on the board, nobody has asked for a bounty yet. |cffffffff/kos fund %s|r makes a %s bounty live at once.%s%s",
 			who, why, entry.name, Money(DEFAULT_REWARD), suffix, detail)
 		return
 	end
@@ -2362,11 +2339,8 @@ local function MergeRows(mine, theirs)
 	if (tonumber(theirs.killAt) or 0) > (tonumber(mine.killAt) or 0) then
 		merged.killAt, merged.at = theirs.killAt, theirs.killAt
 	end
-	merged.funded = math.max(mine.funded or 0, theirs.funded or 0)
-	merged.want = math.max(mine.want or 0, theirs.want or 0, merged.funded)
-	if merged.funded > 0 and not (mine.paid or theirs.paid or mine.refunded or theirs.refunded or mine.refundDue or theirs.refundDue) then
-		merged.want, merged.funded = DEFAULT_REWARD, DEFAULT_REWARD
-	end
+	merged.want = DEFAULT_REWARD
+	merged.funded = math.min(math.max(mine.funded or 0, theirs.funded or 0), DEFAULT_REWARD)
 	merged.paid = mine.paid or theirs.paid
 	merged.refunded = mine.refunded or theirs.refunded
 	merged.refundDue = mine.refundDue or theirs.refundDue
@@ -2425,42 +2399,13 @@ local function ApplyEntry(remote)
 	-- however new its stamp looks on another clock. Only a fresh add (reborn > the delete) can.
 	local tomb = tonumber(s.removed[remote.guid]) or 0
 	if tomb > 0 and (tonumber(remote.reborn) or 0) <= tomb then return false end
-	local alias = "n:" .. remote.name:lower()
 	local mine = s.entries[remote.guid]
-	local loose = alias ~= remote.guid and s.entries[alias]
-	if alias ~= remote.guid then
-		local aliasTomb = tonumber(s.removed[alias]) or 0
-		-- Previous clients wrote an alias tombstone when promoting a row to a real GUID.
-		if not mine and aliasTomb > 0 and (remote.reborn or 0) <= aliasTomb then return false end
-		if loose and (loose.stamp > remote.stamp or (loose.reborn or 0) > (remote.reborn or 0)) then return false end
-	else
-		-- The GUID row supersedes its off-screen alias, including delayed copies of that alias.
-		for guid, resolved in pairs(s.entries) do
-			if Guid(guid) and resolved.name:lower() == remote.name:lower() then return false end
-		end
-	end
-	mine = mine or loose
-	local fresh = not mine
-	local legacyDeposit = remote.legacyDeposit
+	local fresh = mine == nil
 	if mine then
-		if remote.stamp < mine.stamp or (remote.reborn or 0) < (mine.reborn or 0) then return false end
-		-- A later digest from an older client may omit the manager's clearance of this debt.
-		-- A different funding request (even against the same target) starts its own debt.
-		local sameRequest = (mine.funded or 0) > 0 and remote.funded > 0
-			and (remote.fundedBy == mine.fundedBy or (legacyDeposit and remote.fundedBy == ""))
-			and (remote.fundedAt == mine.fundedAt or (legacyDeposit and remote.fundedAt == 0))
-		if sameRequest and (legacyDeposit or (mine.paidUp and (mine.clearedAt or 0) >= (remote.clearedAt or 0))) then
-			remote.paidUp, remote.clearedAt, remote.clearedBy = mine.paidUp, mine.clearedAt, mine.clearedBy
-			remote.fundedBy, remote.fundedAt = mine.fundedBy, mine.fundedAt
-			remote.legacyDeposit = mine.legacyDeposit
-		end
+		if remote.stamp < mine.stamp then return false end
 		if remote.stamp == mine.stamp then
-			local before = RowFor(mine, true)
 			local merged = MergeRows(mine, remote)
-			merged.guid = remote.guid
 			KeepLocalProof(merged)
-			if RowFor(merged, true) == before then return false end
-			if loose then s.entries[alias] = nil end
 			Bump(merged)
 			s.entries[remote.guid] = merged
 			Broadcast(merged, true)
@@ -2477,15 +2422,13 @@ local function ApplyEntry(remote)
 	remote.auto = false
 	remote.src = "shared"
 	KeepLocalProof(remote)
-	if loose then s.entries[alias] = nil end
 	s.entries[remote.guid] = remote
 	-- A newly shared row can carry a last-known spot. Without this the pin ticker sees nothing
 	-- dirty and a guildmate's map stays empty until he reloads or runs /kos pins by hand.
 	if remote.spot then MapLib.pinDirty = true end
 	-- A row arriving already funded must put its skull up on this client straight away.
 	if ns.RefreshMarks then pcall(ns.RefreshMarks) end
-	s.removed[remote.guid] = nil
-	s.removed[alias] = nil
+	if tomb > 0 then s.removed[remote.guid] = nil end
 	stats.applied = stats.applied + 1
 	if not remote.quiet then Notify(remote, fresh) end
 	Trim()
@@ -2496,7 +2439,7 @@ end
 local function ApplyRemoval(row, sender)
 	if not Board.CanManage(sender) then return false end
 	local f = Fields(row)
-	local guid = Board.TargetID(f[2])
+	local guid = Guid(f[2])
 	local stamp = Num(f[3], 0, 4294967295)
 	if not guid or not stamp then return false end
 	local s = Store()
@@ -2506,10 +2449,6 @@ local function ApplyRemoval(row, sender)
 	-- this client (reborn newer than the delete) outranks it, so an old R row cannot erase it.
 	if mine and (tonumber(mine.reborn) or 0) > stamp then return false end
 	s.entries[guid] = nil
-	if mine and Guid(guid) then
-		local alias = "n:" .. mine.name:lower()
-		s.removed[alias] = math.max(tonumber(s.removed[alias]) or 0, stamp)
-	end
 	if stamp > (tonumber(s.removed[guid]) or -1) then s.removed[guid] = stamp end
 	MapLib.pinDirty = true
 	if ns.RefreshMarks then pcall(ns.RefreshMarks) end
@@ -2533,9 +2472,6 @@ local function Handle(payload, sender)
 				if not Board.CanManage(sender) then
 					entry.refunded, entry.refundedBy = nil, nil
 					entry.refundedTo, entry.refundedAt = nil, nil
-					if not entry.legacyDeposit then
-						entry.paidUp, entry.clearedAt, entry.clearedBy = false, 0, ""
-					end
 				end
 				ApplyEntry(entry)
 			end
@@ -2566,7 +2502,6 @@ local function Handle(payload, sender)
 end
 
 local function OnAddonMessage(prefix, text, dist, sender)
-	if not ns.Enabled() then return end
 	if prefix ~= PREFIX then return end
 	if Secret(prefix, text, dist, sender) then return end
 	if type(text) ~= "string" or text == "" then return end
@@ -2577,18 +2512,12 @@ local function OnAddonMessage(prefix, text, dist, sender)
 	local id, index, count = text:match("^C(%d+):(%d+):(%d+):")
 	if id then
 		id, index, count = tonumber(id), tonumber(index), tonumber(count)
-		if not id or not index or not count or count < 1 or count > MAX_PARTS or index < 1 or index > count then return end
+		if not id or not index or not count or count < 1 or count > 40 or index < 1 or index > count then return end
 		local body = text:match("^C%d+:%d+:%d+:(.*)$") or ""
-		if type(sender) ~= "string" or sender == "" then return end
-		local key = sender .. ":" .. id
-		local now = Mono()
-		for oldKey, old in pairs(parts) do
-			if now - old.at > 30 then parts[oldKey] = nil end
-		end
-		local slot = parts[key]
-		if not slot or slot.count ~= count then
+		local slot = parts[id]
+		if not slot or slot.count ~= count or Mono() - slot.at > 30 then
 			slot = { count = count, got = {}, seen = 0, at = Mono() }
-			parts[key] = slot
+			parts[id] = slot
 		end
 		if not slot.got[index] then
 			slot.got[index] = body
@@ -2597,7 +2526,7 @@ local function OnAddonMessage(prefix, text, dist, sender)
 		if slot.seen == count then
 			local whole = {}
 			for i = 1, count do whole[i] = slot.got[i] or "" end
-			parts[key] = nil
+			parts[id] = nil
 			Handle(table.concat(whole), sender)
 		end
 		return
@@ -2619,17 +2548,12 @@ local function AddKill(guid, name, class, src, reason, spot, klevel, klayer)
 
 	local looseKey = "n:" .. name:lower()
 	local loose = s.entries[looseKey]
-	local aliasTomb = not s.entries[guid] and tonumber(s.removed[looseKey]) or 0
-	local tomb = math.max(tonumber(s.removed[guid]) or 0, aliasTomb)
-	if tomb > 0 and src ~= "manual" and (not loose or (loose.reborn or 0) <= tomb) then
-		return nil, "removed by a manager; use /kos add to add this name again"
-	end
-	if tomb > 0 then Observe(tomb) end
 	if loose then
 		s.entries[looseKey] = nil
 		if not s.entries[guid] then s.entries[guid] = loose end
 		if s.entries[guid] == loose then
 			loose.guid = guid
+			BroadcastRemoval(looseKey)
 		end
 	end
 
@@ -2677,17 +2601,15 @@ local function AddKill(guid, name, class, src, reason, spot, klevel, klayer)
 		end
 	end
 	ns.RememberKillerInfo(guid, e.klevel, e.klayer, e.klayerAt, e.layerNew)
-	e.want = (tonumber(e.funded) or 0) > 0 and e.funded or tonumber(DB().defaultReward) or DEFAULT_REWARD
+	e.want = math.max(tonumber(DB().defaultReward) or 0, tonumber(e.funded) or 0)
 	e.cutPct = tonumber(e.cutPct) or tonumber(DB().cutPercent) or 0
 	e.reason = Clean(reason or (src == "manual" and ("added by " .. me) or ("killed " .. me)), MAX_REASON)
 	AddUnique(e.victims, me, MAX_VICTIMS)
 	Bump(e)
 	-- A name added again is a new life for this guid. The birth stamp travels on the row so every
 	-- client can clear its delete marker; an old copy without it stays deleted.
-	if tomb > 0 then
-		if src == "manual" then e.reborn = e.stamp end
-		s.removed[guid], s.removed[looseKey] = nil, nil
-	end
+	e.reborn = e.stamp
+	if s.removed[guid] then s.removed[guid] = nil end
 	Trim()
 	Notify(e, e.kills == 1)
 	Broadcast(e, false)
@@ -2698,7 +2620,7 @@ end
 local PoolKill
 
 local function ClaimKill(guid, who)
-	local e = Entry(Guid(guid))
+	local e = Entry(guid)
 	if not e or e.paid then return false, "paid" end
 	who = Clean(who or MyName(), MAX_NAME)
 	if (tonumber(e.funded) or 0) <= 0 then
@@ -2741,7 +2663,7 @@ PoolKill = function(guid, by)
 	Bump(e)
 	Broadcast(e, false)
 	RefreshIfShown()
-	Say("|cffffd100%s|r killed %s - %s goes into this month's prize pool; the bank keeps %s.",
+	Say("|cffffffff%s|r killed %s - %s goes into this month's prize pool; the bank keeps %s.",
 		e.paidTo, ClassColor(e) .. e.name, Money(PayoutOf(e.funded)), Money(CutOf(e.funded)))
 	return true
 end
@@ -2769,10 +2691,10 @@ local function Expire(guid, why)
 	Broadcast(e, false)
 	RefreshIfShown()
 	if why == "expired" then
-		Say("|cffffd100%s|r expired unclaimed after %d days - %s goes back to %s.",
+		Say("|cffffffff%s|r expired unclaimed after %d days - %s goes back to %s.",
 			e.name, tonumber(e.refundDays) or tonumber(DB().refundDays) or 0, Money(funded), e.refundedTo)
 	else
-		Say("|cffffd100%s|r is being refunded - %s goes back to %s.", e.name, Money(funded), e.refundedTo)
+		Say("|cffffffff%s|r is being refunded - %s goes back to %s.", e.name, Money(funded), e.refundedTo)
 	end
 	Say("the addon cannot take gold out of the bank: this stays on the officers' list until somebody hands it over. /kos officers")
 	return true
@@ -2894,7 +2816,7 @@ ns.DebtLedger = function()
 		if amount > 0 and who ~= "" then
 			local status, when, by, rank
 			if e.refunded then
-				status, when, by, rank = "refunded", e.refundedAt, e.refundedTo, 3
+				status, when, by, rank = "refunded", e.refundedAt, ns.RefundName(e), 3
 			elseif e.refundDue then
 				status, when, by, rank = "refund due", e.fundedAt, "", 1
 			elseif e.paidUp then
@@ -2975,7 +2897,7 @@ local function Debts()
 		if e.refundDue and not e.refunded and not e.paid then
 			out[#out + 1] = {
 				kind = "refund", name = e.name, amount = funded, entry = e,
-				to = e.refundedTo ~= "" and e.refundedTo or (e.fundedBy ~= "" and e.fundedBy or "the payer"),
+				to = ns.RefundName(e),
 			}
 		end
 	end
@@ -3073,11 +2995,11 @@ local function Remind()
 	if #ious > 0 then
 		local total = 0
 		for i = 1, #ious do total = total + (tonumber(ious[i].amount) or 0) end
-		Say("|cffffd100members still owe the bank %s|r (%d live bounty debt%s - /kos paidup <name>).",
+		Say("|cffffffffmembers still owe the bank %s|r (%d live bounty debt%s - /kos paidup <name>).",
 			Money(total), #ious, #ious == 1 and "" or "s")
 	end
 	if #list > 0 then
-		Say("|cffffd100the guild bank still owes %s|r (%d payment%s not handed over yet).",
+		Say("|cffffffffthe guild bank still owes %s|r (%d payment%s not handed over yet).",
 			Money(OwedTotal(list)), #list, #list == 1 and "" or "s")
 		for i = 1, math.min(#list, 4) do
 			local d = list[i]
@@ -3087,7 +3009,7 @@ local function Remind()
 		end
 		if #list > 4 then Say("  and %d more - /kos owed", #list - 4) end
 	end
-	Say("  click |cffffd100Officers|r in the window or type |cffffd100/kos officers|r to say it in %s.",
+	Say("  click |cffffffffOfficers|r in the window or type |cffffffff/kos officers|r to say it in %s.",
 		OfficerChannel() == "OFFICER" and "officer chat" or "guild chat")
 end
 
@@ -3112,11 +3034,6 @@ local function Remove(guid, force)
 	clock = base
 	DB().clock = clock
 	s.removed[guid] = base
-	local alias = "n:" .. e.name:lower()
-	if guid ~= alias then
-		s.entries[alias], s.removed[alias] = nil, base
-		BroadcastRemoval(alias)
-	end
 	Board.Audit("R", MyName(), e.name, StateText(e) .. ", funded " .. Money(e.funded))
 	MapLib.pinDirty = true
 	BroadcastRemoval(guid)
@@ -3321,7 +3238,7 @@ local function CaptureDeath(serial)
 			local where = SpotLine(e)
 			local info = ns.KillerLine(e)
 			Notice("%s killed you - added to the kill on sight list (a bounty asks for %s, live as soon as you request it).%s Where you were killed: %s",
-				e.name, Money(DEFAULT_REWARD),
+				e.name, Money(tonumber(e.want) or 0),
 				info and (" Killer: " .. info .. ".") or "",
 				where or "no readable map point - /kos where shows what the client exposed")
 		elseif playerLike then
@@ -3412,17 +3329,25 @@ local DEATH_ROWS = 5
 local MEDIA = "Interface\\AddOns\\OlympusMytikas\\Media\\"
 
 -- Forever's own window art, the same pieces the installed Happy Camper addon uses, so the board
--- reads as part of the game instead of as a box of ours: the Professions window picture fitted
--- over the frame's tiled stone, and Forever's bronze behind every inset.
+-- reads as part of the game instead of as a box of ours. The guild identity is black and white, so
+-- the game's brown/gold stone is desaturated to cool grey rather than replaced with new art.
 local PAGE_ART = "Professions-QualityWindow-Background"
 local INSET_ART = "heavybronze-frame-background"
-local PAGE_FILL = { 0.082, 0.086, 0.059 }
-local INSET_FILL = { 0.20, 0.13, 0.07, 0.95 }
+local PAGE_FILL = { 0.085, 0.085, 0.095 }
+local INSET_FILL = { 0.09, 0.09, 0.10, 0.95 }
 
 local function HasAtlas(name)
 	if type(C_Texture) ~= "table" or type(C_Texture.GetAtlasInfo) ~= "function" then return false end
 	local ok, info = pcall(C_Texture.GetAtlasInfo, name)
 	return ok and info ~= nil
+end
+
+-- One flat atlas, stripped of its colour: no gold, no bronze. No texcoord and no slicing, so it
+-- can only scale, which is exactly what this needs.
+local function GreyArt(tex, v)
+	if not tex then return end
+	pcall(tex.SetDesaturated, tex, true)
+	pcall(tex.SetVertexColor, tex, v, v, v)
 end
 
 -- One picture over the whole window. It is never sliced and never cropped (a texcoord on this
@@ -3435,6 +3360,7 @@ local function PageArt(f)
 	end
 	f.koPage:SetAllPoints(anchor)
 	if pcall(f.koPage.SetAtlas, f.koPage, PAGE_ART) then
+		GreyArt(f.koPage, 0.78)
 		if type(f.Bg) == "table" then
 			if not f.koFill then
 				f.koFill = f:CreateTexture(nil, "BACKGROUND", nil, 0)
@@ -3460,8 +3386,8 @@ local function DialogPanel(f)
 			insets = { left = 11, right = 12, top = 12, bottom = 11 },
 		})
 		if ok then
-			f:SetBackdropColor(0.10, 0.08, 0.07, 0.96)
-			f:SetBackdropBorderColor(0.79, 0.55, 0.29)
+			f:SetBackdropColor(0.055, 0.055, 0.062, 0.96)
+			f:SetBackdropBorderColor(0.82, 0.84, 0.88)
 		end
 	end
 end
@@ -3521,10 +3447,12 @@ local function Inset(parent, left, top, right, bottom)
 	end
 	box:SetPoint("TOPLEFT", left, top)
 	box:SetPoint("BOTTOMRIGHT", right, bottom)
-	-- Forever's bronze in the panel, over the template's own black (Happy Camper's panels).
+	-- Forever's inset metal, stripped of its bronze so both panels stay black and white.
 	local fill = box:CreateTexture(nil, "BACKGROUND", nil, 2)
 	if type(box.Bg) == "table" then fill:SetAllPoints(box.Bg) else fill:SetAllPoints(box) end
-	if not (HasAtlas(INSET_ART) and pcall(fill.SetAtlas, fill, INSET_ART)) then
+	if HasAtlas(INSET_ART) and pcall(fill.SetAtlas, fill, INSET_ART) then
+		GreyArt(fill, 0.64)
+	else
 		fill:SetColorTexture(INSET_FILL[1], INSET_FILL[2], INSET_FILL[3], INSET_FILL[4])
 	end
 	box.fill = fill
@@ -3579,17 +3507,17 @@ local function ShowWelcome(force)
 			"2. START: right-click his name (or /kos fund <name>). One 1g\n" ..
 			"   bounty is LIVE at once - no bank deposit, no waiting.\n\n" ..
 			"3. OWED: the requester owes the 1g to the guild bank. /kos owed,\n" ..
-			"   the Ledger tab and Officers button show it. /kos paidup <name>\n" ..
-			"   clears the debt; Officers posts the owed line to chat.\n\n" ..
+			"   the Ledger tab and Post owed button show it. /kos paidup <name>\n" ..
+			"   clears the debt; Post owed posts the owed line to chat.\n\n" ..
 			"4. KILL: the bank keeps 30% (30s). The hunter's 70% (70s) joins\n" ..
-			"   one prize pool - it is not paid at the kill. swap to layer\n" ..
+			"   one prize pool - it is not paid at the kill. Ask layer invite\n" ..
 			"   whispers the victim for an invite.\n\n" ..
 			"5. PRIZE: at month end the top hunter (most completed bounties)\n" ..
 			"   wins the pool. An officer pays by hand; the addon never moves gold.\n\n" ..
 			"6. REFUND: after 7 days unclaimed, 1g goes back to the requester.\n\n" ..
 			"7. DELETES: a delete is final. Add the name again by hand to\n" ..
 			"   bring it back. No sync can undo it.\n\n" ..
-			"/kos opens the board. Prev/Next page. Pins last 30 minutes.")
+			"/kos opens the board. Previous/Next page. Pins last 30 minutes.")
 		welcome.body = body
 
 		local check = CreateFrame("CheckButton", nil, welcome, "UICheckButtonTemplate")
@@ -3639,6 +3567,18 @@ local refresh
 -- Kept on ns rather than a new main-chunk local: this file is at Lua 5.1's 200-local ceiling.
 -- Old rows saved before killAt existed carry killAt = 0. Zero is truthy in Lua, so the old
 -- "killAt or at" fallback never ran and those rows sorted alphabetically instead of by kill time.
+-- A refund-due row that arrives from an older client can be missing the name it goes back to.
+-- Feeding that nil to a format string threw at refresh(): the window stopped drawing half way
+-- down, so every button below it (including "Hand back now") stayed disabled and the refund
+-- could never be completed. Always resolve a printable payer name.
+ns.RefundName = function(e)
+	if not e then return "the payer" end
+	local name = e.refundedTo
+	if type(name) ~= "string" or name == "" then name = e.fundedBy end
+	if type(name) ~= "string" or name == "" then name = "the payer" end
+	return name
+end
+
 ns.KillTime = function(e)
 	local t = tonumber(e and e.killAt) or 0
 	if t <= 0 then t = tonumber(e and e.at) or 0 end
@@ -3716,7 +3656,7 @@ local function BoardList()
 end
 
 local function ClassRGB(code)
-	local hex = COLORS[code or ""] or "ffd100"
+	local hex = COLORS[code or ""] or "ffffff"
 	return tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255
 end
 
@@ -3737,21 +3677,21 @@ local function RefreshDeaths()
 			local mine = SameName(d.vname, MyName())
 			row.victim:SetText(mine and "you" or (d.vname ~= "" and d.vname or "?"))
 			if mine then
-				row.victim:SetTextColor(1, 0.82, 0.20)
+				row.victim:SetTextColor(1, 1, 1)
 			else
-				row.victim:SetTextColor(0.78, 0.72, 0.62)
+				row.victim:SetTextColor(0.80, 0.82, 0.86)
 			end
 			row.when:SetText(Ago(d.at))
 			local e = Entry(d.kguid)
 			if not e then
 				row.bounty:SetText("no bounty")
-				row.bounty:SetTextColor(0.50, 0.46, 0.40)
+				row.bounty:SetTextColor(0.52, 0.54, 0.58)
 			elseif (tonumber(e.funded) or 0) > 0 then
 				row.bounty:SetText(Money(e.funded))
-				row.bounty:SetTextColor(0.95, 0.80, 0.30)
+				row.bounty:SetTextColor(1, 1, 1)
 			else
 				row.bounty:SetText(StateText(e))
-				row.bounty:SetTextColor(0.62, 0.50, 0.36)
+				row.bounty:SetTextColor(0.62, 0.64, 0.68)
 			end
 			row:Show()
 		else
@@ -3810,7 +3750,7 @@ refresh = function()
 			end
 		end
 		if #ious > #names then names[#names + 1] = ("+%d more"):format(#ious - #names) end
-		parts[#parts + 1] = ("|cffffd100members owe: %s|r"):format(table.concat(names, ", "))
+		parts[#parts + 1] = ("|cffffffffmembers owe: %s|r"):format(table.concat(names, ", "))
 	end
 	if #debts > 0 then
 		local names = {}
@@ -3836,17 +3776,17 @@ refresh = function()
 			row.name:SetText(e.name ~= "" and e.name or "Unknown")
 			row.name:SetTextColor(ClassRGB(e.class))
 			row.reward:SetText((tonumber(e.funded) or 0) > 0 and Money(e.funded) or "-")
-			row.reward:SetTextColor((tonumber(e.funded) or 0) > 0 and 0.95 or 0.45,
-				(tonumber(e.funded) or 0) > 0 and 0.80 or 0.38, 0.30)
+			row.reward:SetTextColor((tonumber(e.funded) or 0) > 0 and 0.96 or 0.55,
+				(tonumber(e.funded) or 0) > 0 and 0.97 or 0.57, 0.98)
 			row.kills:SetText(tostring(tonumber(e.kills) or 0))
 			local state = StateOf(e)
 			local tag = ns.KillerTag(e)
 			row.state:SetText(StateText(e) .. (tag and ("  " .. tag) or ""))
-			if state == "live" then row.state:SetTextColor(0.95, 0.80, 0.30)
-			elseif state == "claimed" then row.state:SetTextColor(0.88, 0.62, 0.24)
-			elseif state == "refunddue" then row.state:SetTextColor(0.90, 0.45, 0.30)
-			elseif state == "paid" or state == "refunded" then row.state:SetTextColor(0.50, 0.52, 0.48)
-			else row.state:SetTextColor(0.62, 0.50, 0.36) end
+			if state == "live" then row.state:SetTextColor(1, 1, 1)
+			elseif state == "claimed" then row.state:SetTextColor(0.86, 0.88, 0.92)
+			elseif state == "refunddue" then row.state:SetTextColor(1.00, 1.00, 1.00)
+			elseif state == "paid" or state == "refunded" then row.state:SetTextColor(0.50, 0.52, 0.55)
+			else row.state:SetTextColor(0.62, 0.64, 0.68) end
 			row:Show()
 		else
 			row.entry = nil
@@ -3864,7 +3804,8 @@ refresh = function()
 		local cash = tonumber(e.funded) or 0
 		local money
 		if state == "refunddue" then
-			money = ("%s is going back to %s - it is still in the bank"):format(Money(cash), e.refundedTo)
+			money = ("%s is going back to %s - it is still in the bank"):format(
+				Money(cash), ns.RefundName(e))
 		elseif cash > 0 then
 			money = ("%s live, asked for by %s (%s) - %s joins the prize pool, bank keeps %s"):format(
 				Money(cash), e.fundedBy ~= "" and e.fundedBy or "?",
@@ -3876,10 +3817,9 @@ refresh = function()
 		end
 		local who
 		if e.paid then who = ("70%% pooled for %s"):format(e.paidTo ~= "" and e.paidTo or "?")
-		elseif e.refunded then who = ("handed back to %s"):format(
-			e.refundedTo ~= "" and e.refundedTo or (e.fundedBy ~= "" and e.fundedBy or "the payer"))
+		elseif e.refunded then who = ("handed back to %s"):format(ns.RefundName(e))
 		elseif e.refundDue then who = ("owed back to %s - nobody has taken it out yet"):format(
-			e.refundedTo ~= "" and e.refundedTo or (e.fundedBy ~= "" and e.fundedBy or "the payer"))
+			ns.RefundName(e))
 		elseif e.claims and #e.claims > 0 then who = ("claimed by %s - %s joins the prize pool"):format(
 			e.claims[1].name, Money(PayoutOf(cash)))
 		else who = "nobody has claimed him" end
@@ -3912,14 +3852,14 @@ refresh = function()
 		local manage = Board.CanManage()
 		Toggle(ui.fund, not e.paid and not e.refundDue and not claimed)
 		Toggle(ui.paid, cash > 0 and not e.paid and not e.refundDue and claimed)
-		ui.refund:SetText(e.refundDue and "Handed back" or "Refund")
+		ui.refund:SetText(e.refundDue and "Hand back now" or "Start refund")
 		Toggle(ui.refund, manage and (e.refundDue or (cash > 0 and not e.paid and not e.refunded and not claimed)))
 		Toggle(ui.announce, not e.paid and not e.refunded)
 		Toggle(ui.delete, manage)
 		Toggle(ui.paidup, manage and #ious > 0)
 	else
 		ui.detail:SetText("nobody on the board yet.\nthe next enemy who kills a guild member appears here.")
-		ui.refund:SetText("Refund")
+		ui.refund:SetText("Start refund")
 		for _, b in ipairs({ ui.fund, ui.paid, ui.refund, ui.announce, ui.delete, ui.paidup }) do Toggle(b, false) end
 	end
 	ui.offsetText:SetText(#list == 0 and "" or ("%d-%d of %d"):format(
@@ -3984,10 +3924,10 @@ function ns.SelectKiller(d, speak)
 			line = ("already has a live %s bounty"):format(Money(e.funded))
 		else
 			line = ("no bounty yet - one asks for %s"):format(
-				Money(DEFAULT_REWARD))
+				Money(math.max(0, (tonumber(e.want) or 0) - (tonumber(e.funded) or 0))))
 		end
 		local info = ns.KillerLine(e) or ns.KillerLine(d)
-		Say("%s%s|r selected - %s%s. |cffffd100Right-click|r him to put up a live bounty; the gold is owed to the bank and a manager clears it with /kos paidup.",
+		Say("%s%s|r selected - %s%s. |cffffffffRight-click|r him to put up a live bounty; the gold is owed to the bank and a manager clears it with /kos paidup.",
 			ClassColor(e), e.name, line, info and (" (" .. info .. ")") or "")
 	end
 	return true, e
@@ -4022,6 +3962,22 @@ local function BuildWindow()
 	-- The wheel belongs to the board list only. On the whole window a stray wheel move over the
 	-- ledger, buttons or detail panel scrolled the board by itself.
 
+	-- Short labels stay short; hover text says exactly what each click does.
+	local function Tip(b, title, ...)
+		local lines = { ... }
+		b:SetScript("OnEnter", function(self)
+			if not GameTooltip then return end
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			GameTooltip:AddLine(title, 1, 1, 1)
+			for i = 1, #lines do
+				local line = lines[i]
+				if line then GameTooltip:AddLine(line, 0.96, 0.97, 0.98, true) end
+			end
+			GameTooltip:Show()
+		end)
+		b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+	end
+
 	-- The rule of the whole addon, in the window where everybody can read it, every time it opens.
 	ui.blurb = f:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
 	ui.blurb:SetPoint("TOPLEFT", 66, -30)
@@ -4031,7 +3987,7 @@ local function BuildWindow()
 	ui.blurb:SetJustifyV("TOP")
 	ui.blurb:SetWordWrap(true)
 	ui.blurb:SetText("An enemy who kills a guild member is added here.\n" ..
-		"|cffffd100Right-click puts up a live 1g bounty; the requester owes it until /kos paidup.|r")
+		"|cffffffffRight-click puts up a live 1g bounty; the requester owes it until /kos paidup.|r")
 
 	ui.subtitle = f:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
 	-- Sits to the right of the tab strip, so neither has to move the board panels down.
@@ -4039,7 +3995,7 @@ local function BuildWindow()
 	ui.subtitle:SetWidth(232)
 	ui.subtitle:SetJustifyH("LEFT")
 	ui.subtitle:SetWordWrap(false)
-	ui.subtitle:SetTextColor(0.79, 0.58, 0.34)
+	ui.subtitle:SetTextColor(0.82, 0.84, 0.88)
 
 	-- Three tabs along the top of the window. The board is the default; "Hunter Board" swaps in the
 	-- monthly leaderboard, "Ledger" swaps in the who-owes-what list. SetTab is filled in once every
@@ -4062,6 +4018,12 @@ local function BuildWindow()
 	tabLedger:SetText("Ledger")
 	tabLedger:SetScript("OnClick", function() SetTab("ledger") end)
 	ui.tabBoard, ui.tabHunters, ui.tabLedger = tabBoard, tabHunters, tabLedger
+	Tip(tabBoard, "Enemy board",
+		"See who killed guild members. Left-click a name to view it; right-click to put up a live 1g bounty.")
+	Tip(tabHunters, "Hunter Board",
+		"See who killed the most bounties this month and who wins the single prize pool.")
+	Tip(tabLedger, "Debts ledger",
+		"See who owes the bank, who has paid up, and who is waiting for a refund.")
 
 	local listBox = Inset(f, 18, -80, -18, 428)
 	ui.listBox = listBox
@@ -4071,7 +4033,7 @@ local function BuildWindow()
 		local fs = listBox:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 		fs:SetPoint("TOPLEFT", 12 + h[1], -8)
 		fs:SetText(h[2])
-		fs:SetTextColor(0.79, 0.55, 0.29)
+		fs:SetTextColor(0.82, 0.84, 0.88)
 	end
 	-- The enemy list is the first thing people look at. Its last-known-location
 	-- line gets its own two-line strip below a separator, clear of the rows that
@@ -4079,7 +4041,7 @@ local function BuildWindow()
 	ui.spotRule = listBox:CreateTexture(nil, "OVERLAY")
 	ui.spotRule:SetPoint("TOPLEFT", 10, -206)
 	ui.spotRule:SetSize(468, 1)
-	ui.spotRule:SetColorTexture(0.45, 0.30, 0.16, 0.65)
+	ui.spotRule:SetColorTexture(0.72, 0.74, 0.78, 0.55)
 	ui.spot = listBox:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	ui.spot:SetPoint("BOTTOMLEFT", 12, 22)
 	ui.spot:SetWidth(448)
@@ -4088,12 +4050,13 @@ local function BuildWindow()
 	ui.spot:SetJustifyV("TOP")
 	ui.spot:SetWordWrap(true)
 	ui.spot:SetMaxLines(2)
-	ui.spot:SetTextColor(1, 0.82, 0.25)
+	ui.spot:SetTextColor(1, 1, 1)
 	ui.spot:SetText("LAST KNOWN LOCATION: select an enemy above")
 
 	ui.rows, ui.offset, ui.selected = {}, 0, nil
 	for i = 1, ROWS do
 		local row = CreateFrame("Button", nil, listBox)
+		-- The two clicks are the whole flow: view, then request. Say it on the row itself.
 		-- A client only sends left-clicks to OnClick by default. Without this the right-click job
 		-- handler below is never called in game (the mock used to fake it and hid the bug).
 		row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -4101,7 +4064,7 @@ local function BuildWindow()
 		row:SetPoint("TOPLEFT", 10, -24 - (i - 1) * rowHeight)
 		local hl = row:CreateTexture(nil, "HIGHLIGHT")
 		hl:SetAllPoints(row)
-		hl:SetColorTexture(1, 0.82, 0, 0.12)
+		hl:SetColorTexture(1, 1, 1, 0.12)
 		row.name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 		row.name:SetPoint("LEFT", 2, 0)
 		row.name:SetWidth(150)
@@ -4127,6 +4090,21 @@ local function BuildWindow()
 				refresh()
 			end
 		end)
+		-- Hovering a name teaches the two clicks without opening the instruction file.
+		row:SetScript("OnEnter", function(self)
+			local e = self.entry
+			if not e or not GameTooltip then return end
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			GameTooltip:AddLine(e.name or "Unknown", 1, 1, 1)
+			GameTooltip:AddLine("Left-click: view this enemy and his last known location.", 1, 1, 1, true)
+			GameTooltip:AddLine("Right-click: put up a live 1g bounty. You owe the bank until an officer marks it paid.", 0.96, 0.97, 0.98, true)
+			local info = ns.KillerLine(e)
+			if info then GameTooltip:AddLine("killer: " .. info, 0.82, 0.84, 0.88, true) end
+			GameTooltip:Show()
+		end)
+		row:SetScript("OnLeave", function()
+			if GameTooltip then GameTooltip:Hide() end
+		end)
 		ui.rows[i] = row
 	end
 
@@ -4141,9 +4119,11 @@ local function BuildWindow()
 	pager2:SetText(">")
 	pager2:SetScript("OnClick", function() ui.offset = ui.offset + ROWS refresh() end)
 	ui.pagePrev, ui.pageNext = pager, pager2
+	Tip(pager, "Previous names", "Shows the ten older names on the board.")
+	Tip(pager2, "Next names", "Shows the ten newer names on the board.")
 	ui.offsetText = listBox:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 	ui.offsetText:SetPoint("BOTTOM", 0, 5)
-	ui.offsetText:SetTextColor(0.55, 0.47, 0.36)
+	ui.offsetText:SetTextColor(0.58, 0.60, 0.64)
 
 	-- The guild death feed: who killed whom, when, and what the board says about the killer. Every
 	-- name in it is a way into the bounty flow: left-click selects, right-click starts the job.
@@ -4156,7 +4136,7 @@ local function BuildWindow()
 	ui.feedTitle:SetWidth(300)
 	ui.feedTitle:SetJustifyH("LEFT")
 	ui.feedTitle:SetWordWrap(false)
-	ui.feedTitle:SetTextColor(0.79, 0.55, 0.29)
+	ui.feedTitle:SetTextColor(0.82, 0.84, 0.88)
 	ui.mine = CreateFrame("Button", nil, deathBox, "UIPanelButtonTemplate")
 	ui.mine:SetSize(50, 16)
 	ui.mine:SetPoint("TOPRIGHT", -6, -4)
@@ -4166,6 +4146,8 @@ local function BuildWindow()
 		ui.feedOffset = 0
 		refresh()
 	end)
+	Tip(ui.mine, "Show my kills only",
+		"Click to show only deaths where you were the victim. Click again to see everyone.")
 	local feedPrev = CreateFrame("Button", nil, deathBox, "UIPanelButtonTemplate")
 	feedPrev:SetSize(16, 16)
 	feedPrev:SetPoint("TOPRIGHT", -82, -4)
@@ -4174,6 +4156,7 @@ local function BuildWindow()
 		ui.feedOffset = math.max(0, ui.feedOffset - DEATH_ROWS)
 		refresh()
 	end)
+	Tip(feedPrev, "Older deaths", "Shows five more guild deaths from further back.")
 	local feedNext = CreateFrame("Button", nil, deathBox, "UIPanelButtonTemplate")
 	feedNext:SetSize(16, 16)
 	feedNext:SetPoint("TOPRIGHT", -62, -4)
@@ -4182,6 +4165,7 @@ local function BuildWindow()
 		ui.feedOffset = ui.feedOffset + DEATH_ROWS
 		refresh()
 	end)
+	Tip(feedNext, "Newer deaths", "Shows the five most recent guild deaths.")
 
 	ui.deaths, ui.feedOffset, ui.mineOnly = {}, 0, false
 	for i = 1, DEATH_ROWS do
@@ -4192,7 +4176,7 @@ local function BuildWindow()
 		row:SetPoint("TOPLEFT", 10, -20 - (i - 1) * rowHeight)
 		local hl = row:CreateTexture(nil, "HIGHLIGHT")
 		hl:SetAllPoints(row)
-		hl:SetColorTexture(1, 0.82, 0, 0.12)
+		hl:SetColorTexture(1, 1, 1, 0.12)
 		row.killer = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 		row.killer:SetPoint("LEFT", 2, 0)
 		row.killer:SetWidth(146)
@@ -4224,9 +4208,9 @@ local function BuildWindow()
 			if not d or not GameTooltip then return end
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 			GameTooltip:AddLine(Clean(d.kname, MAX_NAME) .. " killed " ..
-				(Clean(d.vname, MAX_NAME) ~= "" and Clean(d.vname, MAX_NAME) or "?"), 1, 0.82, 0)
+				(Clean(d.vname, MAX_NAME) ~= "" and Clean(d.vname, MAX_NAME) or "?"), 1, 1, 1)
 			local info = ns.KillerLine(d)
-			if info then GameTooltip:AddLine("killer: " .. info, 1, 0.82, 0.4) end
+			if info then GameTooltip:AddLine("killer: " .. info, 1, 1, 1) end
 			GameTooltip:AddLine(SpotLine(d) or "last known location unavailable", 1, 1, 1, true)
 			GameTooltip:Show()
 		end)
@@ -4238,7 +4222,7 @@ local function BuildWindow()
 	ui.feedRule = deathBox:CreateTexture(nil, "OVERLAY")
 	ui.feedRule:SetPoint("TOPLEFT", 10, -114)
 	ui.feedRule:SetSize(468, 1)
-	ui.feedRule:SetColorTexture(0.45, 0.30, 0.16, 0.65)
+	ui.feedRule:SetColorTexture(0.72, 0.74, 0.78, 0.55)
 	ui.feedHint = deathBox:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 	ui.feedHint:SetPoint("BOTTOMLEFT", 10, 4)
 	ui.feedHint:SetWidth(448)
@@ -4247,12 +4231,12 @@ local function BuildWindow()
 	ui.feedHint:SetJustifyV("TOP")
 	ui.feedHint:SetWordWrap(true)
 	ui.feedHint:SetMaxLines(2)
-	ui.feedHint:SetTextColor(0.55, 0.47, 0.36)
+	ui.feedHint:SetTextColor(0.58, 0.60, 0.64)
 	ui.feedHint:SetText("left-click selects  -  right-click puts up a live 1g bounty (the requester owes it until /kos paidup)")
 
 	ui.ledger = f:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
 	ui.ledger:SetPoint("BOTTOM", 0, 108)
-	ui.ledger:SetTextColor(0.55, 0.47, 0.36)
+	ui.ledger:SetTextColor(0.58, 0.60, 0.64)
 
 	-- Moved down with the death feed: still 136 tall, and 8 px clear of the ledger.
 	local detailBox = Inset(f, 18, -496, -18, 128)
@@ -4265,18 +4249,21 @@ local function BuildWindow()
 	ui.detail:SetJustifyV("TOP")
 	ui.detail:SetWordWrap(true)
 	ui.detail:SetMaxLines(9)
-	ui.detail:SetTextColor(0.94, 0.90, 0.84)
+	ui.detail:SetTextColor(0.96, 0.97, 0.98)
 
 	-- Sits on the killer line, right after the level and layer. Enabled only while that layer is
 	-- still fresh, so an old kill never offers a swap the addon itself refuses to make.
 	ui.swapLayer = CreateFrame("Button", nil, detailBox, "UIPanelButtonTemplate")
 	ui.swapLayer:SetSize(108, 22)
 	ui.swapLayer:SetPoint("TOPRIGHT", -10, -7)
-	ui.swapLayer:SetText("swap to layer")
+	ui.swapLayer:SetText("Ask layer invite")
 	ui.swapLayer:SetScript("OnClick", function()
 		local e = ui.selected
 		if e then ns.SwapToLayer(e) end
 	end)
+	Tip(ui.swapLayer, "Ask layer invite",
+		"Whispers the person who set this bounty and asks them to invite you to the killer's layer.",
+		"Only available for a new kill while its layer is still fresh (one hour).")
 
 	ui.owed = f:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
 	ui.owed:SetPoint("BOTTOM", 0, 80)
@@ -4290,18 +4277,18 @@ local function BuildWindow()
 		b:SetScript("OnClick", fn)
 		return b
 	end
-	ui.add = button("Add", 18, 74, 46, function() ns.ShowAdd() end)
-	ui.fund = button("Fund", 98, 74, 46, function()
+	ui.add = button("Add name", 18, 74, 46, function() ns.ShowAdd() end)
+	ui.fund = button("Put up 1g", 98, 74, 46, function()
 		local e = ui.selected
 		if not e then return end
 		local ok, _, why = StartJob(e, true)
 		if not ok then Say("%s", tostring(why)) end
 	end)
-	ui.paid = button("Pool", 178, 74, 46, function()
+	ui.paid = button("Prize pool", 178, 74, 46, function()
 		Say("each hunter's 70%% goes into this month's single prize pool. " ..
 			"The board leader gets the whole pool at month end - /kos boardpaid records it.")
 	end)
-	ui.refund = button("Refund", 258, 74, 46, function()
+	ui.refund = button("Start refund", 258, 74, 46, function()
 		local e = ui.selected
 		if not e then return end
 		local ok, why = HandOver(e.guid, MyName())
@@ -4310,14 +4297,14 @@ local function BuildWindow()
 		ok, why = Refund(e.guid)
 		if not ok then Say("%s", tostring(why)) end
 	end)
-	ui.announce = button("Announce", 338, 96, 46, function()
+	ui.announce = button("Post to guild", 338, 96, 46, function()
 		local e = ui.selected
 		if e then
 			ns.FillKillerInfo(e) -- read a visible level/layer now, just like /kos announce does
 			Announce(e)
 		end
 	end)
-	ui.officers = button("Officers", 440, 82, 46, function() PostOwed() end)
+	ui.officers = button("Post owed", 440, 82, 46, function() PostOwed() end)
 	ui.paidup = button("Mark paid", 294, 78, 18, function()
 		local e = ui.selected
 		local who = e and e.fundedBy or ""
@@ -4331,10 +4318,10 @@ local function BuildWindow()
 	ui.paidup:SetScript("OnEnter", function(self)
 		if not GameTooltip then return end
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		GameTooltip:AddLine("Mark paid up", 1, 0.82, 0.4)
+		GameTooltip:AddLine("Mark paid up", 1, 1, 1)
 		GameTooltip:AddLine("Use only after the requester has handed the 1g to the guild bank.", 1, 1, 1, true)
-		GameTooltip:AddLine("This clears their debt in the Ledger. The addon does not read or move gold.", 0.94, 0.90, 0.84, true)
-		GameTooltip:AddLine("GM or Valar only. /kos paidup <name> does the same.", 0.79, 0.58, 0.33, true)
+		GameTooltip:AddLine("This clears their debt in the Ledger. The addon does not read or move gold.", 0.96, 0.97, 0.98, true)
+		GameTooltip:AddLine("GM or Valar only. /kos paidup <name> does the same.", 0.82, 0.84, 0.88, true)
 		GameTooltip:Show()
 	end)
 	ui.paidup:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -4352,6 +4339,28 @@ local function BuildWindow()
 		Say("%s removed from the board.", e.name)
 		refresh()
 	end)
+	-- Short labels stay short; these tooltips say exactly what each click does.
+	Tip(ui.add, "Add name",
+		"Adds a name to the board. A name alone is NOT a bounty - nobody owes anything yet.")
+	Tip(ui.fund, "Put up 1g",
+		"Requests a live 1g bounty on the selected name. The requester owes the bank until an officer marks it paid.",
+		"Nothing is written or moved by the addon. A person pays at the guild bank.")
+	Tip(ui.paid, "Prize pool",
+		"Explains the monthly prize. The bank keeps 30%; each hunter's 70% goes into one pool.",
+		"The top hunter wins that pool at month end.")
+	Tip(ui.refund, "Start refund",
+		"Starts a refund after seven days if nobody claimed the bounty, or records a hand-back already owed.",
+		"A person must hand over the gold; this button never moves it.")
+	Tip(ui.announce, "Post to guild",
+		"Posts the selected killer, his level and layer, and the last known location to guild chat.")
+	Tip(ui.officers, "Post owed",
+		"Posts who owes the bank and the monthly prize to officer chat where possible.",
+		"Uses guild chat if this character cannot post to officer chat.")
+	Tip(ui.sync, "Sync now",
+		"Asks the guild for its board and sends this client's board at the same time.")
+	Tip(ui.delete, "Delete name",
+		"Removes the selected name from the board. Only the guild master or Valar can do it.",
+		"A delete is final: nobody can sync the name back. Add it again by hand.")
 
 	-- The Hunter Board tab. A plain frame with the same bronze fill as the insets (deliberately NOT
 	-- an InsetFrameTemplate, so the board tab keeps its three real inset panels) fills the space
@@ -4361,7 +4370,9 @@ local function BuildWindow()
 	leaderBox:SetPoint("BOTTOMRIGHT", -18, 40)
 	local lf = leaderBox:CreateTexture(nil, "BACKGROUND", nil, 2)
 	lf:SetAllPoints(leaderBox)
-	if not (HasAtlas(INSET_ART) and pcall(lf.SetAtlas, lf, INSET_ART)) then
+	if HasAtlas(INSET_ART) and pcall(lf.SetAtlas, lf, INSET_ART) then
+		GreyArt(lf, 0.64)
+	else
 		lf:SetColorTexture(INSET_FILL[1], INSET_FILL[2], INSET_FILL[3], INSET_FILL[4])
 	end
 	ui.leaderBox = leaderBox
@@ -4370,20 +4381,20 @@ local function BuildWindow()
 	ui.leaderTitle:SetPoint("TOPLEFT", 12, -10)
 	ui.leaderTitle:SetWidth(470)
 	ui.leaderTitle:SetJustifyH("LEFT")
-	ui.leaderTitle:SetTextColor(1, 0.82, 0.25)
+	ui.leaderTitle:SetTextColor(1, 1, 1)
 
 	ui.leaderSub = leaderBox:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 	ui.leaderSub:SetPoint("TOPLEFT", 12, -32)
 	ui.leaderSub:SetWidth(470)
 	ui.leaderSub:SetJustifyH("LEFT")
-	ui.leaderSub:SetTextColor(0.79, 0.55, 0.29)
+	ui.leaderSub:SetTextColor(0.82, 0.84, 0.88)
 	ui.leaderSub:SetText("who killed the most bounties this month - the winner takes the pool")
 
 	for _, h in ipairs({ { 0, "RANK" }, { 54, "HUNTER" }, { 280, "KILLS" }, { 340, "GOLD IN POOL" } }) do
 		local fs = leaderBox:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 		fs:SetPoint("TOPLEFT", 12 + h[1], -54)
 		fs:SetText(h[2])
-		fs:SetTextColor(0.79, 0.55, 0.29)
+		fs:SetTextColor(0.82, 0.84, 0.88)
 	end
 
 	local LEADER_ROWS = 10
@@ -4408,7 +4419,7 @@ local function BuildWindow()
 		row.credit:SetPoint("LEFT", 338, 0)
 		row.credit:SetWidth(120)
 		row.credit:SetJustifyH("LEFT")
-		row.credit:SetTextColor(1, 0.82, 0.25)
+		row.credit:SetTextColor(1, 1, 1)
 		ui.leaderRows[i] = row
 	end
 
@@ -4416,11 +4427,11 @@ local function BuildWindow()
 	ui.leaderWinner:SetPoint("BOTTOMLEFT", 12, 62)
 	ui.leaderWinner:SetWidth(470)
 	ui.leaderWinner:SetWordWrap(true)
-	ui.leaderWinner:SetTextColor(0.94, 0.90, 0.84)
+	ui.leaderWinner:SetTextColor(0.96, 0.97, 0.98)
 	ui.leaderPast = leaderBox:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 	ui.leaderPast:SetPoint("BOTTOMLEFT", 12, 40)
 	ui.leaderPast:SetWidth(470)
-	ui.leaderPast:SetTextColor(0.55, 0.47, 0.36)
+	ui.leaderPast:SetTextColor(0.58, 0.60, 0.64)
 
 	local leaderPaid = CreateFrame("Button", nil, leaderBox, "UIPanelButtonTemplate")
 	leaderPaid:SetSize(120, 22)
@@ -4447,7 +4458,7 @@ local function BuildWindow()
 		if b.month ~= Board.BoardMonth(now) then Board.BoardRollover(now) end
 		b = Store().board
 		leaderPaid:SetShown(Board.CanManage())
-		ui.leaderTitle:SetText(("|cffffd100Monthly hunter board - %s|r"):format(b.month))
+		ui.leaderTitle:SetText(("|cffffffffMonthly hunter board - %s|r"):format(b.month))
 		local ranks = Board.BoardRanks(b.month)
 		for i = 1, LEADER_ROWS do
 			local row = ui.leaderRows[i]
@@ -4488,7 +4499,9 @@ local function BuildWindow()
 	ledgerBox:SetPoint("BOTTOMRIGHT", -18, 40)
 	local df = ledgerBox:CreateTexture(nil, "BACKGROUND", nil, 2)
 	df:SetAllPoints(ledgerBox)
-	if not (HasAtlas(INSET_ART) and pcall(df.SetAtlas, df, INSET_ART)) then
+	if HasAtlas(INSET_ART) and pcall(df.SetAtlas, df, INSET_ART) then
+		GreyArt(df, 0.64)
+	else
 		df:SetColorTexture(INSET_FILL[1], INSET_FILL[2], INSET_FILL[3], INSET_FILL[4])
 	end
 	ui.ledgerBox = ledgerBox
@@ -4497,21 +4510,21 @@ local function BuildWindow()
 	ui.ledgerTitle:SetPoint("TOPLEFT", 12, -10)
 	ui.ledgerTitle:SetWidth(470)
 	ui.ledgerTitle:SetJustifyH("LEFT")
-	ui.ledgerTitle:SetTextColor(1, 0.82, 0.25)
+	ui.ledgerTitle:SetTextColor(1, 1, 1)
 	ui.ledgerTitle:SetText("Debts ledger")
 
 	ui.ledgerSub = ledgerBox:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 	ui.ledgerSub:SetPoint("TOPLEFT", 12, -32)
 	ui.ledgerSub:SetWidth(470)
 	ui.ledgerSub:SetJustifyH("LEFT")
-	ui.ledgerSub:SetTextColor(0.79, 0.55, 0.29)
+	ui.ledgerSub:SetTextColor(0.82, 0.84, 0.88)
 	ui.ledgerSub:SetText("Paid up = the requester handed the bank the 1g; GM/Valar mark it here")
 
 	for _, h in ipairs({ { 2, "WHO" }, { 134, "GOLD" }, { 198, "FOR" }, { 310, "WHEN" }, { 378, "STATUS" } }) do
 		local fs = ledgerBox:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 		fs:SetPoint("TOPLEFT", 12 + h[1], -54)
 		fs:SetText(h[2])
-		fs:SetTextColor(0.79, 0.55, 0.29)
+		fs:SetTextColor(0.82, 0.84, 0.88)
 	end
 
 	ui.ledgerRows, ui.ledgerOffset = {}, 0
@@ -4536,7 +4549,7 @@ local function BuildWindow()
 	ui.ledgerTotal:SetPoint("BOTTOMLEFT", 12, 12)
 	ui.ledgerTotal:SetWidth(320)
 	ui.ledgerTotal:SetJustifyH("LEFT")
-	ui.ledgerTotal:SetTextColor(0.94, 0.90, 0.84)
+	ui.ledgerTotal:SetTextColor(0.96, 0.97, 0.98)
 
 	local ledgerPrev = CreateFrame("Button", nil, ledgerBox, "UIPanelButtonTemplate")
 	ledgerPrev:SetSize(56, 22)
@@ -4582,7 +4595,7 @@ local function BuildWindow()
 				row.when:SetText(Ago(r.when))
 				row.status:SetText(r.status .. (r.by ~= "" and (" (" .. r.by .. ")") or ""))
 				if r.status == "owes bank" or r.status == "refund due" then
-					row.status:SetTextColor(1, 0.82, 0.25)
+					row.status:SetTextColor(1, 1, 1)
 				else
 					row.status:SetTextColor(0.55, 0.72, 0.52)
 				end
@@ -4628,7 +4641,7 @@ function ns.ShowAdd()
 		blurb:SetWidth(334)
 		blurb:SetJustifyH("LEFT")
 		blurb:SetWordWrap(true)
-		blurb:SetText("This only puts a name on the board. |cffffd100/kos fund or a right-click makes the bounty live at once; the requester owes the bank until /kos paidup.|r")
+		blurb:SetText("This only puts a name on the board. |cffffffff/kos fund or a right-click makes the bounty live at once; the requester owes the bank until /kos paidup.|r")
 
 		local box = Inset(f, 18, -66, -18, 52)
 
@@ -4636,7 +4649,7 @@ function ns.ShowAdd()
 			local l = box:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 			l:SetPoint("TOPLEFT", 12, y)
 			l:SetText(text)
-			l:SetTextColor(0.79, 0.58, 0.34)
+			l:SetTextColor(0.82, 0.84, 0.88)
 		end
 		local function edit(y, width)
 			local ok, b = pcall(CreateFrame, "EditBox", nil, box, "InputBoxTemplate")
@@ -4658,7 +4671,7 @@ function ns.ShowAdd()
 		end
 		label("name", -10)
 		f.nameBox = edit(-26)
-		label("board ask (live bounties cost 1g)", -56)
+		label("gold the bounty should ask for", -56)
 		f.rewardBox = edit(-72, 90)
 		label("why he is on the list", -100)
 		f.reasonBox = edit(-116)
@@ -4679,8 +4692,7 @@ function ns.ShowAdd()
 		cancel:SetScript("OnClick", function() f:Hide() end)
 		ui.addBox = f
 	end
-	local gold = ("%.4f"):format((tonumber(DB().defaultReward) or 0) / 10000)
-	f.rewardBox:SetText((gold:gsub("0+$", ""):gsub("%.$", "")))
+	f.rewardBox:SetText(tostring(math.floor((tonumber(DB().defaultReward) or 0) / 10000)))
 	f.nameBox:SetText("")
 	f.reasonBox:SetText("")
 	f:Show()
@@ -4688,30 +4700,23 @@ function ns.ShowAdd()
 	return f
 end
 
--- Use the same integer copper units that fit in a shared board entry.
-function Board.GoldToCopper(text)
-	local whole, fraction = text:match("^%s*(%d*)%.(%d*)%s*$")
-	if not whole then whole, fraction = text:match("^%s*(%d+)%s*$"), "" end
-	if not whole or (whole == "" and fraction == "") then return nil end
-	local amount = (tonumber(whole) or 0) * 10000 + tonumber((fraction .. "0000"):sub(1, 4))
-	if amount > Board.MAX_COPPER then return nil end
-	return amount
-end
-
-function Board.AddDraft(name, want, reason)
+function ns.AddFromBox()
+	local f = ui.addBox
+	if not f then return end
+	local name = Clean(f.nameBox:GetText(), MAX_NAME)
+	if name == "" then Say("type the player's name first.") return end
+	local gold = tonumber(((f.rewardBox:GetText() or ""):gsub("[^%d%.]", ""))) or (DEFAULT_REWARD / 10000)
+	local want = math.max(0, math.floor(gold * 10000))
+	local reason = Clean(f.reasonBox:GetText() or "", MAX_REASON)
+	if reason == "" then reason = "added by " .. MyName() end
 	local guid = GuidForName(name)
 	local e
-	if not guid then
-		for id, row in pairs(Store().entries) do
-			if Guid(id) and row.name:lower() == name:lower() then guid = id break end
-		end
-	end
 	if guid then
 		e = AddKill(guid, name, ClassFromGUID(guid), "manual", reason)
 		if e then
 			e.kills = math.max(0, (tonumber(e.kills) or 1) - 1)
 			e.auto = false
-			e.want = (tonumber(e.funded) or 0) > 0 and e.funded or want
+			e.want = math.max(want, tonumber(e.funded) or 0)
 			Bump(e)
 			Broadcast(e, false)
 		end
@@ -4724,34 +4729,15 @@ function Board.AddDraft(name, want, reason)
 				at = Clock(), by = MyName(), src = "manual", reason = reason, victims = {}, claims = {}, paid = false }
 			s.entries[key] = e
 		else
-			e.want = (tonumber(e.funded) or 0) > 0 and e.funded or want
+			e.want = want
 			e.reason = reason
 		end
-		local tomb = s.removed[key]
-		if tomb then Observe(tomb) end
 		Bump(e)
-		if tomb then
-			e.reborn = e.stamp
-			s.removed[key] = nil
-		end
 		Broadcast(e, false)
 	end
-	return e
-end
-
-function ns.AddFromBox()
-	local f = ui.addBox
-	if not f then return end
-	local name = Clean(f.nameBox:GetText(), MAX_NAME)
-	if name == "" then Say("type the player's name first.") return end
-	local want = Board.GoldToCopper(f.rewardBox:GetText() or "")
-	if not want then Say("enter a gold amount from 0 to 10000.") return end
-	local reason = Clean(f.reasonBox:GetText() or "", MAX_REASON)
-	if reason == "" then reason = "added by " .. MyName() end
-	local e = Board.AddDraft(name, want, reason)
 	if e then
-		Say("%s added. |cffffd100/kos fund %s|r makes the %s bounty live at once; you owe the bank until a manager marks it paid.",
-			e.name, e.name, Money(DEFAULT_REWARD))
+		Say("%s added. |cffffffff/kos fund %s|r makes the %s bounty live at once; you owe the bank until a manager marks it paid.",
+			e.name, e.name, Money(math.max(0, tonumber(e.want) or 0)))
 	end
 	f:Hide()
 	refresh()
@@ -4811,8 +4797,8 @@ local function BuildMinimap()
 	b:SetScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
 		GameTooltip:AddLine("Kill on Sight")
-		GameTooltip:AddLine("Left click: the board", 0.79, 0.58, 0.34)
-		GameTooltip:AddLine("Drag: move this button", 0.55, 0.47, 0.36)
+		GameTooltip:AddLine("Left click: the board", 0.82, 0.84, 0.88)
+		GameTooltip:AddLine("Drag: move this button", 0.58, 0.60, 0.64)
 		GameTooltip:Show()
 	end)
 	b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -4823,8 +4809,7 @@ end
 
 -- ============================================================================ commands
 
-local function Find(input, useSelection)
-	if useSelection and not (input or ""):find("%S") then return ui.selected end
+local function Find(input)
 	input = Clean(input or "", MAX_NAME)
 	if input == "" then return nil end
 	local s = Store()
@@ -4884,7 +4869,7 @@ local function Status()
 		#debts, #debts > 0 and Money(OwedTotal(debts)) or "the bank is square",
 		OfficerChannel() == "OFFICER" and "officer chat" or "guild chat")
 	Say("addon channel: %s - prefix: %s", SendFn() and "available" or "missing", ns.prefixRegistered and "registered" or "no")
-	Say("if a death went unrecorded, |cffffd100/kos recap|r prints what the client actually gave.")
+	Say("if a death went unrecorded, |cffffffff/kos recap|r prints what the client actually gave.")
 end
 
 -- What the client actually answers about the last death: the one thing that settles "why did it not
@@ -4957,42 +4942,42 @@ local function RecapDump()
 end
 
 local function Help()
-	Say("|cffffd100/kos|r - the board")
-	Say("|cffffd100/kos add <name> [gold] [reason]|r - put a player on the board")
-	Say("|cffffd100/kos bounty <name>|r, |cffffd100/kos fund <name>|r - put up a live 1g bounty now")
-	Say("|cffffd100/kos paidup <name>|r - GM or " .. Board.MANAGER_RANK ..
+	Say("|cffffffff/kos|r - the board")
+	Say("|cffffffff/kos add <name> [gold] [reason]|r - put a player on the board")
+	Say("|cffffffff/kos bounty <name>|r, |cffffffff/kos fund <name>|r - put up a live 1g bounty now")
+	Say("|cffffffff/kos paidup <name>|r - GM or " .. Board.MANAGER_RANK ..
 		" only: mark a member's bounty debts paid")
-	Say("|cffffd100/kos paid|r - each hunter's 70%% goes into this month's prize pool; /kos boardpaid records the hand-over")
-	Say("|cffffd100/kos refund <name>|r - GM or " .. Board.MANAGER_RANK ..
+	Say("|cffffffff/kos paid|r - each hunter's 70%% goes into this month's prize pool; /kos boardpaid records the hand-over")
+	Say("|cffffffff/kos refund <name>|r - GM or " .. Board.MANAGER_RANK ..
 		" only: decide an unclaimed bounty goes back")
-	Say("|cffffd100/kos handed <name>|r - GM or " .. Board.MANAGER_RANK ..
+	Say("|cffffffff/kos handed <name>|r - GM or " .. Board.MANAGER_RANK ..
 		" only: you gave the money back; the refund is done")
-	Say("|cffffd100/kos owed|r - who owes the bank for a live bounty, and what the bank has not handed over")
-	Say("|cffffd100/kos log|r - who removed an entry, decided a refund, handed one back or paid the prize")
-	Say("|cffffd100/kos chat|r - replay the hidden kill/death notices; |cffffd100/kos chat clear|r empties them")
-	Say("|cffffd100/kos board|r - this month's ranking and the whole prize pool")
-	Say("|cffffd100/kos boardpaid <name>|r - GM or " .. Board.MANAGER_RANK ..
+	Say("|cffffffff/kos owed|r - who owes the bank for a live bounty, and what the bank has not handed over")
+	Say("|cffffffff/kos log|r - who removed an entry, decided a refund, handed one back or paid the prize")
+	Say("|cffffffff/kos chat|r - replay the hidden kill/death notices; |cffffffff/kos chat clear|r empties them")
+	Say("|cffffffff/kos board|r - this month's ranking and the whole prize pool")
+	Say("|cffffffff/kos boardpaid <name>|r - GM or " .. Board.MANAGER_RANK ..
 		" only: you handed the board leader that pool")
-	Say("|cffffd100/kos officers|r - say the owed line in officer chat (needs a click or this command)")
-	Say("|cffffd100/kos officermode auto|officer|guild|r - where that line goes (now %s)", DB().officerMode or "auto")
-	Say("|cffffd100/kos refunddays <n>|r - how long a bounty waits (now %d days, 0 = never)", tonumber(DB().refundDays) or 0)
-	Say("|cffffd100/kos announce [name]|r - post one line to guild chat")
-	Say("|cffffd100/kos swap [name]|r - whisper the victim who set the bounty for an invite to that killer's layer (LayerSwap hosts answer too)")
-	Say("|cffffd100/kos cut <pct>|r - what the bank keeps (now %d%%)", tonumber(DB().cutPercent) or 0)
-	Say("|cffffd100/kos remove <name> [force]|r - GM or " .. Board.MANAGER_RANK ..
+	Say("|cffffffff/kos officers|r - say the owed line in officer chat (needs a click or this command)")
+	Say("|cffffffff/kos officermode auto|officer|guild|r - where that line goes (now %s)", DB().officerMode or "auto")
+	Say("|cffffffff/kos refunddays <n>|r - how long a bounty waits (now %d days, 0 = never)", tonumber(DB().refundDays) or 0)
+	Say("|cffffffff/kos announce [name]|r - post one line to guild chat")
+	Say("|cffffffff/kos swap [name]|r - whisper the victim who set the bounty for an invite to that killer's layer (LayerSwap hosts answer too)")
+	Say("|cffffffff/kos cut <pct>|r - what the bank keeps (now %d%%)", tonumber(DB().cutPercent) or 0)
+	Say("|cffffffff/kos remove <name> [force]|r - GM or " .. Board.MANAGER_RANK ..
 		" only: take one off the board (refused while money is owed)")
 	Say("anyone can add a name, put up a bounty and announce it - only GM or " .. Board.MANAGER_RANK ..
 		" can remove entries, clear a member's debt or record what the bank handed over.")
-	Say("|cffffd100/kos reward <gold>|r, |cffffd100/kos list|r, |cffffd100/kos bank|r, |cffffd100/kos sync|r, |cffffd100/kos status|r")
-	Say("|cffffd100/kos where [name]|r - last known location, killer level/layer and what this client exposed")
-	Say("|cffffd100/kos pins|r - refresh and count the map pins (they expire after 30 minutes; addon users only)")
-	Say("|cffffd100/kos badge|r - scan visible nameplates and say whether the skull is actually on the bounty")
-	Say("|cffffd100/kos warn|r - turn the local raid-style warning banner on/off (now %s)",
+	Say("|cffffffff/kos reward <gold>|r, |cffffffff/kos list|r, |cffffffff/kos bank|r, |cffffffff/kos sync|r, |cffffffff/kos status|r")
+	Say("|cffffffff/kos where [name]|r - last known location, killer level/layer and what this client exposed")
+	Say("|cffffffff/kos pins|r - refresh and count the map pins (they expire after 30 minutes; addon users only)")
+	Say("|cffffffff/kos badge|r - scan visible nameplates and say whether the skull is actually on the bounty")
+	Say("|cffffffff/kos warn|r - turn the local raid-style warning banner on/off (now %s)",
 		DB().warnNearby == false and "off" or "on")
-	Say("|cffffd100/kos recap|r - what the client gave about your last death (for a death that did not count)")
-	Say("|cffffd100/kos kills|r - who killed who in the guild; |cffffd100/kos kills mine|r - only your deaths")
-	Say("|cffffd100/kos share|r, |cffffd100/kos notices|r, |cffffd100/kos minimap|r, |cffffd100/kos reset|r")
-	Say("|cffffd100/kos notice|r - show the read-this-first page again as a preview (no acknowledgement changes)")
+	Say("|cffffffff/kos recap|r - what the client gave about your last death (for a death that did not count)")
+	Say("|cffffffff/kos kills|r - who killed who in the guild; |cffffffff/kos kills mine|r - only your deaths")
+	Say("|cffffffff/kos share|r, |cffffffff/kos notices|r, |cffffffff/kos minimap|r, |cffffffff/kos reset|r")
+	Say("|cffffffff/kos notice|r - show the read-this-first page again as a preview (no acknowledgement changes)")
 end
 
 local function Handler(msg)
@@ -5020,27 +5005,46 @@ local function Handler(msg)
 	if cmd == "add" then
 		local name, gold, reason = rest:match("^(%S+)%s*(%S*)%s*(.*)$")
 		if not name then Say("usage: /kos add <name> [gold] [reason]") return end
-		local want = tonumber(DB().defaultReward) or 0
-		if gold ~= "" then
-			if gold:match("^[%d.+-]") then
-				want = Board.GoldToCopper(gold)
-				if not want then Say("enter a gold amount from 0 to 10000.") return end
-			else
-				reason = gold .. " " .. reason
-			end
-		end
+		local want = tonumber(gold) and math.max(0, math.floor(tonumber(gold) * 10000)) or (tonumber(DB().defaultReward) or 0)
 		local text = Clean(reason, MAX_REASON)
-		local e = Board.AddDraft(Clean(name, MAX_NAME), want, text ~= "" and text or ("added by " .. MyName()))
+		local e
+		local guid = GuidForName(name)
+		if guid then
+			e = AddKill(guid, name, ClassFromGUID(guid), "manual", text)
+			if e then
+				e.kills = math.max(0, (tonumber(e.kills) or 1) - 1)
+				e.auto = false
+				e.want = math.max(want, tonumber(e.funded) or 0)
+				Bump(e)
+				Broadcast(e, false)
+			end
+		else
+			local s = Store()
+			local key = "n:" .. Clean(name, MAX_NAME):lower()
+			e = s.entries[key]
+			if not e then
+				e = { guid = key, name = Clean(name, MAX_NAME), class = "", kills = 0, want = want, funded = 0,
+					auto = false, at = Clock(), by = MyName(), src = "manual",
+					reason = text ~= "" and text or ("added by " .. MyName()), victims = {}, claims = {}, paid = false }
+				s.entries[key] = e
+			else
+				e.want = want
+				if text ~= "" then e.reason = text end
+			end
+			Bump(e)
+			Broadcast(e, false)
+		end
 		if e then
 			Say("%s added. /kos fund makes a %s bounty live at once.",
-				e.name, Money(DEFAULT_REWARD))
+				e.name, Money(math.max(0, (tonumber(e.want) or 0) - (tonumber(e.funded) or 0))))
 		end
 		RefreshIfShown()
 		return
 	end
 
 	if cmd == "bounty" or cmd == "job" then
-		local e = Find(rest, true)
+		local e = Find(rest)
+		if not e then e = ui.selected end
 		if not e then Say("nobody called %q is on the board.", Clean(rest, MAX_NAME)) return end
 		local ok, why = ns.StartBounty(e, true)
 		if not ok then Say("%s", tostring(why)) end
@@ -5048,7 +5052,10 @@ local function Handler(msg)
 	end
 
 	if cmd == "fund" then
-		local e = Find(rest, true)
+		local e = Find(rest)
+		if not e then
+			if ui.selected then e = ui.selected end
+		end
 		if not e then Say("nobody called %q is on the board.", Clean(rest, MAX_NAME)) return end
 		local ok, _, why = StartJob(e, true)
 		if not ok then Say("%s", tostring(why)) end
@@ -5095,17 +5102,17 @@ local function Handler(msg)
 		if #ious > 0 then
 			local total = 0
 			for i = 1, #ious do total = total + (tonumber(ious[i].amount) or 0) end
-			Say("|cffffd100members owe the guild bank %s|r - %d live bounty debt%s:",
+			Say("|cffffffffmembers owe the guild bank %s|r - %d live bounty debt%s:",
 				Money(total), #ious, #ious == 1 and "" or "s")
 			for i = 1, #ious do
 				local d = ious[i]
 				Say("  %d. %s owes %s for %s%s", i, d.name, Money(d.amount), d.target or "?",
 					d.entry and d.entry.paidUp and " (already paid up)" or "")
 			end
-			Say("a manager clears them with |cffffd100/kos paidup <name>|r.")
+			Say("a manager clears them with |cffffffff/kos paidup <name>|r.")
 		end
 		if #list > 0 then
-			Say("|cffffd100the guild bank still owes %s|r - %d payment%s not handed over yet:",
+			Say("|cffffffffthe guild bank still owes %s|r - %d payment%s not handed over yet:",
 				Money(OwedTotal(list)), #list, #list == 1 and "" or "s")
 			for i = 1, #list do
 				local d = list[i]
@@ -5114,7 +5121,7 @@ local function Handler(msg)
 						or (d.kind == "monthly" and "prize pool to " or "to "), d.to)
 			end
 		end
-		Say("say it: |cffffd100/kos officers|r (%s) - refund: |cffffd100/kos handed <name>|r - prize: |cffffd100/kos boardpaid|r.",
+		Say("say it: |cffffffff/kos officers|r (%s) - refund: |cffffffff/kos handed <name>|r - prize: |cffffffff/kos boardpaid|r.",
 			OfficerChannel() == "OFFICER" and "officer chat" or "guild chat")
 		return
 	end
@@ -5142,12 +5149,13 @@ local function Handler(msg)
 		local trimmed = name:match("^(.-)%s+force%s*$")
 		if trimmed then force, name = true, trimmed end
 		if name:lower() == "force" then force, name = true, "" end
-		local e = Find(name, true)
+		local e = Find(name)
+		if not e and ui.selected then e = ui.selected end
 		if not e then Say("nobody called %q is on the board.", Clean(name, MAX_NAME)) return end
 		local ok, why = Remove(e.guid, force)
 		if not ok then
 			Say("%s", tostring(why))
-			Say("if the money really is gone, force it: |cffffd100/kos remove %s force|r", e.name)
+			Say("if the money really is gone, force it: |cffffffff/kos remove %s force|r", e.name)
 			return
 		end
 		Say("%s removed.", e.name)
@@ -5156,7 +5164,8 @@ local function Handler(msg)
 		return
 	end
 	if cmd == "announce" then
-		local e = Find(rest, true)
+		local e = Find(rest)
+		if not e then e = ui.selected end
 		if not e then Say("nothing to announce yet.") return end
 		ns.FillKillerInfo(e)
 		Announce(e)
@@ -5185,10 +5194,10 @@ local function Handler(msg)
 		return
 	end
 	if cmd == "reward" then
-		local amount = Board.GoldToCopper(rest)
-		if not amount then Say("usage: /kos reward <0-10000 gold>") return end
-		DB().defaultReward = amount
-		Say("default board ask: %s. Requesting a live bounty costs %s.", Money(amount), Money(DEFAULT_REWARD))
+		local gold = tonumber(rest)
+		if not gold or gold < 0 then Say("usage: /kos reward <gold>") return end
+		DB().defaultReward = math.floor(gold * 10000)
+		Say("a bounty now asks for %s - live as soon as somebody requests it.", Money(DB().defaultReward))
 		return
 	end
 	if cmd == "board" then
@@ -5227,8 +5236,8 @@ local function Handler(msg)
 				or "no guild deaths recorded yet - an enemy who kills a guild member appears here.")
 			return
 		end
-		Say(mine and "|cffffd100who killed you|r - newest first:"
-			or "|cffffd100who killed who in the guild|r - newest first:")
+		Say(mine and "|cffffffffwho killed you|r - newest first:"
+			or "|cffffffffwho killed who in the guild|r - newest first:")
 		for i = 1, math.min(#list, 15) do
 			local d = list[i]
 			local e = Entry(d.kguid)
@@ -5239,10 +5248,10 @@ local function Handler(msg)
 			local where = SpotLine(d)
 			local info = ns.KillerLine(d)
 			Say("  %s%s|r killed %s - %s - %s%s%s", DeathColor(d), d.kname,
-				SameName(d.vname, MyName()) and "|cffffd100you|r" or (d.vname ~= "" and d.vname or "?"),
+				SameName(d.vname, MyName()) and "|cffffffffyou|r" or (d.vname ~= "" and d.vname or "?"),
 				Ago(d.at), bounty, info and (" - " .. info) or "", where and (" - " .. where) or "")
 		end
-		Say("click a killer's name in the window to select him and set a bounty: |cffffd100/kos|r")
+		Say("click a killer's name in the window to select him and set a bounty: |cffffffff/kos|r")
 		return
 	end
 	if cmd == "list" then
@@ -5269,7 +5278,7 @@ local function Handler(msg)
 			Say("no hidden kill notices yet.")
 			return
 		end
-		Say("|cffffd100hidden kill notices (oldest first):|r")
+		Say("|cffffffffhidden kill notices (oldest first):|r")
 		for i = 1, #ns.chatLog do Say("%d. %s", i, ns.chatLog[i]) end
 		return
 	end
@@ -5321,7 +5330,7 @@ local function Handler(msg)
 		return
 	end
 	if cmd == "where" or cmd == "spot" then
-		local e = Find(rest, true)
+		local e = Find(rest) or ui.selected
 		if not e then
 			Say("nobody called %q is on the board - select an enemy first. Client map reads: %s",
 				Clean(rest, MAX_NAME), MapProbeLine())
@@ -5357,8 +5366,7 @@ local function Handler(msg)
 	if cmd == "recap" then RecapDump() return end
 	if cmd == "reset" then
 		local s = Store()
-		s.entries, s.removed = {}, {}
-		armed = nil
+		DB().scopes[Scope()] = { entries = {}, removed = {}, deaths = s.deaths or {}, ver = 1 }
 		ui.selected = nil
 		MapLib.pinDirty = true
 		Say("this realm's board is wiped (the guild death history is kept).")
@@ -5395,7 +5403,7 @@ ns.BountyWarning = function(e)
 	if type(RaidNotice_AddMessage) == "function" and type(RaidWarningFrame) == "table" then
 		pcall(RaidNotice_AddMessage, RaidWarningFrame, text, color)
 	elseif type(UIErrorsFrame) == "table" and type(UIErrorsFrame.AddMessage) == "function" then
-		pcall(UIErrorsFrame.AddMessage, UIErrorsFrame, text, 1, 0.82, 0)
+		pcall(UIErrorsFrame.AddMessage, UIErrorsFrame, text, 1, 1, 1)
 	else
 		Say("%s", text)
 	end
