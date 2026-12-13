@@ -1,3 +1,16 @@
+Olympus Mytikas 2.1.1 for WoW Forever 1.60.1
+
+New: guild statistics (Leadership tab). Bar graphs for roster levels and classes, last-online activity and average level, rank distribution, guild bank gold and achievement points, alt-family surnames, banked tenure and retention cohorts, guild-log audit counts, danger zones, killer classes and layers, level gains, online peaks by hour block, monthly prize-pool history, and kill-board totals with top hunters. Refreshed whenever opened; tenure, gains, peaks and cohorts bank over time from roster reads.
+
+New: guild bank snapshot (Leadership tab). Officers opening the guild bank sync gold and item snapshots to the guild - item IDs included, icons resolved from the item ID on each client - so bank contents (tab grid with icons, counts and quality borders) can be viewed from anywhere. Snapshots resync automatically when bank contents change.
+
+Install.
+1. Extract the zip into your AddOns folder - it replaces the old Olympus Mytikas folder.
+2. Restart the game fully (not /reload) so the new art and fonts load.
+3. Open it with /mytikas, the minimap button or your keybinds.
+
+---
+
 Olympus Mytikas 2.1.0 for WoW Forever 1.60.1
 
 New: rank dragons. Guildmates wear their rank's dragon round portraits, on nameplates and before their name in guild chat: gold Eru Iluvatar, silver Valar, bronze Maiar, red Eonwe. Chode wears none. /mytikas dragons on|off.
@@ -11,6 +24,10 @@ New: live locations. /mytikas track on shares your position with guildmates who 
 New: dark mode. The Dark mode button on Start here (or /mytikas dark on|off) switches the whole window between light and dark instantly, no reload needed. Light stays the default.
 
 New: the Dickheads tab (the Big Book of Dickheads). A guild-synced record of outsiders the guild will not group with: levels 1-5, margin notes, right-click report, /bog commands. Tearing out a page (forgive) is final.
+
+New: guild statistics (Leadership tab). Roster levels, classes and last-online activity, banked tenure and movement, guild-log audit counts, kill-board totals with top hunters, plus rank distribution, guild bank, achievements, alt surnames, danger zones, killer classes and layers, level gains, online peaks, retention cohorts and monthly prize-pool history as bar graphs, refreshed whenever opened.
+
+New: guild bank snapshot (Leadership tab). Officers opening the guild bank sync gold and item snapshots to the guild, so bank contents can be viewed from anywhere by leadership.
 
 Change: the Hunter Board now shows one winner each month - the hunter with the most kills takes the whole pool, with kill counts and the pool total in the title.
 

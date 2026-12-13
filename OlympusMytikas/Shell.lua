@@ -90,6 +90,7 @@ local function BuildShell()
 		OM.Tip(b, t.label, t.key == "guide" and "How the guild works, in plain words."
 			or t.key == "recruit" and "Choose an ad and post it to /1 General and /2 Trade."
 			or t.key == "book" and "The Big Book of Dickheads: outsiders the guild will not group with."
+			or t.key == "stats" and "Guild numbers at a glance: roster levels and classes, kill board and top hunters."
 			or "Enemies who killed guild members, and the bounties on them.")
 		tabButtons[t.key] = b
 	end
@@ -189,7 +190,9 @@ end
 
 function OM.Show(key)
 	if key == "officers" and not IsOfficer() then key = "guide" end
-	if key ~= "guide" and key ~= "recruit" and key ~= "kos" and key ~= "officers" and key ~= "book" then
+	if key == "stats" and not IsOfficer() then key = "guide" end
+	if key == "bank" and not IsOfficer() then key = "guide" end
+	if key ~= "guide" and key ~= "recruit" and key ~= "kos" and key ~= "officers" and key ~= "book" and key ~= "stats" and key ~= "bank" then
 		key = "guide"
 	end
 	if key == "kos" and not KosEnabled() then key = "recruit" end
@@ -316,7 +319,7 @@ OM.RegisterPage("guide", function(p)
 
 	-- one numbered card per section; every line = one button, name first
 	local function Section(top, num, heading, lines)
-		local rh = 26 + #lines * 14 + 6
+		local rh = 26 + #lines * 14 + 4
 		local card = OM.Card(p, 24, -top, -24, -(top + rh))
 		local sq = card:CreateTexture(nil, "BACKGROUND", nil, 2)
 		sq:SetColorTexture(OM.BADGE[1], OM.BADGE[2], OM.BADGE[3])
@@ -344,7 +347,7 @@ OM.RegisterPage("guide", function(p)
 		"Raid ad ON/OFF - the serious raid ad has its own switch",
 		"Your own ad - type it, press Add ad; Del removes the one shown",
 		"Nothing posts by itself - only a click by you posts",
-	}) + 4
+	}) + 3
 	y = y + Section(y, 2, "THE BOARD - kill on sight", {
 		"Left-click a name - select him; his info shows underneath",
 		"Right-click a name - a 1g bounty goes LIVE at once",
@@ -352,7 +355,7 @@ OM.RegisterPage("guide", function(p)
 		"< and > - page through the names",
 		"LAST KNOWN LOCATION - where he was last seen; pins fade in 30 min",
 		"Ask layer invite - whispers the requester to invite you over",
-	}) + 4
+	}) + 3
 	y = y + Section(y, 3, "THE OTHER TABS", {
 		"Hunter Board - this month's prize pool and the top hunters",
 		"Ledger - who owes the bank; paid-up rows stay listed",
@@ -360,7 +363,8 @@ OM.RegisterPage("guide", function(p)
 		"Post list to guild - posts the whole permanent list at once",
 		"Leadership - top-right button: who has and hasn't installed",
 		"Dickheads - the Big Book of outsiders; /bog add <name> <1-5> <reason>",
-	}) + 4
+		"Guild statistics & bank - Leadership tab: numbers, tenure, bank items",
+	}) + 3
 	y = y + Section(y, 4, "THE BOTTOM BUTTONS - what they do", {
 		"Put up 1g - the selected enemy gets a live bounty",
 		"Announce - posts him to guild chat: level, layer, place",
@@ -369,7 +373,7 @@ OM.RegisterPage("guide", function(p)
 		"Post owed - shows the officers exactly who owes",
 		"Sync - pulls every guildmate's board into one list",
 		"Delete - gone for everyone; GM or Valar only, never undo",
-	}) + 4
+	}) + 3
 	y = y + Section(y, 5, "SMALL PRINT", {
 		"Commands: /kos opens the board · /om recruitment · /kos owed who owes",
 		"Minimap badge: left click opens · right click posts an ad · drag moves it",
@@ -625,7 +629,7 @@ local function MyVersion()
 	if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
 		v = GetAddOnMetadata("OlympusMytikas", "Version")
 	end
-	if type(v) ~= "string" or v == "" then v = "2.1.0" end
+	if type(v) ~= "string" or v == "" then v = "2.1.1" end
 	return v
 end
 
@@ -944,6 +948,260 @@ local function StatPerson(byDisplay)
 	return p
 end
 
+-- Guild tenure/activity banking for the Stats tab. The roster/log APIs only
+-- give snapshots (the log reaches back ~2 days), so first-seen/left dates
+-- are banked whenever an officer client reads the roster (log scans run
+-- every 30s while an officer is online, plus Stats tab opens). Timestamps
+-- are epoch seconds so they survive relogs; tenure before banking began
+-- shows as "not tracked yet" until the member is first banked.
+local function EpochNow()
+	if type(time) == "function" then
+		local ok, v = pcall(time)
+		if ok and type(v) == "number" then return v end
+	end
+	if type(date) == "function" then
+		local ok, v = pcall(date, "%s")
+		local n = tonumber(v)
+		if ok and n then return n end
+	end
+	return VerNow()
+end
+
+local lastLogAudit = {}
+
+local function BankGuildRoster()
+	if type(GetNumGuildMembers) ~= "function" or type(GetGuildRosterInfo) ~= "function" then return false end
+	OlympusMytikasDB = OlympusMytikasDB or {}
+	local gs = OlympusMytikasDB.guildStats
+	if type(gs) ~= "table" then gs = { members = {} } OlympusMytikasDB.guildStats = gs end
+	if type(gs.members) ~= "table" then gs.members = {} end
+	local ok, total = pcall(GetNumGuildMembers)
+	if not ok or type(total) ~= "number" or total <= 0 then return false end
+	local now = EpochNow()
+	local present = {}
+	local onlineNow = 0
+	for i = 1, total do
+		local nm, lvl, cls, isOn, lastSec = nil, nil, nil, nil, nil
+		pcall(function()
+			local a, _b, _c, d, e, _f, _g, _h, onn, _st, _cf, _ap, _dk, lastOn = GetGuildRosterInfo(i)
+			nm, lvl, cls, isOn, lastSec = a, d, e, onn, lastOn
+		end)
+		local k = nm and SweepKey(nm) or nil
+		if k then
+			present[k] = true
+			local m = gs.members[k]
+			if type(m) ~= "table" then
+				m = { first = now }
+				gs.members[k] = m
+			end
+			m.name = nm
+			if m.firstLevel == nil then m.firstLevel = tonumber(lvl) end
+			m.level = tonumber(lvl) or m.level
+			if type(cls) == "string" and cls ~= "" then m.class = cls end
+			m.lastRoster = now
+			if isOn == true then onlineNow = onlineNow + 1 end
+			m.leftAt = nil
+			local ls = tonumber(lastSec)
+			if isOn == true then
+				m.lastOnlineAt = now
+			elseif ls then
+				m.lastOnlineAt = math.max(0, now - ls)
+			end
+		end
+	end
+	if type(gs.hours) ~= "table" then gs.hours = {} end
+	local hv = nil
+	if type(date) == "function" then
+		local okH, vH = pcall(date, "%H", now)
+		hv = tonumber(vH)
+	end
+	if hv and hv >= 0 and hv <= 23 then
+		local b = math.floor(hv / 3)
+		local hb = gs.hours[b]
+		if type(hb) ~= "table" then hb = { sum = 0, n = 0 } gs.hours[b] = hb end
+		hb.sum = (hb.sum or 0) + onlineNow
+		hb.n = (hb.n or 0) + 1
+	end
+	for k, m in pairs(gs.members) do
+		if not present[k] and not m.leftAt then m.leftAt = now end
+	end
+	return true
+end
+
+-- Guild bank snapshot + sync (officers only, shown on the bank page):
+-- gold is one small OMVER "B" message; item snapshots travel as chunked
+-- "J" messages when an officer opens the bank and contents changed.
+-- Receivers keep the newest snapshot and can view it without the bank.
+local function GStats()
+	OlympusMytikasDB = OlympusMytikasDB or {}
+	local gs = OlympusMytikasDB.guildStats
+	if type(gs) ~= "table" then gs = { members = {} } OlympusMytikasDB.guildStats = gs end
+	if type(gs.members) ~= "table" then gs.members = {} end
+	return gs
+end
+
+local function BankMoneyNow()
+	if type(GetGuildBankMoney) ~= "function" then return nil end
+	local ok, v = pcall(GetGuildBankMoney)
+	local n = tonumber(v)
+	if ok and n then return math.floor(n) end
+	return nil
+end
+
+local function BankTabCount()
+	if type(GetNumGuildBankTabs) ~= "function" then return 0 end
+	local ok, v = pcall(GetNumGuildBankTabs)
+	local n = tonumber(v)
+	if ok and n then return math.floor(n) end
+	return 0
+end
+
+local lastBankSent = -1
+local function BankSnapshotNow()
+	if not IsOfficer() then return false end
+	local gs = GStats()
+	local nowE = EpochNow()
+	local myName = "officer"
+	if type(UnitName) == "function" then
+		local okN, vN = pcall(UnitName, "player")
+		if okN and type(vN) == "string" and vN ~= "" then myName = vN:gsub("%-.*$", "") end
+	end
+	local tabs = BankTabCount()
+	-- gold: readable only via the bank APIs; sync when it changes
+	local money = BankMoneyNow()
+	if money ~= nil and tabs > 0 then
+		local cur = type(gs.bankMoney) == "table" and gs.bankMoney.amount or nil
+		gs.bankMoney = { amount = money, at = nowE, by = myName }
+		if money ~= lastBankSent and money ~= cur then
+			lastBankSent = money
+			SendVersion("B\t" .. nowE .. "\t" .. money, "GUILD")
+		end
+	end
+	if tabs <= 0 or type(GetGuildBankItemInfo) ~= "function" then return money ~= nil end
+	-- items snapshot from the open bank
+	local items = {}
+	for tab = 1, tabs do
+		if type(QueryGuildBankTab) == "function" then pcall(QueryGuildBankTab, tab) end
+		for slot = 1, 98 do
+			local tex, count, quality = nil, nil, nil
+			pcall(function()
+				local t1, c1, _l1, q1 = GetGuildBankItemInfo(tab, slot)
+				tex, count, quality = t1, c1, q1
+			end)
+			if tex and (tonumber(count) or 0) > 0 then
+				local link = nil
+				if type(GetGuildBankItemLink) == "function" then
+					local okL, vL = pcall(GetGuildBankItemLink, tab, slot)
+					if okL then link = vL end
+				end
+				local iid = type(link) == "string" and tonumber(link:match("item:(%d+)")) or 0
+				local nm = type(link) == "string" and link:match("%[(.-)%]") or nil
+				if not nm and type(GetItemInfo) == "function" and type(link) == "string" then
+					local okI, vI = pcall(GetItemInfo, link)
+					if okI and type(vI) == "string" then nm = vI end
+				end
+				items[#items + 1] = {
+					tab = tab, slot = slot, count = tonumber(count) or 1,
+					quality = tonumber(quality) or 1, tex = tostring(tex),
+					itemId = iid or 0, name = nm or ("Item " .. slot),
+				}
+			end
+		end
+	end
+	local enc = {}
+	for _, it in ipairs(items) do
+		local texBase = tostring(it.tex):match("[^\\]+$") or tostring(it.tex)
+		local nmEnc = tostring(it.name):gsub("[%s|]", "_")
+		enc[#enc + 1] = string.format("%d.%d:%d:%d:%d:%s:%s",
+			it.tab, it.slot, it.count, it.quality, tonumber(it.itemId) or 0, texBase, nmEnc)
+	end
+	local joined = table.concat(enc, ";")
+	local hashSum = 0
+	for i = 1, #joined do hashSum = (hashSum + joined:byte(i)) % 100000000 end
+	local hash = #joined .. ":" .. hashSum
+	if gs.bankHash == hash then return true end
+	gs.bankHash = hash
+	gs.bankItems = { at = nowE, by = myName, items = items }
+	-- chunked sync, <=200 chars of items per message, staggered
+	local snapId = tostring(nowE)
+	local chunks, cur = {}, ""
+	for _, s in ipairs(enc) do
+		if #cur + #s + 1 > 200 and #cur > 0 then
+			chunks[#chunks + 1] = cur
+			cur = s
+		else
+			cur = (#cur > 0 and (cur .. ";" .. s) or s)
+		end
+	end
+	if #cur > 0 then chunks[#chunks + 1] = cur end
+	if #chunks == 0 then chunks[1] = "" end
+	for idx, ch in ipairs(chunks) do
+		local m = "J\t" .. snapId .. "\t" .. idx .. "\t" .. #chunks .. "\t" .. nowE .. "\t" .. ch
+		if idx > 1 and type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+			local mm = m
+			C_Timer.After((idx - 1) * 0.25, function() SendVersion(mm, "GUILD") end)
+		else
+			SendVersion(m, "GUILD")
+		end
+	end
+	return true
+end
+
+local function ReceiveBankGold(rest, sender)
+	local atS, amtS = rest:match("^([^\t]+)\t([^\t]+)")
+	local at, amt = tonumber(atS), tonumber(amtS)
+	if not at or not amt then return end
+	local gs = GStats()
+	local cur = gs.bankMoney
+	if type(cur) ~= "table" or at >= (cur.at or 0) then
+		gs.bankMoney = { amount = amt, at = at,
+			by = tostring(sender or "?"):gsub("%-.*$", "") }
+	end
+end
+
+local function ReceiveBankItems(rest, sender)
+	local idS, partS, totalS, atS, chunk =
+		rest:match("^([^\t]+)\t([^\t]+)\t([^\t]+)\t([^\t]+)\t(.*)$")
+	local part, total, at = tonumber(partS), tonumber(totalS), tonumber(atS)
+	if not idS or not part or not total or not at or total < 1 or total > 500 then return end
+	local gs = GStats()
+	if type(gs.bankIn) ~= "table" then gs.bankIn = {} end
+	local by = tostring(sender or "?"):gsub("%-.*$", "")
+	local key = (SweepKey(sender) or by:lower()) .. "|" .. idS
+	local inc = gs.bankIn[key]
+	if type(inc) ~= "table" or inc.at ~= at then
+		inc = { at = at, by = by, total = total, parts = {} }
+		gs.bankIn[key] = inc
+	end
+	inc.parts[part] = chunk
+	local got = 0
+	for _ in pairs(inc.parts) do got = got + 1 end
+	if got < total then return end
+	local ordered = {}
+	for i = 1, total do ordered[#ordered + 1] = inc.parts[i] or "" end
+	gs.bankIn[key] = nil
+	local full = table.concat(ordered, ";")
+	local items = {}
+	for entry in full:gmatch("[^;]+") do
+		local tabS, slotS, cntS, qS, iidS, texB, nmE =
+			entry:match("^(%d+)%.(%d+):(%d+):(%d+):(%d+):([^:]+):(.+)$")
+		if tabS then
+			items[#items + 1] = {
+				tab = tonumber(tabS), slot = tonumber(slotS),
+				count = tonumber(cntS) or 1, quality = tonumber(qS) or 1,
+				itemId = tonumber(iidS) or 0,
+				tex = texB, name = nmE:gsub("_", " "),
+			}
+		end
+	end
+	local cur = gs.bankItems
+	if type(cur) ~= "table" or at >= (cur.at or 0) then
+		gs.bankItems = { at = at, by = inc.by, items = items }
+	end
+end
+
+local bankSnapPending = false
+
 local lastLogRead = -9999
 local recruitTicker = false
 local function ReadGuildLog()
@@ -980,8 +1238,28 @@ local function OnGuildLogUpdate()
 	else
 		for i = #events, 1, -1 do ordered[#ordered + 1] = events[i] end
 	end
+	lastLogAudit = {}
+	OlympusMytikasDB = OlympusMytikasDB or {}
+	local gsA = OlympusMytikasDB.guildStats
+	if type(gsA) ~= "table" then gsA = { members = {} } OlympusMytikasDB.guildStats = gsA end
+	if gsA.auditMonth ~= MonthKey() then
+		gsA.auditMonth = MonthKey()
+		gsA.auditCounts = {}
+		gsA.auditSeen = {}
+	end
+	if type(gsA.auditCounts) ~= "table" then gsA.auditCounts = {} end
+	if type(gsA.auditSeen) ~= "table" then gsA.auditSeen = {} end
 	local lastInviter = {}
 	for _, e in ipairs(ordered) do
+		if type(e.kind) == "string" then
+			lastLogAudit[e.kind] = (lastLogAudit[e.kind] or 0) + 1
+			local ak = e.kind .. "|" .. tostring(e.p1 or ""):lower() .. "|"
+				.. tostring(e.p2 or ""):lower() .. "|" .. tostring(e.hour)
+			if not gsA.auditSeen[ak] then
+				gsA.auditSeen[ak] = true
+				gsA.auditCounts[e.kind] = (gsA.auditCounts[e.kind] or 0) + 1
+			end
+		end
 		if e.kind == "invite" and type(e.p2) == "string" and type(e.p1) == "string" then
 			-- the log's invite line itself: p1 invited p2. Credited on the
 			-- invite (not the later join), deduped by member in
@@ -1015,6 +1293,7 @@ local function OnGuildLogUpdate()
 			end
 		end
 	end
+	pcall(BankGuildRoster)
 	if officersRefresh then pcall(officersRefresh) end
 end
 
@@ -1256,7 +1535,7 @@ local function OnVersionMessage(prefix, msg, dist, sender)
 	local rest = msg:sub(3)
 	local v = rest:match("^([^\t]+)") or ""
 	local sweepAsk = rest:sub(-2) == "\tS"
-	if kind ~= "Q" and kind ~= "V" and kind ~= "I" and kind ~= "P" then return end
+	if kind ~= "Q" and kind ~= "V" and kind ~= "I" and kind ~= "P" and kind ~= "B" and kind ~= "J" then return end
 	if kind == "I" then
 		-- a recruit credit from another officer: v is the member key, the
 		-- rest after the tab is who invited them
@@ -1267,6 +1546,14 @@ local function OnVersionMessage(prefix, msg, dist, sender)
 	end
 	if kind == "P" then
 		RecordPosition(sender, rest)
+		return
+	end
+	if kind == "B" then
+		ReceiveBankGold(rest, sender)
+		return
+	end
+	if kind == "J" then
+		ReceiveBankItems(rest, sender)
 		return
 	end
 	OnVersionReport(v, sender, dist)
@@ -1365,6 +1652,16 @@ OM.RegisterPage("officers", function(p)
 	runBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -104)
 	runBtn:SetScript("OnClick", function() StartSweep() end)
 	OM.Tip(runBtn, "Run install check", "Pings every online guildmate's addon. The list only ever shows on this screen.")
+
+	local statsBtn = OM.Button(p, "Guild statistics", 150, 28, "ghost")
+	statsBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 212, -104)
+	statsBtn:SetScript("OnClick", function() OM.Show("stats") end)
+	OM.Tip(statsBtn, "Guild statistics", "Leadership only: roster levels, classes and last-online activity, banked tenure and movement, and kill-board numbers as graphs.")
+
+	local bankBtn = OM.Button(p, "Guild bank", 150, 28, "ghost")
+	bankBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 370, -104)
+	bankBtn:SetScript("OnClick", function() OM.Show("bank") end)
+	OM.Tip(bankBtn, "Guild bank", "Leadership only: the latest bank snapshot synced from an officer who opened the guild bank - gold and items, viewable from anywhere.")
 
 
 
@@ -1587,6 +1884,729 @@ OM.RegisterPage("officers", function(p)
 	end
 end)
 
+-- ---- guild statistics page --------------------------------------------------
+-- Roster snapshot (WoW guild APIs) and kill-board totals (already banked in
+-- KillOnSightDB), drawn as theme-aware bars: label | track+fill | value.
+-- Invite/install numbers stay on the Leadership tab; this page is for all.
+OM.RegisterPage("stats", function(p)
+	local ink, sub = OM.INK, OM.SUB
+	local sf = CreateFrame("ScrollFrame", nil, p)
+	sf:SetPoint("TOPLEFT", p, "TOPLEFT", 0, 0)
+	sf:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", 0, 0)
+	local child = CreateFrame("Frame", nil, sf)
+	child:SetSize(560, 3260)
+	child:SetPoint("TOPLEFT", sf, "TOPLEFT", 0, 0)
+
+	local title = OM.Label(child, 16, "Guild statistics", ink[1], ink[2], ink[3], "LEFT", nil, true)
+	title:SetPoint("TOPLEFT", child, "TOPLEFT", 24, -30)
+	local note = OM.Label(child, 10, "scroll for more - snapshot refreshes when you reopen", sub[1], sub[2], sub[3])
+	note:SetPoint("TOPLEFT", child, "TOPLEFT", 24, -52)
+	if sf.SetScrollChild then pcall(sf.SetScrollChild, sf, child) end
+	sf:SetScript("OnMouseWheel", function(self, delta)
+		local hh = (child.GetHeight and child:GetHeight()) or 3260
+		local fh = (self.GetHeight and self:GetHeight()) or 700
+		local maxScroll = math.max(0, hh - fh)
+		local cur = (self.GetVerticalScroll and self:GetVerticalScroll()) or 0
+		if self.SetVerticalScroll then
+			pcall(self.SetVerticalScroll, self, math.max(0, math.min(maxScroll, cur - delta * 30)))
+		end
+	end)
+
+	local function Bar(card, y, labelText)
+		local lab = OM.Label(card, 11, labelText, ink[1], ink[2], ink[3], "LEFT")
+		lab:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -y)
+		lab:SetWidth(150)
+		local track = card:CreateTexture(nil, "BACKGROUND", nil, 1)
+		if OM.DARK then
+			track:SetColorTexture(OM.BADGE[1], OM.BADGE[2], OM.BADGE[3])
+		else
+			track:SetColorTexture(OM.HAIR[1], OM.HAIR[2], OM.HAIR[3])
+		end
+		track:SetPoint("TOPLEFT", card, "TOPLEFT", 176, -y - 2)
+		track:SetSize(210, 10)
+		local fill = card:CreateTexture(nil, "BACKGROUND", nil, 2)
+		fill:SetColorTexture(OM.BARFILL[1], OM.BARFILL[2], OM.BARFILL[3])
+		fill:SetPoint("TOPLEFT", card, "TOPLEFT", 176, -y - 2)
+		fill:SetSize(1, 10)
+		local val = OM.Label(card, 11, "", ink[1], ink[2], ink[3], "RIGHT")
+		val:SetPoint("TOPRIGHT", card, "TOPRIGHT", -16, -y)
+		val:SetWidth(110)
+		return { lab = lab, fill = fill, val = val }
+	end
+	local function SetBar(b, value, max, text)
+		local frac = 0
+		if max and max > 0 then frac = math.min(1, (value or 0) / max) end
+		if b.fill then
+			if frac <= 0 then
+				pcall(b.fill.Hide, b.fill)
+			else
+				pcall(b.fill.Show, b.fill)
+				pcall(b.fill.SetWidth, b.fill, math.max(1, math.floor(210 * frac)))
+			end
+		end
+		if b.val then b.val:SetText(text or "") end
+	end
+
+	local rosterCard = OM.Card(child, 24, -72, -24, -(72 + 196))
+	local rosterTitle = OM.Label(rosterCard, 12, "Roster", ink[1], ink[2], ink[3], "LEFT", nil, true)
+	rosterTitle:SetPoint("TOPLEFT", rosterCard, "TOPLEFT", 16, -10)
+	local rosterTotal = OM.Label(rosterCard, 11, "", sub[1], sub[2], sub[3])
+	rosterTotal:SetPoint("TOPLEFT", rosterCard, "TOPLEFT", 92, -11)
+	local levelBars = {}
+	for i, bname in ipairs({ "1-9", "10-19", "20-29", "30-39", "40-49", "50-59", "60" }) do
+		levelBars[i] = Bar(rosterCard, 34 + (i - 1) * 22, "Level " .. bname)
+	end
+
+	local classCard = OM.Card(child, 24, -496, -24, -(496 + 196))
+	local classTitle = OM.Label(classCard, 12, "Classes", ink[1], ink[2], ink[3], "LEFT", nil, true)
+	classTitle:SetPoint("TOPLEFT", classCard, "TOPLEFT", 16, -10)
+	local classHint = OM.Label(classCard, 11, "online of total per class", sub[1], sub[2], sub[3])
+	classHint:SetPoint("TOPLEFT", classCard, "TOPLEFT", 92, -11)
+	local classBars = {}
+	for i = 1, 7 do classBars[i] = Bar(classCard, 34 + (i - 1) * 22, "") end
+
+	local actCard = OM.Card(child, 24, -284, -24, -(284 + 196))
+	local actTitle = OM.Label(actCard, 12, "Activity (last online)", ink[1], ink[2], ink[3], "LEFT", nil, true)
+	actTitle:SetPoint("TOPLEFT", actCard, "TOPLEFT", 16, -10)
+	local actTotal = OM.Label(actCard, 11, "", sub[1], sub[2], sub[3])
+	actTotal:SetPoint("TOPLEFT", actCard, "TOPLEFT", 206, -11)
+	local actBars = {}
+	for i, bname in ipairs({ "Online now", "< 1 day ago", "1-7 days ago", "7-30 days ago", "30+ days ago" }) do
+		actBars[i] = Bar(actCard, 40 + (i - 1) * 22, bname)
+	end
+	local actHint = OM.Label(actCard, 10, "bars show online share of each group", sub[1], sub[2], sub[3])
+	actHint:SetPoint("TOPLEFT", actCard, "TOPLEFT", 16, -160)
+
+	local tenCard = OM.Card(child, 24, -708, -24, -(708 + 232))
+	local tenTitle = OM.Label(tenCard, 12, "Tenure & movement", ink[1], ink[2], ink[3], "LEFT", nil, true)
+	tenTitle:SetPoint("TOPLEFT", tenCard, "TOPLEFT", 16, -10)
+	local tenTotal = OM.Label(tenCard, 11, "", sub[1], sub[2], sub[3])
+	tenTotal:SetPoint("TOPLEFT", tenCard, "TOPLEFT", 196, -11)
+	local auditLab = OM.Label(tenCard, 10, "", sub[1], sub[2], sub[3])
+	auditLab:SetPoint("TOPLEFT", tenCard, "TOPLEFT", 16, -34)
+	local tenBars = {}
+	for i, bname in ipairs({ "< 30 days", "30-90 days", "90-180 days", "180+ days", "Not tracked yet" }) do
+		tenBars[i] = Bar(tenCard, 58 + (i - 1) * 22, bname)
+	end
+	local tenHint = OM.Label(tenCard, 10, "tenure banked from roster reads (first seen by this addon)", sub[1], sub[2], sub[3])
+	tenHint:SetPoint("TOPLEFT", tenCard, "TOPLEFT", 16, -196)
+
+	local combatCard = OM.Card(child, 24, -956, -24, -(956 + 196))
+	local combatTitle = OM.Label(combatCard, 12, "Kill board", ink[1], ink[2], ink[3], "LEFT", nil, true)
+	combatTitle:SetPoint("TOPLEFT", combatCard, "TOPLEFT", 16, -10)
+	local combatTotal = OM.Label(combatCard, 11, "", sub[1], sub[2], sub[3])
+	combatTotal:SetPoint("TOPLEFT", combatCard, "TOPLEFT", 118, -11)
+	local hunterBars = {}
+	for i = 1, 5 do hunterBars[i] = Bar(combatCard, 44 + (i - 1) * 22, "") end
+	local huntHint = OM.Label(combatCard, 10, "top hunters by kills on the current board", sub[1], sub[2], sub[3])
+	huntHint:SetPoint("TOPLEFT", combatCard, "TOPLEFT", 16, -160)
+
+	local function DynBars(card, count, startY)
+		local bars = {}
+		for i = 1, count do bars[i] = Bar(card, startY + (i - 1) * 22, "") end
+		return bars
+	end
+	local function FillDyn(bars, list, maxVal, fmtText)
+		for i = 1, #bars do
+			local e = list[i]
+			if e then
+				bars[i].lab:SetText(e.label)
+				SetBar(bars[i], e.value, maxVal, fmtText(e))
+			else
+				bars[i].lab:SetText("")
+				SetBar(bars[i], 0, 0, "")
+			end
+		end
+	end
+	local function CardTitle(card, text)
+		local t = OM.Label(card, 12, text, ink[1], ink[2], ink[3], "LEFT", nil, true)
+		t:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -10)
+		return t
+	end
+
+	local ranksCard = OM.Card(child, 24, -1168, -24, -(1168 + 196))
+	CardTitle(ranksCard, "Ranks")
+	local rankBars = DynBars(ranksCard, 6, 34)
+
+	local wealthCard = OM.Card(child, 24, -1380, -24, -(1380 + 232))
+	CardTitle(wealthCard, "Guild bank & achievements")
+	local bankLab = OM.Label(wealthCard, 11, "", ink[1], ink[2], ink[3])
+	bankLab:SetPoint("TOPLEFT", wealthCard, "TOPLEFT", 16, -36)
+	local achLab = OM.Label(wealthCard, 11, "", sub[1], sub[2], sub[3])
+	achLab:SetPoint("TOPLEFT", wealthCard, "TOPLEFT", 16, -58)
+	local achBars = DynBars(wealthCard, 5, 86)
+
+	local altCard = OM.Card(child, 24, -1628, -24, -(1628 + 196))
+	CardTitle(altCard, "Alt families (same surname)")
+	local altLab = OM.Label(altCard, 11, "", sub[1], sub[2], sub[3])
+	altLab:SetPoint("TOPLEFT", altCard, "TOPLEFT", 16, -36)
+	local altBars = DynBars(altCard, 5, 62)
+
+	local dangerCard = OM.Card(child, 24, -1840, -24, -(1840 + 348))
+	CardTitle(dangerCard, "Danger zones")
+	local zoneBars = DynBars(dangerCard, 6, 40)
+	local kcTitle = OM.Label(dangerCard, 12, "Killer classes", ink[1], ink[2], ink[3], "LEFT", nil, true)
+	kcTitle:SetPoint("TOPLEFT", dangerCard, "TOPLEFT", 16, -190)
+	local kcBars = DynBars(dangerCard, 5, 214)
+
+	local layerCard = OM.Card(child, 24, -2204, -24, -(2204 + 196))
+	CardTitle(layerCard, "Kill layers")
+	local layerBars = DynBars(layerCard, 5, 40)
+
+	local gainsCard = OM.Card(child, 24, -2416, -24, -(2416 + 196))
+	CardTitle(gainsCard, "Level gains (since tracked)")
+	local gainBars = DynBars(gainsCard, 5, 40)
+
+	local peaksCard = OM.Card(child, 24, -2628, -24, -(2628 + 232))
+	CardTitle(peaksCard, "Online peaks (avg by 3h block)")
+	local peakBars = {}
+	for i = 0, 7 do
+		peakBars[i + 1] = Bar(peaksCard, 40 + i * 22, string.format("%02d-%02d", i * 3, i * 3 + 2))
+	end
+	local peakHint = OM.Label(peaksCard, 10, "sampled on officer log reads - builds up over days", sub[1], sub[2], sub[3])
+	peakHint:SetPoint("TOPLEFT", peaksCard, "TOPLEFT", 16, -204)
+
+	local cohortCard = OM.Card(child, 24, -2876, -24, -(2876 + 150))
+	CardTitle(cohortCard, "Retention cohorts (still here)")
+	local cohBars = DynBars(cohortCard, 4, 40)
+
+	local poolCard = OM.Card(child, 24, -3042, -24, -(3042 + 196))
+	CardTitle(poolCard, "Monthly prize pool")
+	local poolBars = DynBars(poolCard, 6, 40)
+
+	local function RefreshStats()
+		pcall(BankGuildRoster)
+		local total, online = 0, 0
+		local lvlTot, lvlOn = {}, {}
+		for i = 1, 7 do lvlTot[i] = 0 lvlOn[i] = 0 end
+		local presentKeys, actB = {}, { 0, 0, 0, 0, 0 }
+		local sumLvl, maxLvlCount = 0, 0
+		local rankCounts, rankIdxOf, surCounts, surNames = {}, {}, {}, {}
+		local achSum, achList = 0, {}
+		local clsTot, clsOn = {}, {}
+		local n = 0
+		if type(GetNumGuildMembers) == "function" then
+			local ok, v = pcall(GetNumGuildMembers)
+			if ok and type(v) == "number" then n = v end
+		end
+		for i = 1, n do
+			local nm, lvl, cls, isOn, lastSec, rankNm, rankIdx, achPts =
+				nil, nil, nil, nil, nil, nil, nil, nil
+			pcall(function()
+				local _nm, _rk, _ri, _lvl, _cls, _zone, _note, _off, _on, _st, _cf, _ap, _dk, _last =
+					GetGuildRosterInfo(i)
+				nm, lvl, cls, isOn, lastSec = _nm, _lvl, _cls, _on, _last
+				rankNm, rankIdx, achPts = _rk, _ri, _ap
+			end)
+			if nm then
+				total = total + 1
+				local onNow = isOn == true
+				if onNow then online = online + 1 end
+				local pk = SweepKey(nm)
+				if pk then presentKeys[pk] = true end
+				local rn = (type(rankNm) == "string" and rankNm ~= "") and rankNm
+					or ("Rank " .. tostring(rankIdx or "?"))
+				rankCounts[rn] = (rankCounts[rn] or 0) + 1
+				if rankIdxOf[rn] == nil then rankIdxOf[rn] = tonumber(rankIdx) or 99 end
+				local ap = tonumber(achPts) or 0
+				achSum = achSum + ap
+				if ap > 0 then achList[#achList + 1] = { label = nm, value = ap, text = tostring(ap) } end
+				local sur = nm:match("%s(%S+)$")
+				if sur then
+					local sk = sur:lower()
+					surCounts[sk] = (surCounts[sk] or 0) + 1
+					surNames[sk] = sur
+				end
+				local ls = tonumber(lastSec)
+				local ab = 5
+				if onNow then
+					ab = 1
+				elseif ls then
+					ab = (ls < 86400 and 2) or (ls < 7 * 86400 and 3) or (ls < 30 * 86400 and 4) or 5
+				end
+				actB[ab] = (actB[ab] or 0) + 1
+				sumLvl = sumLvl + (tonumber(lvl) or 0)
+				if (tonumber(lvl) or 0) >= 60 then maxLvlCount = maxLvlCount + 1 end
+				local L = tonumber(lvl) or 0
+				local bi = (L <= 9 and 1) or (L <= 19 and 2) or (L <= 29 and 3)
+					or (L <= 39 and 4) or (L <= 49 and 5) or (L <= 59 and 6) or 7
+				lvlTot[bi] = lvlTot[bi] + 1
+				if onNow then lvlOn[bi] = lvlOn[bi] + 1 end
+				if type(cls) == "string" and cls ~= "" then
+					clsTot[cls] = (clsTot[cls] or 0) + 1
+					if onNow then clsOn[cls] = (clsOn[cls] or 0) + 1 end
+				end
+			end
+		end
+		rosterTotal:SetText(total > 0
+			and string.format("%d members - %d online now", total, online) or "no roster data")
+		for i = 1, 7 do
+			SetBar(levelBars[i], lvlOn[i], lvlTot[i], (lvlOn[i] or 0) .. "/" .. (lvlTot[i] or 0))
+		end
+		actTotal:SetText(total > 0
+			and string.format("avg level %d - %d at max level", math.floor(sumLvl / total), maxLvlCount) or "")
+		for i = 1, 5 do
+			SetBar(actBars[i], actB[i], total, tostring(actB[i] or 0))
+		end
+		local classes = {}
+		for c, ct in pairs(clsTot) do
+			classes[#classes + 1] = { name = c, tot = ct, on = clsOn[c] or 0 }
+		end
+		table.sort(classes, function(a, b)
+			if a.tot ~= b.tot then return a.tot > b.tot end
+			return a.name < b.name
+		end)
+		for i = 1, 7 do
+			local c = classes[i]
+			if c then
+				classBars[i].lab:SetText(c.name)
+				SetBar(classBars[i], c.on, c.tot, c.on .. "/" .. c.tot)
+			else
+				classBars[i].lab:SetText("")
+				SetBar(classBars[i], 0, 0, "")
+			end
+		end
+
+		local rankList = {}
+		for rn, ct in pairs(rankCounts) do
+			rankList[#rankList + 1] = { label = rn, value = ct, text = tostring(ct), idx = rankIdxOf[rn] or 99 }
+		end
+		table.sort(rankList, function(a, b)
+			if a.idx ~= b.idx then return a.idx < b.idx end
+			return a.label < b.label
+		end)
+		FillDyn(rankBars, rankList, total, function(e) return e.text end)
+
+		local bankText = "Guild bank: unavailable"
+		if type(GetGuildBankMoney) == "function" then
+			local okB, vB = pcall(GetGuildBankMoney)
+			local bv = tonumber(vB)
+			if okB and bv then
+				bankText = string.format("Guild bank: %dg %ds",
+					math.floor(bv / 10000), math.floor((bv % 10000) / 100))
+			end
+		end
+		bankLab:SetText(bankText)
+		achLab:SetText(total > 0
+			and string.format("Achievements: %d total - %d average", achSum, math.floor(achSum / total))
+			or "Achievements: no data")
+		table.sort(achList, function(a, b)
+			if a.value ~= b.value then return a.value > b.value end
+			return a.label < b.label
+		end)
+		FillDyn(achBars, achList, achList[1] and achList[1].value or 0, function(e) return e.text end)
+
+		local surList, famCount, famMembers = {}, 0, 0
+		for sk, ct in pairs(surCounts) do
+			if ct >= 2 then
+				famCount = famCount + 1
+				famMembers = famMembers + ct
+				surList[#surList + 1] = { label = surNames[sk] or sk, value = ct, text = tostring(ct) }
+			end
+		end
+		table.sort(surList, function(a, b)
+			if a.value ~= b.value then return a.value > b.value end
+			return a.label < b.label
+		end)
+		altLab:SetText(string.format("%d surnames with multiple members - %d members in alt families",
+			famCount, famMembers))
+		FillDyn(altBars, surList, surList[1] and surList[1].value or 0, function(e) return e.text end)
+
+		local gs = type(OlympusMytikasDB) == "table" and OlympusMytikasDB.guildStats or nil
+		local members = type(gs) == "table" and type(gs.members) == "table" and gs.members or {}
+		local nowE = EpochNow()
+		local trackedBank, leftCount = 0, 0
+		local tenB = { 0, 0, 0, 0, 0 }
+		for k, m in pairs(members) do
+			if type(m) == "table" then
+				trackedBank = trackedBank + 1
+				if m.leftAt then leftCount = leftCount + 1 end
+				if presentKeys[k] then
+					local age = m.first and (nowE - m.first) or nil
+					if not age then
+						tenB[5] = tenB[5] + 1
+					elseif age < 30 * 86400 then
+						tenB[1] = tenB[1] + 1
+					elseif age < 90 * 86400 then
+						tenB[2] = tenB[2] + 1
+					elseif age < 180 * 86400 then
+						tenB[3] = tenB[3] + 1
+					else
+						tenB[4] = tenB[4] + 1
+					end
+				end
+			end
+		end
+		tenTotal:SetText(string.format("%d tracked - %d left (banked)", trackedBank, leftCount))
+		local ac = type(gs) == "table" and type(gs.auditCounts) == "table" and gs.auditCounts or lastLogAudit
+		auditLab:SetText(string.format("guild log audit this month: %d joins - %d leaves - %d promotions",
+			ac.join or 0, ac.leave or 0, ac.promote or 0))
+		for i = 1, 5 do
+			SetBar(tenBars[i], tenB[i], math.max(1, total), tostring(tenB[i] or 0))
+		end
+
+		local gainList = {}
+		for k, m in pairs(members) do
+			if type(m) == "table" and presentKeys[k] and m.firstLevel and m.level then
+				local g = m.level - m.firstLevel
+				if g > 0 then
+					gainList[#gainList + 1] = { label = m.name or k, value = g, text = "+" .. g }
+				end
+			end
+		end
+		table.sort(gainList, function(a, b)
+			if a.value ~= b.value then return a.value > b.value end
+			return a.label < b.label
+		end)
+		FillDyn(gainBars, gainList, gainList[1] and gainList[1].value or 0, function(e) return e.text end)
+
+		local hours = type(gs) == "table" and type(gs.hours) == "table" and gs.hours or {}
+		local peakList, peakMax = {}, 0
+		for b = 0, 7 do
+			local hb = hours[b]
+			local avg = 0
+			if type(hb) == "table" and (hb.n or 0) > 0 then
+				avg = math.floor((hb.sum or 0) / hb.n + 0.5)
+			end
+			if avg > peakMax then peakMax = avg end
+			peakList[#peakList + 1] = { label = string.format("%02d-%02d", b * 3, b * 3 + 2),
+				value = avg, text = tostring(avg) }
+		end
+		for i = 1, #peakBars do
+			local e = peakList[i]
+			if e then SetBar(peakBars[i], e.value, peakMax, e.text) end
+		end
+
+		local cohTot, cohPres = { 0, 0, 0, 0 }, { 0, 0, 0, 0 }
+		for k, m in pairs(members) do
+			if type(m) == "table" and m.first then
+				local age = nowE - m.first
+				local ci = (age < 30 * 86400 and 1) or (age < 90 * 86400 and 2)
+					or (age < 180 * 86400 and 3) or 4
+				cohTot[ci] = cohTot[ci] + 1
+				if presentKeys[k] then cohPres[ci] = cohPres[ci] + 1 end
+			end
+		end
+		local cohLabels = { "< 30 days", "30-90 days", "90-180 days", "180+ days" }
+		for i = 1, 4 do
+			cohBars[i].lab:SetText(cohLabels[i])
+			if cohTot[i] > 0 then
+				local pct = math.floor(cohPres[i] * 100 / cohTot[i] + 0.5)
+				SetBar(cohBars[i], cohPres[i], cohTot[i],
+					string.format("%d/%d (%d%%)", cohPres[i], cohTot[i], pct))
+			else
+				SetBar(cohBars[i], 0, 0, "")
+			end
+		end
+
+		local tracked, live, perm, funded = 0, 0, 0, 0
+		local zoneCounts, zoneNames, classCounts, layerCounts = {}, {}, {}, {}
+		local hunters = {}
+		local db = rawget(_G, "KillOnSightDB")
+		local scopes = type(db) == "table" and db.scopes or nil
+		if type(scopes) == "table" then
+			for _, sc in pairs(scopes) do
+				local entries = type(sc) == "table" and sc.entries or nil
+				if type(entries) == "table" then
+					for _, e in pairs(entries) do
+						if type(e) == "table" then
+							tracked = tracked + 1
+							local f = tonumber(e.funded) or 0
+							funded = funded + f
+							if f > 0 and not e.paid and not e.refunded and not e.refundDue then
+								live = live + 1
+							end
+							if e.kos then perm = perm + 1 end
+							for _, who in ipairs(e.claims or {}) do
+								hunters[who] = (hunters[who] or 0) + 1
+							end
+							if type(e.spot) == "table" and e.spot.map then
+								local zid = tostring(e.spot.map)
+								zoneCounts[zid] = (zoneCounts[zid] or 0) + 1
+								if not zoneNames[zid] then
+									local zn = nil
+									if type(C_Map) == "table" and type(C_Map.GetMapInfo) == "function" then
+										local okZ, info = pcall(C_Map.GetMapInfo, e.spot.map)
+										if okZ and type(info) == "table" then zn = info.name end
+									end
+									zoneNames[zid] = zn or ("Map " .. zid)
+								end
+							end
+							if type(e.class) == "string" and e.class ~= "" then
+								classCounts[e.class] = (classCounts[e.class] or 0) + 1
+							end
+							local lay = e.klayer or e.layer
+							if lay ~= nil and tostring(lay) ~= "" then
+								local lk = tostring(lay)
+								layerCounts[lk] = (layerCounts[lk] or 0) + 1
+							end
+						end
+					end
+				end
+			end
+		end
+		combatTotal:SetText(string.format("%d tracked - %d live - %d permanent - %dg funded",
+			tracked, live, perm, math.floor(funded / 10000)))
+		local board = {}
+		for who, ct in pairs(hunters) do board[#board + 1] = { name = who, n = ct } end
+		table.sort(board, function(a, b)
+			if a.n ~= b.n then return a.n > b.n end
+			return tostring(a.name) < tostring(b.name)
+		end)
+		for i = 1, 5 do
+			local e = board[i]
+			if e then
+				hunterBars[i].lab:SetText(tostring(e.name))
+				SetBar(hunterBars[i], e.n, board[1].n,
+					tostring(e.n) .. (e.n == 1 and " kill" or " kills"))
+			else
+				hunterBars[i].lab:SetText("")
+				SetBar(hunterBars[i], 0, 0, "")
+			end
+		end
+		local zoneList = {}
+		for zid, ct in pairs(zoneCounts) do
+			zoneList[#zoneList + 1] = { label = zoneNames[zid] or ("Map " .. zid),
+				value = ct, text = tostring(ct) }
+		end
+		table.sort(zoneList, function(a, b)
+			if a.value ~= b.value then return a.value > b.value end
+			return a.label < b.label
+		end)
+		FillDyn(zoneBars, zoneList, zoneList[1] and zoneList[1].value or 0, function(e) return e.text end)
+
+		local kcList = {}
+		for c, ct in pairs(classCounts) do
+			kcList[#kcList + 1] = { label = c, value = ct, text = tostring(ct) }
+		end
+		table.sort(kcList, function(a, b)
+			if a.value ~= b.value then return a.value > b.value end
+			return a.label < b.label
+		end)
+		FillDyn(kcBars, kcList, kcList[1] and kcList[1].value or 0, function(e) return e.text end)
+
+		local layList = {}
+		for lk, ct in pairs(layerCounts) do
+			layList[#layList + 1] = { label = "Layer " .. lk, value = ct, text = tostring(ct) }
+		end
+		table.sort(layList, function(a, b)
+			if a.value ~= b.value then return a.value > b.value end
+			return a.label < b.label
+		end)
+		FillDyn(layerBars, layList, layList[1] and layList[1].value or 0, function(e) return e.text end)
+
+		local poolList, poolMax = {}, 0
+		local mkNow = MonthKey()
+		local yy = tonumber(tostring(mkNow):sub(1, 4)) or 0
+		local mm = tonumber(tostring(mkNow):sub(6, 7)) or 0
+		if yy > 0 and mm > 0 then
+			for back = 5, 0, -1 do
+				local tm, ty = mm - back, yy
+				while tm <= 0 do tm = tm + 12 ty = ty - 1 end
+				local key = string.format("%04d-%02d", ty, tm)
+				local pv = 0
+				if type(OM.FundForMonth) == "function" then
+					local okP, vP = pcall(OM.FundForMonth, key)
+					if okP then pv = math.floor((tonumber(vP) or 0) / 10000) end
+				end
+				if pv > poolMax then poolMax = pv end
+				poolList[#poolList + 1] = { label = key, value = pv, text = pv .. "g" }
+			end
+		end
+		FillDyn(poolBars, poolList, poolMax, function(e) return e.text end)
+	end
+	p:SetScript("OnShow", function() pcall(RefreshStats) end)
+	pcall(RefreshStats)
+end)
+
+-- ---- guild bank snapshot page (officers only) --------------------------------
+OM.RegisterPage("bank", function(p)
+	local ink, sub = OM.INK, OM.SUB
+	local sf = CreateFrame("ScrollFrame", nil, p)
+	sf:SetPoint("TOPLEFT", p, "TOPLEFT", 0, 0)
+	sf:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", 0, 0)
+	local child = CreateFrame("Frame", nil, sf)
+	child:SetSize(560, 3000)
+	child:SetPoint("TOPLEFT", sf, "TOPLEFT", 0, 0)
+	if sf.SetScrollChild then pcall(sf.SetScrollChild, sf, child) end
+	sf:SetScript("OnMouseWheel", function(self, delta)
+		local hh = (child.GetHeight and child:GetHeight()) or 3000
+		local fh = (self.GetHeight and self:GetHeight()) or 700
+		local maxScroll = math.max(0, hh - fh)
+		local cur = (self.GetVerticalScroll and self:GetVerticalScroll()) or 0
+		if self.SetVerticalScroll then
+			pcall(self.SetVerticalScroll, self, math.max(0, math.min(maxScroll, cur - delta * 30)))
+		end
+	end)
+
+	local title = OM.Label(child, 16, "Guild bank", ink[1], ink[2], ink[3], "LEFT", nil, true)
+	title:SetPoint("TOPLEFT", child, "TOPLEFT", 24, -30)
+	local note = OM.Label(child, 10, "snapshot synced by officers who open the guild bank", sub[1], sub[2], sub[3])
+	note:SetPoint("TOPLEFT", child, "TOPLEFT", 24, -52)
+	local infoLab = OM.Label(child, 11, "", sub[1], sub[2], sub[3])
+	infoLab:SetPoint("TOPLEFT", child, "TOPLEFT", 24, -76)
+	local goldLab = OM.Label(child, 11, "", ink[1], ink[2], ink[3], "LEFT", nil, true)
+	goldLab:SetPoint("TOPLEFT", child, "TOPLEFT", 24, -98)
+
+	local RefreshBank
+	local selectedTab = 1
+	local QUALITY = {
+		[0] = { 0.62, 0.62, 0.62 }, [1] = { 1, 1, 1 },
+		[2] = { 0.12, 0.85, 0.35 }, [3] = { 0.25, 0.55, 1 },
+		[4] = { 0.75, 0.45, 1 }, [5] = { 1, 0.55, 0.15 },
+	}
+	local SLOT_GREY = { 0.38, 0.38, 0.40 }
+	local slots = {}
+	for i = 1, 98 do
+		local f = CreateFrame("Frame", nil, child)
+		f:SetSize(34, 34)
+		local bg = f:CreateTexture(nil, "BACKGROUND", nil, 1)
+		bg:SetAllPoints(f)
+		bg:SetColorTexture(0.10, 0.10, 0.11, 1)
+		local edges = {}
+		local edgeDefs = {
+			{ "TOPLEFT", "TOPRIGHT", 0, 0, 0, -1 },
+			{ "BOTTOMLEFT", "BOTTOMRIGHT", 0, 1, 0, 0 },
+			{ "TOPLEFT", "BOTTOMLEFT", 0, 0, 1, 0 },
+			{ "TOPRIGHT", "BOTTOMRIGHT", -1, 0, 0, 0 },
+		}
+		for ei, e in ipairs(edgeDefs) do
+			local line = f:CreateTexture(nil, "OVERLAY", nil, 3)
+			line:SetColorTexture(SLOT_GREY[1], SLOT_GREY[2], SLOT_GREY[3])
+			line:SetPoint("TOPLEFT", f, e[1], e[3], e[4])
+			line:SetPoint("BOTTOMRIGHT", f, e[2], e[5], e[6])
+			edges[ei] = line
+		end
+		local icon = f:CreateTexture(nil, "ARTWORK", nil, 2)
+		icon:SetPoint("TOPLEFT", f, "TOPLEFT", 2, -2)
+		icon:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -2, 2)
+		local cnt = OM.Label(f, 10, "", 1, 1, 1, "RIGHT")
+		cnt:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -2, 1)
+		cnt:SetWidth(30)
+		slots[i] = { frame = f, icon = icon, cnt = cnt, edges = edges }
+	end
+	local tabButtons = {}
+	for i = 1, 8 do
+		local b = OM.Button(child, tostring(i), 40, 26, i == 1 and "chip-on" or "chip")
+		b:SetPoint("TOPLEFT", child, "TOPLEFT", 24 + (i - 1) * 44, -122)
+		local tabNo = i
+		b:SetScript("OnClick", function()
+			selectedTab = tabNo
+			if RefreshBank then pcall(RefreshBank) end
+		end)
+		tabButtons[i] = b
+	end
+
+	local function ClockStr(at)
+		if type(date) == "function" and type(at) == "number" then
+			local ok, v = pcall(date, "%H:%M", at)
+			if ok and type(v) == "string" and v ~= "" then return v end
+		end
+		return "?"
+	end
+
+	RefreshBank = function()
+		pcall(BankSnapshotNow)
+		local gs = GStats()
+		local snap = gs.bankItems
+		local money = gs.bankMoney
+		if type(snap) == "table" and type(snap.items) == "table" then
+			infoLab:SetText(string.format("snapshot as of %s by %s - %d items",
+				ClockStr(snap.at), tostring(snap.by or "?"), #snap.items))
+		else
+			infoLab:SetText("no snapshot yet - an officer must open the guild bank once")
+		end
+		if type(money) == "table" and type(money.amount) == "number" then
+			goldLab:SetText(string.format("Guild bank gold: %dg %ds (as of %s by %s)",
+				math.floor(money.amount / 10000), math.floor((money.amount % 10000) / 100),
+				ClockStr(money.at), tostring(money.by or "?")))
+		else
+			goldLab:SetText("Guild bank gold: unavailable yet")
+		end
+		local tabList, bySlot = {}, {}
+		if type(snap) == "table" and type(snap.items) == "table" then
+			local seenTab = {}
+			for _, it in ipairs(snap.items) do
+				if it.tab and not seenTab[it.tab] then
+					seenTab[it.tab] = true
+					tabList[#tabList + 1] = it.tab
+				end
+			end
+			table.sort(tabList)
+		end
+		local valid = false
+		for _, t in ipairs(tabList) do if t == selectedTab then valid = true end end
+		if not valid then selectedTab = tabList[1] or 1 end
+		for i = 1, #tabButtons do
+			local b = tabButtons[i]
+			if tabList[i] then
+				if b.Show then pcall(b.Show, b) end
+				pcall(b.SetText, b, tostring(tabList[i]))
+				if b.SetStyle then
+					pcall(b.SetStyle, b, tabList[i] == selectedTab and "chip-on" or "chip")
+				end
+			else
+				if b.Hide then pcall(b.Hide, b) end
+			end
+		end
+		if type(snap) == "table" and type(snap.items) == "table" then
+			for _, it in ipairs(snap.items) do
+				if it.tab == selectedTab and tonumber(it.slot) then
+					local si = math.floor(tonumber(it.slot))
+					if si >= 1 and si <= 98 then bySlot[si] = it end
+				end
+			end
+		end
+		for i = 1, 98 do
+			local s = slots[i]
+			local col = (i - 1) % 14
+			local row = math.floor((i - 1) / 14)
+			s.frame:SetPoint("TOPLEFT", child, "TOPLEFT", 24 + col * 36, -(160 + row * 36))
+			local it = bySlot[i]
+			local qc = (it and QUALITY[tonumber(it.quality)]) or (it and QUALITY[1]) or SLOT_GREY
+			for _, line in ipairs(s.edges) do
+				pcall(line.SetColorTexture, line, qc[1], qc[2], qc[3])
+			end
+			if it then
+				local texPath = nil
+				local iid = tonumber(it.itemId) or 0
+				if iid > 0 then
+					if type(C_Item) == "table" and type(C_Item.GetItemIconByID) == "function" then
+						local okI, vI = pcall(C_Item.GetItemIconByID, iid)
+						if okI then texPath = vI end
+					end
+					if not texPath and type(GetItemIcon) == "function" then
+						local okI2, vI2 = pcall(GetItemIcon, iid)
+						if okI2 then texPath = vI2 end
+					end
+				end
+				if not texPath or texPath == "" then
+					texPath = tostring(it.tex or "")
+					if texPath ~= "" and not texPath:find("\\", 1, true) then
+						texPath = "Interface\\Icons\\" .. texPath
+					end
+				end
+				pcall(s.icon.Show, s.icon)
+				if texPath and texPath ~= "" then pcall(s.icon.SetTexture, s.icon, texPath) end
+				local cntN = tonumber(it.count) or 1
+				s.cnt:SetText(cntN > 1 and tostring(cntN) or "")
+				if OM.Tip then
+					pcall(OM.Tip, s.frame, tostring(it.name or "Item"),
+						string.format("%dx in the guild bank", cntN))
+				end
+			else
+				pcall(s.icon.Hide, s.icon)
+				s.cnt:SetText("")
+			end
+		end
+		if child.SetHeight then
+			pcall(child.SetHeight, child, 480)
+		end
+	end
+	p:SetScript("OnShow", function() pcall(RefreshBank) end)
+	pcall(RefreshBank)
+end)
+
 -- ---- the /mytikas and /omg shortcuts --------------------------------------
 do
 	SLASH_OLYMPUSMYTIKAS1 = "/mytikas"
@@ -1602,6 +2622,10 @@ do
 			OM.Show("guide")
 		elseif cmd == "book" or cmd == "bog" or cmd == "dickheads" then
 			OM.Show("book")
+		elseif cmd == "stats" then
+			if IsOfficer() then OM.Show("stats") else OM.Say("guild statistics are on the Leadership tab (guild master and Valar only)") end
+		elseif cmd == "bank" then
+			if IsOfficer() then OM.Show("bank") else OM.Say("the guild bank snapshot is on the Leadership tab (guild master and Valar only)") end
 		elseif cmd == "officers" or cmd == "installcheck" then
 			if IsOfficer() then OM.Show("officers") else OM.Say("the Leadership tab is for the guild master and Valar only") end
 		elseif cmd == "track" then
@@ -1645,6 +2669,7 @@ parityFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 parityFrame:RegisterEvent("CHAT_MSG_ADDON")
 parityFrame:RegisterEvent("GUILD_EVENT_LOG_UPDATE")
 parityFrame:RegisterEvent("GUILD_ROSTER_UPDATE")
+pcall(function() parityFrame:RegisterEvent("GUILD_BANK_UPDATE") end)
 parityFrame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
 	if event == "ADDON_LOADED" and a1 ~= "OlympusMytikas" then return end
 	if event == "CHAT_MSG_ADDON" then
@@ -1654,6 +2679,21 @@ parityFrame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
 			pcall(OnOpenMapPosition, a2, a4)
 		else
 			pcall(OnVersionMessage, a1, a2, a3, a4)
+		end
+		return
+	end
+	if event == "GUILD_BANK_UPDATE" then
+		if not bankSnapPending then
+			bankSnapPending = true
+			if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+				C_Timer.After(1, function()
+					bankSnapPending = false
+					pcall(BankSnapshotNow)
+				end)
+			else
+				bankSnapPending = false
+				pcall(BankSnapshotNow)
+			end
 		end
 		return
 	end

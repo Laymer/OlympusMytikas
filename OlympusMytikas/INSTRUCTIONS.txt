@@ -58,6 +58,22 @@ DICKHEADS (THE BIG BOOK OF DICKHEADS)
 - The book syncs over guild chat like the board (it follows the
   KoS ON/OFF pill). No gold, no bounty - the warning, not the purse.
 
+STATS (LEADERSHIP TAB)
+------------------------
+- The Guild statistics button on the Leadership tab (guild master and
+  Valar only) graphs the roster: levels and classes with online counts,
+  last-online activity buckets and average level, plus banked tenure
+  (first seen / left the guild) and a guild-log audit of recent joins,
+  leaves and promotions. Tenure builds up from roster reads over time.
+- Kill-board totals and top hunters by kills are on the same page.
+- Guild bank (Leadership tab button): officers opening the guild bank
+  sync gold and item snapshots to the guild, so bank contents can be
+  viewed from anywhere. The snapshot credit line shows who synced it.
+
+- Also graphed: rank distribution, guild bank gold, achievement points,
+  alt surnames, danger zones, killer classes and layers, level gains,
+  online peaks by hour block, retention cohorts and monthly pool history.
+
 RANK DRAGONS
 ------------
 Guildmates wear their rank's dragon round the portrait, on nameplates and
@@ -78,6 +94,7 @@ COMMANDS
 /mytikas officers      who has / hasn't installed the addon
 /mytikas track on|off   share your live location with guildmates
 /mytikas dark on|off    dark mode (instant, no reload)
+/mytikas stats         guild statistics (Leadership tab)
 /bog           open the Big Book (the Dickheads tab)
 /bog add <name> <1-5> <reason>  write a name in the book
 /bog add       write your current target in the book
@@ -109,4 +126,4 @@ NOTES
   who have the addon (pins on the world map and minimap, expires after
   90 seconds). Off by default.
 
-- Olympus Mytikas 2.1.0
+- Olympus Mytikas 2.1.1
