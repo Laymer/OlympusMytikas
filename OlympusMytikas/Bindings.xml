@@ -8,4 +8,7 @@
 	<Binding name="Open the Olympus Recruit window" category="Olympus Mytikas">
 		if OlympusRecruit_UI then OlympusRecruit_UI() end
 	</Binding>
+	<Binding name="Open the Big Book of Dickheads" category="Olympus Mytikas">
+		if OlympusBigBook_UI then OlympusBigBook_UI() end
+	</Binding>
 </Bindings>

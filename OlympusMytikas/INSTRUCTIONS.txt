@@ -44,14 +44,50 @@ KILL ON SIGHT (the board)
 - Ask layer invite whispers the person who set the bounty, so you can
   hop to the killer's layer.
 
+DICKHEADS (THE BIG BOOK OF DICKHEADS)
+--------------------------------------
+- The Dickheads tab is the guild's record of outsiders we will not
+  group with. The list shows level, name, short reason and level
+  (1 Mild to 5 Avoid at all costs). Filter chips narrow it by level.
+- Click a record for the full page: reason, reporter, date and where,
+  plus margin notes. Edit reason, -/+ Level and Strike page (final,
+  syncs to the guild) live there.
+- New report: the New report button, right-click a player ("Report
+  dickhead", outsiders only), or /bog add. Fill the name, surname,
+  level 1-5, where and reason, then "Write it in the book".
+- The book syncs over guild chat like the board (it follows the
+  KoS ON/OFF pill). No gold, no bounty - the warning, not the purse.
+
+RANK DRAGONS
+------------
+Guildmates wear their rank's dragon round the portrait, on nameplates and
+before their name in chat: gold Eru Iluvatar, silver Valar, bronze Maiar,
+red Eonwe. Chode (the entry rank) wears none. Only our own guild is
+touched. /mytikas dragons on|off turns them off and on.
+
 COMMANDS
 --------
 /mytikas       open the window (also /omg)
 /mytikas hidden  the quiet Olympus chat lines, replayed
 /kos           the board (adds, funds, paidup, sync, and more)
 /om            recruitment (/om post posts the shown ad)
+/om invite <name>  the /ginvite box, ready to copy
 /kos owed      who owes what
 /kos chat      the quiet kill notices, replayed
+/mytikas dragons on|off  rank dragons on/off
+/mytikas officers      who has / hasn't installed the addon
+/mytikas track on|off   share your live location with guildmates
+/mytikas dark on|off    dark mode (instant, no reload)
+/bog           open the Big Book (the Dickheads tab)
+/bog add <name> <1-5> <reason>  write a name in the book
+/bog add       write your current target in the book
+/bog note <name> <text>  a margin note on a page
+/bog level <name> 1-5    set a level by hand
+/bog forgive <name>  tear out the page (final)
+/bog list      the worst offenders, worst first
+/bog sync      share the whole book with the guild
+/bog clear     forgive everyone (asks first: /bog clear yes)
+/bog help      show the book commands
 
 NOTES
 -----
@@ -61,5 +97,16 @@ NOTES
   a random ad, drag moves it anywhere (even past the minimap) and it
   remembers its spot.
 - Map pins retire after 30 minutes.
+- Right-click a player (or /om invite <name>): "Invite to <guild>" shows
+  the /ginvite command ready to copy. This client takes no addon invite.
+- Leadership (guild master and Valar only): the Leadership button at
+  the top right of the window lists who has and hasn't installed.
+  Only guild master and Valar ever see that tab.
+  /mytikas officers opens it. The same tab also credits who invited
+  new members, read from the guild log; counts reset each month.
+  Top recruiters shows joined of invited as a percentage.
+- Live locations: /mytikas track on shares your position with guildmates
+  who have the addon (pins on the world map and minimap, expires after
+  90 seconds). Off by default.
 
-- Olympus Mytikas 2.0.0
+- Olympus Mytikas 2.1.0

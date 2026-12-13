@@ -23,14 +23,81 @@ OM.PAPER = { 0.949, 0.953, 0.961 }   -- the panel
 OM.HAIR  = { 0.835, 0.845, 0.855 }   -- card edges
 OM.INK   = { 0.078, 0.082, 0.090 }   -- primary text / filled buttons
 OM.SUB   = { 0.450, 0.470, 0.500 }   -- secondary text
-OM.SOFT  = { 0.680, 0.700, 0.720 }   -- hints
+OM.SOFT  = { 0.50, 0.52, 0.55 }   -- hints (dark enough to read on paper)
 OM.LIVE  = { 0.05, 0.45, 0.12 }      -- the one colour accent (dark green)
+OM.CARD  = { 1, 1, 1 }              -- card and ghost-button faces (dark grey in dark mode)
+OM.ONINK = { 0.98, 0.98, 0.99 }     -- text on INK-filled buttons
+OM.BADGE = { 0.078, 0.082, 0.090 }   -- number-badge fill (slate in dark mode, never blinding white)
 OM.PAPER_ART = "Interface\\AddOns\\OlympusMytikas\\Media\\paper-topo"
+OM.PAPER_ART_DARK = "Interface\\AddOns\\OlympusMytikas\\Media\\paper-topo-dark"
 OM.LOGO_ART  = "Interface\\AddOns\\OlympusMytikas\\Media\\olympus-logo"
+OM.WORDMARK_ART = "Interface\\AddOns\\OlympusMytikas\\Media\\olympus-wordmark"   -- wide lockup: wordmark over the mountains
+OM.WORDMARK_ART_DARK = "Interface\\AddOns\\OlympusMytikas\\Media\\olympus-wordmark-dark"
 OM.PILL_ON   = "Interface\\AddOns\\OlympusMytikas\\Media\\pill-on"
 OM.PILL_OFF  = "Interface\\AddOns\\OlympusMytikas\\Media\\pill-off"
-OM.BODY_FONT = "Interface\\AddOns\\OlympusMytikas\\Media\\Fonts\\selawik"
-OM.BOLD_FONT = "Interface\\AddOns\\OlympusMytikas\\Media\\Fonts\\selawikb"
+OM.PILL_ON_DARK = "Interface\\AddOns\\OlympusMytikas\\Media\\pill-on-dark"
+OM.PILL_OFF_DARK = "Interface\\AddOns\\OlympusMytikas\\Media\\pill-off-dark"
+OM.BODY_FONT = "Interface\\AddOns\\OlympusMytikas\\Media\\Fonts\\selawik.ttf"
+OM.BOLD_FONT = "Interface\\AddOns\\OlympusMytikas\\Media\\Fonts\\selawikb.ttf"
+
+OM.DARK = false
+
+local function ThemeSet(t, r, g, b) t[1], t[2], t[3] = r, g, b end
+
+-- Dark mode flips the theme tables in place (pages hold references to
+-- them, so everything built afterwards follows). Saved account-wide in
+-- OlympusMytikasDB; applied on the next UI reload (the toggle reloads).
+function OM.ApplyTheme()
+	local db = _G.OlympusMytikasDB
+	OM.DARK = type(db) == "table" and db.darkMode == true
+	if OM.DARK then
+		ThemeSet(OM.PAPER, 0.100, 0.105, 0.120)
+		ThemeSet(OM.INK,   0.840, 0.850, 0.870)
+		ThemeSet(OM.BADGE, 0.320, 0.340, 0.380)
+		ThemeSet(OM.SUB,   0.620, 0.650, 0.690)
+		ThemeSet(OM.SOFT,  0.580, 0.600, 0.640)
+		ThemeSet(OM.HAIR,  0.350, 0.370, 0.400)
+		ThemeSet(OM.CARD,  0.160, 0.170, 0.200)
+		ThemeSet(OM.ONINK, 0.080, 0.080, 0.100)
+		ThemeSet(OM.LIVE,  0.250, 0.650, 0.300)
+	else
+		ThemeSet(OM.PAPER, 0.949, 0.953, 0.961)
+		ThemeSet(OM.INK,   0.078, 0.082, 0.090)
+		ThemeSet(OM.BADGE, 0.078, 0.082, 0.090)
+		ThemeSet(OM.SUB,   0.450, 0.470, 0.500)
+		ThemeSet(OM.SOFT,  0.500, 0.520, 0.550)
+		ThemeSet(OM.HAIR,  0.835, 0.845, 0.855)
+		ThemeSet(OM.CARD,  1, 1, 1)
+		ThemeSet(OM.ONINK, 0.98, 0.98, 0.99)
+		ThemeSet(OM.LIVE,  0.05, 0.45, 0.12)
+	end
+	return OM.DARK
+end
+
+function OM.SetDarkMode(on)
+	_G.OlympusMytikasDB = _G.OlympusMytikasDB or {}
+	_G.OlympusMytikasDB.darkMode = on and true or false
+	OM.ApplyTheme()
+	return OM.DARK
+end
+
+function OM.ToggleDarkMode(force)
+	local cur = type(_G.OlympusMytikasDB) == "table" and _G.OlympusMytikasDB.darkMode == true
+	local nxt
+	if force == "on" or force == "true" or force == true then nxt = true
+	elseif force == "off" or force == "false" or force == false then nxt = false
+	else nxt = not cur end
+	OM.SetDarkMode(nxt)
+	OM.Say("dark mode " .. (nxt and "ON" or "OFF"))
+	if type(OM.OnThemeChanged) == "function" and pcall(OM.OnThemeChanged) then
+		-- the shell rebuilt live; no reload needed
+	elseif type(_G.ReloadUI) == "function" then
+		_G.ReloadUI()
+	else
+		OM.Say("type /reload to apply it everywhere")
+	end
+	return nxt
+end
 
 -- ---------------------------------------------------------------- fonts
 -- A font file this client refuses must never kill the window build. Probe
@@ -42,15 +109,26 @@ do
 	local probeHost = CreateFrame("Frame", nil, UIParent)
 	probeHost:Hide()
 	local probe = probeHost:CreateFontString(nil, "OVERLAY")
+	local function normPath(s)
+		s = tostring(s or ""):lower():gsub("/", "\\")
+		return (s:gsub("%.ttf$", ""))
+	end
 	local function fontWorks(path)
 		if not probe or not probe.SetFont then return false end
-		local ok, loaded = pcall(function()
+		local ok, loaded, width = pcall(function()
 			probe:SetFont(path, 12)
-			return probe:GetFont()
+			probe:SetText("Ag")
+			local w = probe.GetStringWidth and probe:GetStringWidth() or nil
+			return probe:GetFont(), w
 		end)
 		if not ok or type(loaded) ~= "string" or loaded == "" then return false end
-		local base = path:match("([%w_]+)$")
-		return loaded:find(base, 1, true) ~= nil
+		local lowPath = path:lower()
+		local want = lowPath:match("([%w_]+)%.ttf$") or lowPath:match("([%w_]+)$")
+		if not want then return false end
+		if normPath(loaded):find(want, 1, true) == nil then return false end
+		-- a face that measured nothing did not really load
+		if type(width) == "number" and width <= 0 then return false end
+		return true
 	end
 	local function pick(candidates)
 		for i = 1, #candidates do
@@ -58,8 +136,8 @@ do
 		end
 		return nil
 	end
-	local body = pick({ "Interface\\AddOns\\OlympusMytikas\\Media\\Fonts\\selawik", "Fonts\\FRIZQT__.TTF" })
-	local bold = pick({ "Interface\\AddOns\\OlympusMytikas\\Media\\Fonts\\selawikb", "Fonts\\2002B.TTF" })
+	local body = pick({ "Interface\\AddOns\\OlympusMytikas\\Media\\Fonts\\selawik.ttf", "Interface\\AddOns\\OlympusMytikas\\Media\\Fonts\\selawik", "Fonts\\FRIZQT__.TTF" })
+	local bold = pick({ "Interface\\AddOns\\OlympusMytikas\\Media\\Fonts\\selawikb.ttf", "Interface\\AddOns\\OlympusMytikas\\Media\\Fonts\\selawikb", "Fonts\\2002B.TTF" })
 	if body then OM.BODY_FONT = body end
 	if bold then OM.BOLD_FONT = bold end
 	OM.fontUsed = bold or body
@@ -101,10 +179,17 @@ end
 function OM.Label(parent, size, text, r, g, b, justify, layer, bold)
 	local fs = parent:CreateFontString(nil, layer or "OVERLAY")
 	if bold == nil then bold = true end
-	-- small text gets +1px: the client rasterises small sizes thin and soft,
+	-- small text gets a lift: the client rasterises tiny sizes thin and soft,
 	-- and the guild asked for larger, easier-to-read text
-	if size and size <= 11 then size = size + 1 end
-	fs:SetFont(bold and OM.BOLD_FONT or OM.BODY_FONT, size or 12)
+	if size and size <= 10 then size = size + 2
+	elseif size and size <= 12 then size = size + 1 end
+	-- plain rendering: MONOCHROME aliasing read as bitmap at these sizes
+	local fontPath = bold and OM.BOLD_FONT or OM.BODY_FONT
+	if not pcall(fs.SetFont, fs, fontPath, size or 12) then
+		-- a face this client refuses must never kill the page build
+		pcall(fs.SetFont, fs, bold and "Fonts\\2002B.TTF" or "Fonts\\FRIZQT__.TTF", size or 12)
+	end
+	if type(fs.SetLineSpacing) == "function" then pcall(fs.SetLineSpacing, fs, 2) end
 	fs:SetJustifyH(justify or "LEFT")
 	if text then fs:SetText(text) end
 	if r then
@@ -142,7 +227,7 @@ function OM.ApplyPaper(f)
 	f.koFill:SetColorTexture(OM.PAPER[1], OM.PAPER[2], OM.PAPER[3])
 	f.koPage = f:CreateTexture(nil, "BACKGROUND", nil, 1)
 	f.koPage:SetAllPoints(f)
-	pcall(f.koPage.SetTexture, f.koPage, OM.PAPER_ART)
+	pcall(f.koPage.SetTexture, f.koPage, OM.DARK and OM.PAPER_ART_DARK or OM.PAPER_ART)
 	return f
 end
 
@@ -164,7 +249,7 @@ function OM.Card(parent, l, t, r, b)
 	box.card = true
 	local fill = box:CreateTexture(nil, "BACKGROUND", nil, 1)
 	fill:SetAllPoints(box)
-	fill:SetColorTexture(1, 1, 1, 1)
+	fill:SetColorTexture(OM.CARD[1], OM.CARD[2], OM.CARD[3], 1)
 	OM.HairEdges(box, OM.HAIR, 3)
 	return box
 end
@@ -183,7 +268,7 @@ function OM.CardButton(parent, l, t, r, b)
 	box:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	local fill = box:CreateTexture(nil, "BACKGROUND", nil, 1)
 	fill:SetAllPoints(box)
-	fill:SetColorTexture(1, 1, 1, 1)
+	fill:SetColorTexture(OM.CARD[1], OM.CARD[2], OM.CARD[3], 1)
 	OM.HairEdges(box, OM.HAIR, 3)
 	return box
 end
@@ -229,24 +314,28 @@ function OM.Button(parent, text, w, h, style)
 	local function paint(hover)
 		local ink = OM.INK
 		if styleNow == "pill-on" then
-			b.bg:SetTexture(OM.PILL_ON)
+			b.bg:SetTexture(OM.DARK and OM.PILL_ON_DARK or OM.PILL_ON)
 			fs:SetTextColor(0.98, 0.98, 0.99)
 			for i = 1, #edgeTex do edgeTex[i]:Hide() end
 		elseif styleNow == "pill-off" then
-			b.bg:SetTexture(OM.PILL_OFF)
+			b.bg:SetTexture(OM.DARK and OM.PILL_OFF_DARK or OM.PILL_OFF)
 			fs:SetTextColor(ink[1], ink[2], ink[3])
 			for i = 1, #edgeTex do edgeTex[i]:Hide() end
 		elseif styleNow == "primary" or styleNow == "chip-on" then
-			b.bg:SetColorTexture(hover and 0.24 or ink[1], hover and 0.26 or ink[2],
-				hover and 0.28 or ink[3])
-			fs:SetTextColor(0.98, 0.98, 0.99)
+			if hover then
+				b.bg:SetColorTexture(ink[1] + (1 - ink[1]) * 0.18, ink[2] + (1 - ink[2]) * 0.18,
+					ink[3] + (1 - ink[3]) * 0.18)
+			else
+				b.bg:SetColorTexture(ink[1], ink[2], ink[3])
+			end
+			fs:SetTextColor(OM.ONINK[1], OM.ONINK[2], OM.ONINK[3])
 			for i = 1, #edgeTex do edgeTex[i]:Hide() end
 		elseif styleNow == "tab" then
 			b.bg:SetColorTexture(1, 1, 1, 0)
 			fs:SetTextColor(ink[1], ink[2], ink[3])
 			for i = 1, #edgeTex do edgeTex[i]:Hide() end
 		else
-			b.bg:SetColorTexture(1, 1, 1)
+			b.bg:SetColorTexture(OM.CARD[1], OM.CARD[2], OM.CARD[3])
 			fs:SetTextColor(ink[1], ink[2], ink[3])
 			for i = 1, #edgeTex do edgeTex[i]:Show() end
 		end
@@ -278,6 +367,7 @@ function OM.Window(name, w, h, strata)
 	f:SetScript("OnDragStart", function(self) self:StartMoving() end)
 	f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
 	f:Hide()
+	OM.ApplyTheme()
 	OM.ApplyPaper(f)
 	OM.HairEdges(f, OM.HAIR, 2)
 	if type(UISpecialFrames) == "table" then
@@ -292,27 +382,32 @@ end
 
 -- A standard header row inside a window: badge, ink title, grey subtitle and
 -- a flat close button. Returns the close button so ESC-style hiding works.
-function OM.Header(f, title, subtitle, emblemArt)
+function OM.Header(f, title, subtitle, emblemArt, wideArt)
 	local close = OM.Button(f, "X", 26, 22, "ghost")
 	close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -20, -24)
 	close:SetScript("OnClick", function() f:Hide() end)
 	OM.Tip(close, "Close", "Escape also closes the window.")
 	f.CloseButton = close
-	if emblemArt then
+	if wideArt then
+		-- the lockup logo: the wordmark over the faded mountains, with the
+		-- subtitle baked in - no separate badge or title labels
 		f.omLogo = f:CreateTexture(nil, "ARTWORK", nil, 2)
-		f.omLogo:SetSize(34, 34)
-		f.omLogo:SetPoint("CENTER", f, "TOPLEFT", 40, -42)
-		f.omLogo:SetTexture(emblemArt)
-	end
-	f.omTitle = OM.Label(f, 24, title, OM.INK[1], OM.INK[2], OM.INK[3], "LEFT", nil, true)
-	if emblemArt then
-		f.omTitle:SetPoint("TOPLEFT", f, "TOPLEFT", 70, -26)
+		f.omLogo:SetSize(312, 78)
+		f.omLogo:SetPoint("TOPLEFT", f, "TOPLEFT", 16, -12)
+		f.omLogo:SetTexture(wideArt)
 	else
+		if emblemArt then
+			f.omLogo = f:CreateTexture(nil, "ARTWORK", nil, 2)
+			f.omLogo:SetSize(48, 48)
+			f.omLogo:SetPoint("CENTER", f, "TOPLEFT", 40, -42)
+			f.omLogo:SetTexture(emblemArt)
+		end
+		f.omTitle = OM.Label(f, 24, title, OM.INK[1], OM.INK[2], OM.INK[3], "LEFT", nil, true)
 		f.omTitle:SetPoint("TOPLEFT", f, "TOPLEFT", 70, -26)
-	end
-	if subtitle then
-		f.omSubtitle = OM.Label(f, 10, subtitle, OM.SUB[1], OM.SUB[2], OM.SUB[3])
-		f.omSubtitle:SetPoint("TOPLEFT", f, "TOPLEFT", 70, -58)
+		if subtitle then
+			f.omSubtitle = OM.Label(f, 10, subtitle, OM.SUB[1], OM.SUB[2], OM.SUB[3])
+			f.omSubtitle:SetPoint("TOPLEFT", f, "TOPLEFT", 70, -58)
+		end
 	end
 	return close
 end
