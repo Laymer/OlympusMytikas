@@ -143,6 +143,16 @@ local function Clean(s, max)
 	return s
 end
 
+-- Display form of a guild member's name: first name only (the person
+-- who set the bounty, the hunter, the victim). Bounty targets keep
+-- their full first-and-last name on screen. Full names stay in
+-- saved data and on the wire (whispers and invites need them); only
+-- these labels are shortened.
+ns.ShortName = function(full)
+	if type(full) ~= "string" then return "" end
+	return full:match("^%S+") or full
+end
+
 local function HasBit(v, b)
 	if type(v) ~= "number" then return false end
 	return math.floor(v / b) % 2 == 1
@@ -644,10 +654,10 @@ local function RowFor(e, quiet)
 		tostring(math.floor(tonumber(e.funded) or 0)),
 		tostring(math.floor(tonumber(e.kills) or 0)),
 		e.paid and "1" or (e.refunded and "2" or (e.refundDue and "3" or "0")), e.class or "", Clean(e.name, MAX_NAME),
-		Clean(e.reason, MAX_REASON), Clean(e.by, 24),
+		Clean(e.reason, MAX_REASON), Clean(e.by, MAX_NAME),
 		table.concat(victims, ","), table.concat(claims, ","), quiet and "1" or "0",
 		tostring(math.floor(tonumber(e.cutPct) or (DB().cutPercent or 0))),
-		Clean(e.fundedBy, 24) or "", tostring(math.floor(tonumber(e.fundedAt) or 0)),
+		Clean(e.fundedBy, MAX_NAME) or "", tostring(math.floor(tonumber(e.fundedAt) or 0)),
 		Clean(e.paidTo, 24) or "", tostring(math.floor(tonumber(e.paidAt) or 0)),
 		Clean(e.refundedTo, 24) or "", tostring(math.floor(tonumber(e.refundedAt) or 0)),
 		tostring(math.floor(tonumber(e.refundDays) or (DB().refundDays or 0))),
@@ -732,7 +742,7 @@ local function ParseEntry(row)
 		claims = {},
 		quiet = f[14] == "1",
 		cutPct = Num(f[15], 0, 50) or 0,
-		fundedBy = Clean(f[16], 24),
+		fundedBy = Clean(f[16], MAX_NAME),
 		fundedAt = Num(f[17], 0, 4294967295) or 0,
 		paidTo = Clean(f[18], 24),
 		paidAt = Num(f[19], 0, 4294967295) or 0,
@@ -1827,132 +1837,164 @@ ns.KillerTag = function(src)
 	return ("layer %s"):format(layer)
 end
 
--- --------------------------------------------------------------------- swap to the killer's layer
--- LayerSwap 1.14.40 does not set a layer directly: a host already standing on that layer sends a
--- group invite, and accepting it moves you across. On live Forever an addon may not post the
--- "inv layer" chat line, so the line goes into the chat box for the player's own Enter (LayerSwap's
--- Send.box). The hidden "zone"/"want" notes go out on the click: addon messages are allowed here,
--- and they are all a LayerSwap host needs to answer that line.
--- The map id LayerSwap files a layer under: walk up from the current map to the first Zone map.
--- Everything here lives on ns or inside the functions: this file is at Lua 5.1's 200-local cap.
-ns.PlayerLayerZone = function()
-	local LAYER_ZONE_MAP = (Enum and Enum.UIMapType and Enum.UIMapType.Zone) or 3
-	if type(C_Map) ~= "table" or type(C_Map.GetBestMapForUnit) ~= "function"
-		or type(C_Map.GetMapInfo) ~= "function" then return nil end
-	local ok, id = pcall(C_Map.GetBestMapForUnit, "player")
-	if not ok or Secret(id) or type(id) ~= "number" or id <= 0 then return nil end
-	local zone = id
-	for _ = 1, 6 do
-		local good, info = pcall(C_Map.GetMapInfo, zone)
-		if not good or type(info) ~= "table" or Secret(info.mapType)
-			or type(info.mapType) ~= "number" then break end
-		if info.mapType == LAYER_ZONE_MAP then return zone end
-		local up = info.parentMapID
-		if info.mapType < LAYER_ZONE_MAP or Secret(up) or type(up) ~= "number" or up <= 0 then break end
-		zone = up
-	end
-	return id
-end
-
--- LayerSwap keeps letter -> full id (LayerSwapDB.layers[id].letter). Its own "/ls swap X" scans
--- that table filtered to the current zone; this is the same read, newest sighting wins.
--- LayerSwap files layers under the ZONE NAME (Layer.zone()), not the map id. The hidden "zone"
--- note and the ask line use the numeric map id; the DB reader must compare the name or it never
--- finds a host on live Forever.
-ns.PlayerLayerZoneName = function(zone)
-	if not zone then return nil end
-	if type(C_Map) == "table" and type(C_Map.GetMapInfo) == "function" then
-		local ok, info = pcall(C_Map.GetMapInfo, zone)
-		if ok and type(info) == "table" and type(info.name) == "string" and info.name ~= "" then
-			return info.name
-		end
-	end
-	if type(GetRealZoneText) == "function" then
-		local ok, text = pcall(GetRealZoneText)
-		if ok and type(text) == "string" and text ~= "" then return text end
-	end
-	return nil
-end
-
--- Hidden LayerSwap notes for a swap request. The whisper target can invite by hand; if that
--- member also hosts LayerSwap, these notes give it the exact zone and layer without putting any
--- technical tags in the message the player sends.
-ns.SendSwapNotes = function(who, zone, id)
-	local send = SendFn()
-	if not send then return false end
-	pcall(send, "LayerSwap", "zone " .. tostring(zone), "WHISPER", who)
-	pcall(send, "LayerSwap", "want " .. tostring(id), "WHISPER", who)
-	return true
-end
-
-ns.LayerIdFor = function(letter, zone, zoneName)
-	local ly = ns.LayerPart(letter)
-	if not ly then return nil end
-	local db = rawget(_G, "LayerSwapDB")
-	local layers = type(db) == "table" and db.layers or nil
-	if type(layers) ~= "table" then return nil end
-	local best, bestLast
-	for id, l in pairs(layers) do
-		if type(l) == "table" and type(l.letter) == "string" and l.letter:upper() == ly
-			and (not zoneName or l.zone == zoneName or l.zone == zone) then
-			local last = tonumber(l.last) or 0
-			if not bestLast or last >= bestLast then best, bestLast = tostring(id), last end
-		end
-	end
-	return best
-end
-
--- Ask the guild for an invite to the selected killer's layer. True when a request was set up.
+-- --------------------------------------------------------------------- ask for an invite to the layer
+-- LayerSwap's method, guild-only: a hidden addon whisper to the person
+-- who set the bounty, whose own addon invites us straight back - exactly
+-- how LayerSwap's host answers an "inv layer" ask. Accepting that invite
+-- puts us on their layer. WoW's own request-to-join-group call is tried
+-- first when the setter resolves to a visible unit; a visible whisper is
+-- the fallback when neither route can go out. No LayerSwap addon, layer
+-- letter or zone reading is needed on our side.
+-- Everything here lives on ns or inside the functions: this file is at Lua
+-- 5.1's 200-local cap.
 ns.SwapToLayer = function(entry)
 	local e = entry
 	if not e then
 		Say("select a killer on the board first, then press Ask layer invite.")
 		return false
 	end
-	local letter = ns.LayerFresh(e)
-	if not letter then
-		Say("that killer's layer is unknown or older than an hour - there is nothing to swap to.")
-		return false
-	end
-	local zone = ns.PlayerLayerZone()
-	if not zone then
-		Say("cannot read your zone - target an NPC or move a little, then try again.")
-		return false
-	end
-	local zoneName = ns.PlayerLayerZoneName(zone)
-	local id = ns.LayerIdFor(letter, zone, zoneName)
-	if not id then
-		Say("layer %s has not been seen in this zone by LayerSwap - no host here can invite you.", letter)
-		return false
-	end
-	-- The bounty's victim is the one who knows the layer he died on. Whisper that member with a
-	-- plain request; a human can invite us, and a LayerSwap host reads the hidden notes as well.
 	local who = e.fundedBy ~= "" and e.fundedBy or nil
 	if not who and type(e.victims) == "table" and #e.victims > 0 then who = e.victims[#e.victims] end
 	if not who or who == "" then who = e.by end
-	who = Clean(who, 24)
+	who = Clean(who, MAX_NAME)
 	if who == "" then
-		Say("this bounty has no victim recorded - set it again from the death, then ask for the swap.")
+		Say("this bounty has nobody recorded as setting it - ask in guild chat for an invite to that layer.")
 		return false
+	end
+	-- a stored first-name-only setter (older rows) still has to be
+	-- addressed by the full name or the client cannot resolve them
+	if not who:find(" ") and type(GetNumGuildMembers) == "function" and type(GetGuildRosterInfo) == "function" then
+		local total = Ask(GetNumGuildMembers) or 0
+		for i = 1, total do
+			local rn = Ask(GetGuildRosterInfo, i)
+			if type(rn) == "string" and rn:find(" ") and SameName(rn, who) then
+				who = Clean(rn, MAX_NAME)
+				break
+			end
+		end
 	end
 	if SameName(who, MyName()) then
-		Say("you set this bounty - ask another hunter to swap, or whisper the victim yourself.")
+		Say("you set this bounty yourself - whisper the victim for an invite to their layer instead.")
 		return false
 	end
-	ns.SendSwapNotes(who, zone, id)
-	ns.pendingSwap = { target = who, zone = zone, id = id }
-	local line = ("A bounty on %s waits in layer %s - can you invite me to claim it?"):format(
-		e.name ~= "" and e.name or "that killer", letter)
+	local killer = (type(e.name) == "string" and e.name ~= "") and e.name or "that killer"
+	-- Instant routes first. WoW's own request to join their group (the
+	-- right-click action) needs a real unit token - passing a spaced
+	-- full name makes the client look up just the first word and fail -
+	-- so use it only when the setter resolves to a visible unit, and
+	-- send the hidden whisper either way: the setter's addon invites us
+	-- straight back, which also works when they are solo. Accepting
+	-- either invite puts us on their layer.
+	local sent = false
+	local request = type(C_PartyInfo) == "table" and C_PartyInfo.RequestInviteFromUnit or nil
+	if type(request) == "function" then
+		local function norm(s)
+			if type(s) ~= "string" then return "" end
+			s = s:lower():gsub("%-", " "):gsub("%s+", " "):match("^%s*(.-)%s*$") or ""
+			local toks = {}
+			for t in s:gmatch("%S+") do toks[#toks + 1] = t end
+			if #toks > 2 then table.remove(toks) end
+			return table.concat(toks, " ")
+		end
+		local want = norm(who)
+		local token = nil
+		local function probe(tok)
+			local n = Ask(UnitName, tok)
+			if type(n) == "string" and n ~= "" and want ~= "" and norm(n) == want then
+				token = tok
+				return true
+			end
+			return false
+		end
+		for _, tok in ipairs({ "target", "focus", "mouseover", "party1", "party2", "party3", "party4" }) do
+			if probe(tok) then break end
+		end
+		if not token then
+			for i = 1, 40 do
+				if probe("raid" .. i) or probe("nameplate" .. i) then break end
+			end
+		end
+		if token then sent = pcall(request, token) or sent end
+	end
+	if CanSend() then
+		local send = SendFn()
+		if send then
+			local ok, res = pcall(send, PREFIX, "I~" .. who .. "~" .. killer, "WHISPER", who)
+			sent = (ok and (res == nil or res == true or res == 0)) or sent
+		end
+	end
+	if sent then
+		Say("asked %s for an invite onto their layer.", who)
+		return true
+	end
+	local line = ("A bounty on %s waits - can you invite me so I can hop to your layer and claim it?"):format(killer)
 	local text = (SLASH_WHISPER1 or "/w") .. " " .. who .. " " .. line
 	local open = (type(ChatFrameUtil) == "table" and ChatFrameUtil.OpenChat) or ChatFrame_OpenChat
 	if type(open) == "function" then
 		pcall(open, text)
-		ns.pendingSwap.text = text
-		Say("press Enter to whisper %s for layer %s, then accept the invite.", who, letter)
+		Say("press Enter to ask %s for an invite to their layer.", who)
 	else
 		Say("whisper %s: %s", who, line)
 	end
 	return true
+end
+
+-- An instant invite request from a guildmate who wants onto our layer for
+-- a bounty: if we can invite (not grouped, or group leader), invite them
+-- straight back - accepting puts them on our layer. Addressed by full
+-- name, so only the setter it names acts on it.
+ns.HandleInviteAsk = function(text, sender)
+	local f = Fields(text)
+	if not f or f[1] ~= "I" then return end
+	if type(ns.Enabled) == "function" and not ns.Enabled() then return end
+	-- addressed by exact full name (not the first-name shorthand), so
+	-- only the named setter acts even if a guildmate shares a first name
+	local function norm(s)
+		if type(s) ~= "string" then return "" end
+		s = s:lower():gsub("%-", " "):gsub("%s+", " "):match("^%s*(.-)%s*$") or ""
+		local toks = {}
+		for t in s:gmatch("%S+") do toks[#toks + 1] = t end
+		if #toks > 2 then table.remove(toks) end
+		return table.concat(toks, " ")
+	end
+	local addressed = norm(f[2])
+	if addressed == "" or addressed ~= norm(MyName()) then return end
+	if Ask(IsInGuild) ~= true then return end
+	local who = Clean(sender, MAX_NAME)
+	if who == "" or SameName(who, MyName()) then return end
+	-- a first-name-only sender still has to be invited by the full name
+	if not who:find(" ") and type(GetNumGuildMembers) == "function" and type(GetGuildRosterInfo) == "function" then
+		local total = Ask(GetNumGuildMembers) or 0
+		for i = 1, total do
+			local rn = Ask(GetGuildRosterInfo, i)
+			if type(rn) == "string" and rn:find(" ") and SameName(rn, who) then
+				who = Clean(rn, MAX_NAME)
+				break
+			end
+		end
+	end
+	if not who:find(" ") then
+		Say("could not invite %s - their full name is not in the guild roster.", who)
+		return
+	end
+	ns.lastInviteAsk = ns.lastInviteAsk or {}
+	local now = Mono()
+	if ns.lastInviteAsk[who] and now - ns.lastInviteAsk[who] < 30 then return end
+	ns.lastInviteAsk[who] = now
+	local killer = (type(f[3]) == "string" and f[3] ~= "") and f[3] or "that killer"
+	local grouped = Ask(UnitInParty, "player") == true or Ask(UnitInRaid, "player") == true
+	local leader = Ask(UnitIsGroupLeader, "player") == true or Ask(UnitIsPartyLeader, "player") == true
+	if grouped and not leader then
+		Say("%s asked for a bounty layer invite, but you are not the group leader - invite them yourself.", who)
+		if CanSend() then QueueParts("N~" .. who .. "~" .. MyName() .. "~" .. killer, false) end
+		return
+	end
+	local invite = (type(C_PartyInfo) == "table" and C_PartyInfo.InviteUnit) or InviteUnit
+	if type(invite) == "function" and pcall(invite, who) then
+		Say("invited %s for the %s bounty layer hop.", who, killer)
+	else
+		Say("could not invite %s - invite them yourself.", who)
+	end
 end
 
 -- Read the killer's level from the unit that killed us, and the layer from the creatures standing
@@ -2646,6 +2688,13 @@ local function Handle(payload, sender)
 				local rec = Board.ParseAudit(row)
 				if rec then Board.ApplyAudit(rec, sender) end
 			end
+		elseif kind == "I" then
+			if ns.HandleInviteAsk then pcall(ns.HandleInviteAsk, row, sender) end
+		elseif kind == "N" then
+			local nf = Fields(row)
+			if nf and nf[2] and SameName(nf[2], MyName()) then
+				Say("%s is not their group leader, so no invite arrived - whisper them and ask their leader to invite you.", ns.ShortName(nf[3] or ""))
+			end
 		elseif kind == "Q" or kind == "H" then
 			if Mono() - (ns.lastDigest or 0) > 25 then
 				ns.lastDigest = Mono()
@@ -2659,6 +2708,10 @@ local function OnAddonMessage(prefix, text, dist, sender)
 	if prefix ~= PREFIX then return end
 	if Secret(prefix, text, dist, sender) then return end
 	if type(text) ~= "string" or text == "" then return end
+	if dist == "WHISPER" and text:sub(1, 2) == "I~" then
+		if ns.HandleInviteAsk then pcall(ns.HandleInviteAsk, text, sender) end
+		return
+	end
 	if dist ~= "GUILD" then return end
 	if Ask(IsInGuild) ~= true then return end
 	text = Plain(text)
@@ -2976,7 +3029,8 @@ ns.DebtLedger = function()
 	local out = {}
 	for _, e in pairs(Store().entries) do
 		local amount = tonumber(e.funded) or 0
-		local who = Clean(e.fundedBy, 24)
+		local who = Clean(e.fundedBy, MAX_NAME)
+		if who == "" and (e.refundDue or e.refunded) then who = Clean(ns.RefundName(e), MAX_NAME) end
 		if amount > 0 and who ~= "" then
 			local status, when, by, rank
 			if e.refunded then
@@ -4058,7 +4112,7 @@ local function Help()
 	Say("|cffffffff/kos officermode auto|officer|guild|r - where that line goes (now %s)", DB().officerMode or "auto")
 	Say("|cffffffff/kos refunddays <n>|r - how long a bounty waits (now %d days, 0 = never)", tonumber(DB().refundDays) or 0)
 	Say("|cffffffff/kos announce [name]|r - post one line to guild chat")
-	Say("|cffffffff/kos swap [name]|r - whisper the victim who set the bounty for an invite to that killer's layer (LayerSwap hosts answer too)")
+	Say("|cffffffff/kos swap [name]|r - ask the person who set the bounty for an invite onto their layer (hidden, like LayerSwap)")
 	Say("|cffffffff/kos cut <pct>|r - what the bank keeps (now %d%%)", tonumber(DB().cutPercent) or 0)
 	Say("|cffffffff/kos remove <name> [force]|r - GM or " .. Board.MANAGER_RANK ..
 		" only: take one off the board (refused while money is owed)")
@@ -4853,16 +4907,6 @@ On("PLAYER_DEAD", function() OnPlayerDead() end)
 On("PARTY_KILL", function(a, b) OnPartyKill(a, b) end)
 On("CHAT_MSG_ADDON", function(prefix, text, dist, sender) OnAddonMessage(prefix, text, dist, sender) end)
 On("CHAT_MSG_GUILD", function(text, sender) OnGuildChat(text, sender) end)
--- The LayerSwap notes last only a few seconds. Refresh them when our own whisper is actually sent,
--- so a player who waits before pressing Enter still reaches a host on the victim's side.
-On("CHAT_MSG_WHISPER_INFORM", function(text, sender)
-	local p = ns.pendingSwap
-	if p and p.text and SameName(sender, p.target) and Clean(text, 200) == Clean(p.text, 200) then
-		ns.SendSwapNotes(p.target, p.zone, p.id)
-		ns.pendingSwap = nil
-	end
-end)
-
 SLASH_KILLONSIGHT1 = "/kos"
 SLASH_KILLONSIGHT2 = "/killonsight"
 SlashCmdList["KILLONSIGHT"] = function(msg) Handler(msg) end
@@ -5121,16 +5165,27 @@ OM.RegisterPage("kos", function(pf)
         if ui.selected and ns.SwapToLayer then ns.SwapToLayer(ui.selected) end
     end)
     OM.Tip(swapBtn, "Ask layer invite",
-        "Whispers the person who set the bounty and sends the LayerSwap notes, so you can hop to the killer's layer.")
+        "Hidden-whispers the person who set the bounty (like LayerSwap): their addon invites you straight onto their layer.")
 
     ---------------------------------------------------------------- ledger view
     local ledgerCard = OM.Card(pf, 24, -60, -24, -(60 + 460))
     views.ledger = ledgerCard
     ui.ledgerRows = {}
     for i = 1, 14 do
-        local row = CreateFrame("Frame", nil, ledgerCard)
+        local row = CreateFrame("Button", nil, ledgerCard)
         row:SetSize(492, 16)
         row:SetPoint("TOPLEFT", ledgerCard, "TOPLEFT", 10, -(24 + (i - 1) * 16))
+        row.hl = row:CreateTexture(nil, "ARTWORK", nil, 1)
+        row.hl:SetColorTexture(ink[1], ink[2], ink[3], 0.14)
+        row.hl:SetAllPoints(row)
+        row.hl:Hide()
+        row:EnableMouse(true)
+        row:SetScript("OnClick", function()
+            if row.guid then
+                ui.ledgerSel = row.guid
+                if ui.refreshLedger then ui.refreshLedger() end
+            end
+        end)
         row.who = OM.Label(row, 11, "", ink[1], ink[2], ink[3])
         row.who:SetPoint("LEFT", row, "LEFT", 4, 0) row.who:SetWidth(120) row.who:SetJustifyH("LEFT")
         row.gold = OM.Label(row, 11, "", ink[1], ink[2], ink[3])
@@ -5241,7 +5296,7 @@ OM.RegisterPage("kos", function(pf)
         end)
         OM.Tip(c, chipDefs[i][2], key == "board" and "The bounty board and the death feed."
             or key == "hunters" and "The monthly prize pool standings."
-            or key == "ledger" and "Who owes what to the bank."
+            or key == "ledger" and "Who owes what to the bank. Click a player, then Start refund, Delete or Mark paid act on them."
             or "The standing kill orders, added by hand.")
         ui.chips[key] = c
         cx = cx + 130   -- 4 chips x 122 + 3 gaps of 8: rows ends flush with the cards (24..536)
@@ -5250,31 +5305,44 @@ OM.RegisterPage("kos", function(pf)
     -- the action row, bottom of the page. Every button SAYS what it did or why
     -- it refused - a silent click reads as a broken button.
     local needSel = function(what)
-        if ui.selected then return true end
-        Say("select an enemy on the board first, then " .. what)
-        return false
+        local e = nil
+        if ui.tab == "ledger" and ui.ledgerSel then e = Store().entries[ui.ledgerSel] end
+        if not e then e = ui.selected end
+        if e then return e end
+        if ui.tab == "ledger" then
+            Say("click a player in the ledger first, then " .. what)
+        else
+            Say("select an enemy on the board first, then " .. what)
+        end
+        return nil
     end
     local actions = {
         { "Put up 1g",    function()
-              if not needSel("put up the bounty") then return end
-              local ok, why = Fund(ui.selected)
+              local e = needSel("put up the bounty")
+              if not e then return end
+              local ok, why = Fund(e)
               if not ok and why then Say(tostring(why)) end
           end,
           "Puts a live 1g bounty on the selected enemy at once. The gold is owed to the bank.", 72 },
         { "Announce",     function()
-              if not needSel("announce him") then return end
-              Announce(ui.selected)
+              local e = needSel("announce him")
+              if not e then return end
+              Announce(e)
           end,
           "Posts the bounty to guild chat: who he is, his level and layer, and the last known location.", 66 },
         { "Start refund", function()
-              if not needSel("start the refund") then return end
-              local ok, why = Refund(ui.selected.guid)
+              local e = needSel("start the refund")
+              if not e then return end
+              local ok, why
+              if e.refundDue then ok, why = ConfirmRefund(e.guid, MyName())
+              else ok, why = Refund(e.guid) end
               if not ok and why then Say(tostring(why)) end
           end,
-          "After 7 days unclaimed, 1g goes back to the requester. A human hands it over.", 92 },
+          "First click decides the refund (the bank owes it back). Click again once you have handed the gold over in game to clear it.", 92 },
         { "Mark paid",    function()
-              if not needSel("mark the debt paid") then return end
-              local by = ui.selected.fundedBy or ""
+              local e = needSel("mark the debt paid")
+              if not e then return end
+              local by = e.fundedBy or ""
               if by ~= "" then
                   local ok, why = PaidUp(by, MyName())
                   if not ok and why then Say(tostring(why)) end
@@ -5288,8 +5356,9 @@ OM.RegisterPage("kos", function(pf)
         { "Sync",         function() SendDigest(true) end,
           "Asks every guildmate for their board, so the lists agree.", 52 },
         { "Delete",       function()
-              if not needSel("delete him") then return end
-              local ok, why = Remove(ui.selected.guid, true)
+              local e = needSel("delete him")
+              if not e then return end
+              local ok, why = Remove(e.guid, true)
               if not ok and why then Say(tostring(why)) end
           end,
           "Removes the selected name for everyone. Guild master or Valar only - a delete is final.", 62 },
@@ -5301,13 +5370,22 @@ OM.RegisterPage("kos", function(pf)
         btn:SetPoint("BOTTOMLEFT", pf, "BOTTOMLEFT", ax, ay)
         btn:SetScript("OnClick", a[2])
         OM.Tip(btn, a[1], a[3])
+        ui.actionBtns = ui.actionBtns or {}
+        ui.actionBtns[i] = btn
         if i == 4 then ax, ay = 24, 68 else ax = ax + 130 end   -- 4 x 122 + 3x8 gaps = flush 24..536 like the cards
     end
-    local owed = OM.Label(pf, 10, "", sub[1], sub[2], sub[3])
-    owed:SetPoint("BOTTOMLEFT", pf, "BOTTOMLEFT", 24, 8)
+    -- footer strip: hairline, then totals and owed lines both
+    -- left-aligned at the same margin so they read as one tidy summary
+    local footLine = pf:CreateTexture(nil, "ARTWORK", nil, 1)
+    footLine:SetColorTexture(ink[1], ink[2], ink[3], 0.35)
+    footLine:SetHeight(1)
+    footLine:SetPoint("BOTTOMLEFT", pf, "BOTTOMLEFT", 24, 33)
+    footLine:SetPoint("BOTTOMRIGHT", pf, "BOTTOMRIGHT", -24, 33)
+    local owed = OM.Label(pf, 10, "", sub[1], sub[2], sub[3], "LEFT")
+    owed:SetPoint("BOTTOMLEFT", pf, "BOTTOMLEFT", 24, 3)
     ui.owedLine = owed
-    local totals = OM.Label(pf, 10, "", sub[1], sub[2], sub[3])
-    totals:SetPoint("BOTTOMRIGHT", pf, "BOTTOMRIGHT", -24, 8)
+    local totals = OM.Label(pf, 10, "", ink[1], ink[2], ink[3], "LEFT", nil, true)
+    totals:SetPoint("BOTTOMLEFT", pf, "BOTTOMLEFT", 24, 19)
     ui.totals = totals
 
     -- view switching
@@ -5411,7 +5489,11 @@ OM.RegisterPage("kos", function(pf)
             end
         end
         if OwedLine then
-            ui.owedLine:SetText(OwedLine(1) or "")
+            local owedText = OwedLine(1) or ""
+            owedText = owedText:gsub("^%[KoS%] ", ""):gsub(" %- /kos owed$", "")
+            if #owedText > 0 then owedText = owedText:sub(1, 1):upper() .. owedText:sub(2) end
+            if #owedText > 88 then owedText = owedText:sub(1, 85) .. "..." end
+            ui.owedLine:SetText(owedText)
         end
         local d = Debts and Debts() or {}
         local owedSum, settled = 0, 0
@@ -5421,13 +5503,26 @@ OM.RegisterPage("kos", function(pf)
             end
         end
         totals:SetText(#SortedEntries() .. " names - " .. Money(funded) .. " funded - pool "
-            .. Money(funded - math.floor(funded * 0.30 + 0.5)) .. " - outstanding " .. Money(owedSum))
+            .. Money(funded - math.floor(funded * 0.30 + 0.5)) .. " - owed " .. Money(owedSum))
+        if ui.actionBtns and ui.actionBtns[3] then
+            local ae = nil
+            if ui.tab == "ledger" and ui.ledgerSel then ae = Store().entries[ui.ledgerSel] end
+            if not ae then ae = ui.selected end
+            ui.actionBtns[3]:SetText(ae and ae.refundDue and "Handed back" or "Start refund")
+        end
     end
 
     ui.refreshLedger = function()
         local rows = LedgerRows()
         if ui.ledgerOffset > math.max(0, #rows - 14) then
             ui.ledgerOffset = math.max(0, #rows - 14)
+        end
+        if ui.ledgerSel then
+            local alive = false
+            for i = 1, #rows do
+                if rows[i].guid == ui.ledgerSel then alive = true break end
+            end
+            if not alive then ui.ledgerSel = nil end
         end
         local open, closed = 0, 0
         for i = 1, #rows do
@@ -5438,13 +5533,23 @@ OM.RegisterPage("kos", function(pf)
             end
         end
         ui.ledgerTotal:SetText("outstanding  " .. Money(open) .. "   -   settled  " .. Money(closed))
+        if ui.actionBtns and ui.actionBtns[3] then
+            local ae = nil
+            if ui.ledgerSel then ae = Store().entries[ui.ledgerSel] end
+            if not ae then ae = ui.selected end
+            ui.actionBtns[3]:SetText(ae and ae.refundDue and "Handed back" or "Start refund")
+        end
         for i = 1, 14 do
             local row = ui.ledgerRows[i]
             local r = rows[ui.ledgerOffset + i]
             if r then
                 row:Show()
-                row.who:SetText(r.who)
+                row.who:SetText(ns.ShortName(r.who))
                 row.gold:SetText(Money(r.amount))
+                row.guid = r.guid
+                if row.hl then
+                    if ui.ledgerSel == r.guid then row.hl:Show() else row.hl:Hide() end
+                end
                 row.target:SetText(r.target)
                 row.when:SetText(Ago(r.when))
                 row.status:SetText(r.status .. (r.by ~= "" and (" (" .. r.by .. ")") or ""))
@@ -5508,7 +5613,7 @@ OM.RegisterPage("kos", function(pf)
             if r then
                 local winner = (i == 1)
                 row.rank:SetText(winner and "1st" or tostring(i))
-                row.who:SetText(r.who)
+                row.who:SetText(ns.ShortName(r.who))
                 row.count:SetText(r.count .. (r.count == 1 and " kill" or " kills") .. (winner and " - winner" or ""))
                 row.credit:SetText(Money(PayoutOf(r.amount or 0)))
                 row.who:SetTextColor(ink[1], ink[2], ink[3])
@@ -5571,7 +5676,7 @@ OM.RegisterPage("kos", function(pf)
                 local rr, gg, bb = ClassRGB(d.kclass)
                 row.killer:SetTextColor(math.min(rr, 0.72), math.min(gg, 0.72), math.min(bb, 0.72))
                 local mine = SameName(d.vname, MyName())
-                row.victim:SetText(mine and "you" or (d.vname ~= "" and d.vname or "?"))
+                row.victim:SetText(mine and "you" or (d.vname ~= "" and ns.ShortName(d.vname) or "?"))
                 if mine then
                     row.victim:SetTextColor(ink[1], ink[2], ink[3])
                 else

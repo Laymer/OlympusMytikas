@@ -364,14 +364,14 @@ OM.RegisterPage("guide", function(p)
 		"Shift + right-click - put him on the Permanent list instead",
 		"< and > - page through the names",
 		"LAST KNOWN LOCATION - where he was last seen; pins fade in 30 min",
-		"Ask layer invite - whispers the requester to invite you over",
+		"Ask layer invite - hidden-requests an invite from the person who set the bounty onto their layer",
 	}) + 3
 	y = y + Section(y, 3, "THE OTHER TABS", {
 		"Hunter Board - this month's prize pool and the top hunters",
 		"Ledger - who owes the bank; paid-up rows stay listed",
 		"Permanent KoS - standing kill orders; type a name, Add name",
 		"Post list to guild - posts the whole permanent list at once",
-		"Leadership - top-right button: who has and hasn't installed",
+		"Leadership - top-right button: who has installed, and on what version",
 		"Dickheads - the Big Book of outsiders; /bog add <name> <1-5> <reason>",
 		"Guild statistics & bank - Leadership tab: numbers, tenure, bank items",
 	}) + 3
@@ -639,7 +639,7 @@ local function MyVersion()
 	if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
 		v = GetAddOnMetadata("OlympusMytikas", "Version")
 	end
-	if type(v) ~= "string" or v == "" then v = "2.1.11" end
+	if type(v) ~= "string" or v == "" then v = "2.1.12" end
 	return v
 end
 
@@ -775,7 +775,12 @@ local function SweepKeys(name)
 	return out
 end
 
+-- every version reply also remembers that sender's version, so the
+-- install check can show who is on what however they were asked
+local memberVersion = {}
 local function RecordSweepReply(sender, v)
+	if type(v) ~= "string" or v == "" then return end
+	for key in pairs(SweepKeys(sender)) do memberVersion[key] = v end
 	if not sweepActive then return end
 	for key in pairs(SweepKeys(sender)) do sweepSeen[key] = v end
 end
@@ -806,15 +811,16 @@ local function FinishSweep()
 					local name, rankName, _, level, _, _, _, _, online = GetGuildRosterInfo(i)
 					if type(name) == "string" and online == true then
 						local keys = SweepKeys(name)
-						local isSelf, hasAnswered = false, false
+						local isSelf, hasAnswered, ver = false, false, nil
 						for key in pairs(keys) do
 							if selfKeys[key] then isSelf = true end
-							if sweepSeen[key] then hasAnswered = true end
+							local vv = sweepSeen[key] or memberVersion[key]
+							if vv then hasAnswered = true ver = vv end
 						end
 						if not isSelf then
 							checked = checked + 1
 							if hasAnswered then
-								answered[#answered + 1] = name
+								answered[#answered + 1] = { name = name, version = ver }
 							else
 								missing[#missing + 1] = { name = name, rank = rankName, level = level }
 							end
@@ -825,7 +831,7 @@ local function FinishSweep()
 		end
 	end
 	table.sort(missing, function(a, b) return tostring(a.name) < tostring(b.name) end)
-	table.sort(answered, function(a, b) return tostring(a) < tostring(b) end)
+	table.sort(answered, function(a, b) return tostring(a.name or a) < tostring(b.name or b) end)
 	installReport = { at = VerNow(), checked = checked, missing = missing, answered = answered }
 	if officersRefresh then pcall(officersRefresh) end
 end
@@ -2306,7 +2312,15 @@ OM.RegisterPage("officers", function(p)
 		end
 		local rep = installReport
 		local when = (type(date) == "function") and date("%H:%M", rep.at) or ""
-		status:SetText(string.format("%d not answering of %d online guildmates checked at %s", #rep.missing, rep.checked, when))
+		local outdated = 0
+		for _, a in ipairs(rep.answered or {}) do
+			if type(a) == "table" and a.version then
+				local tv = ParseVersion(a.version)
+				if tv and NewerVersion(myNums, tv) then outdated = outdated + 1 end
+			end
+		end
+		status:SetText(string.format("%d not answering - %d outdated of %d online checked at %s (you v%s)",
+			#rep.missing, outdated, rep.checked, when, myVersion))
 		local y = 0
 		local function addRow(text, colour)
 			local line = OM.Label(listFrame, 11, text, colour[1], colour[2], colour[3])
@@ -2315,7 +2329,16 @@ OM.RegisterPage("officers", function(p)
 			y = y + 18
 		end
 		addRow("Installed:", sub)
-		for _, nm in ipairs(rep.answered or {}) do addRow(nm, ink) end
+		for _, a in ipairs(rep.answered or {}) do
+			if type(a) == "table" then
+				local ver = a.version or "?"
+				local tv = ParseVersion(ver)
+				local old = tv and NewerVersion(myNums, tv)
+				addRow(string.format("%s  -  v%s%s", tostring(a.name), ver, old and "  (outdated)" or ""), ink)
+			else
+				addRow(tostring(a), ink)
+			end
+		end
 		addRow("No addon installed:", sub)
 		for i = 1, #rep.missing do
 			local m = rep.missing[i]
@@ -2825,7 +2848,7 @@ OM.RegisterPage("stats", function(p)
 		for i = 1, 5 do
 			local e = board[i]
 			if e then
-				hunterBars[i].lab:SetText(tostring(e.name))
+				hunterBars[i].lab:SetText(type(OM.ShortName) == "function" and OM.ShortName(tostring(e.name)) or tostring(e.name))
 				SetBar(hunterBars[i], e.n, board[1].n,
 					tostring(e.n) .. (e.n == 1 and " kill" or " kills"))
 			else

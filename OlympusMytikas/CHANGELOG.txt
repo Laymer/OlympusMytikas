@@ -1,3 +1,18 @@
+Olympus Mytikas 2.1.12 for WoW Forever 1.60.1
+
+Changed: Ask layer invite now works LayerSwap-style, guild-only. It sends WoW's built-in request to join the group of the person who set the bounty when they resolve to a unit, plus a hidden addon whisper that their client answers with an automatic invite onto their layer. No LayerSwap addon needed; both clients need this version for the hidden route.
+Changed: the Ledger is clickable. Select a player, then Start refund, Delete or Mark paid act on that player. Start refund is two-stage: first click decides it, click Handed back after the gold changes hands in game to clear what the bank owes.
+Changed: the Leadership install check now shows each guildmate's addon version and flags outdated ones.
+Changed: guild members' names display first-name-only in the ledger, hunter board, death feed victims and statistics hunters, while bounty targets keep full first-and-last names. Full names stay in saved data, sync and whispers.
+Fixed: the Kill on Sight footer summary no longer overlaps - totals and owed lines are stacked, shortened and left-aligned.
+
+Install.
+1. Extract the zip into your AddOns folder - it replaces the old Olympus Mytikas folder.
+2. Restart the game fully (not /reload) so the new art and fonts load.
+3. Open it with /mytikas, the minimap button or your keybinds.
+
+---
+
 Olympus Mytikas 2.1.11 for WoW Forever 1.60.1
 
 Changed: rank dragons redrawn in proper tier colours. The coiled dragon now ships as baked gold, silver, bronze and red files (plus mirrored copies for the right-hand frames), replacing the old flat yellow gold dragon and the tinted grey one. Target and focus portraits use Olympus's own container anchoring so the coil sits centred the same way on both.
