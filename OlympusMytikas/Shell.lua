@@ -629,7 +629,7 @@ local function MyVersion()
 	if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
 		v = GetAddOnMetadata("OlympusMytikas", "Version")
 	end
-	if type(v) ~= "string" or v == "" then v = "2.1.7" end
+	if type(v) ~= "string" or v == "" then v = "2.1.8" end
 	return v
 end
 
@@ -2488,6 +2488,8 @@ OM.RegisterPage("stats", function(p)
 	local layerCard = OM.Card(child, 24, -2204, -24, -(2204 + 196))
 	CardTitle(layerCard, "Kill layers")
 	local layerBars = DynBars(layerCard, 5, 40)
+	local layerHint = OM.Label(layerCard, 10, "", sub[1], sub[2], sub[3])
+	layerHint:SetPoint("TOPLEFT", layerCard, "TOPLEFT", 16, -152)
 
 	local gainsCard = OM.Card(child, 24, -2416, -24, -(2416 + 196))
 	CardTitle(gainsCard, "Level gains (since tracked)")
@@ -2772,12 +2774,29 @@ OM.RegisterPage("stats", function(p)
 							if type(e.class) == "string" and e.class ~= "" then
 								classCounts[e.class] = (classCounts[e.class] or 0) + 1
 							end
-							local lay = e.klayer or e.layer
-							local lk = lay ~= nil and tostring(lay) or ""
-							if lk ~= "" and lk ~= "0" then
-								layerCounts[lk] = (layerCounts[lk] or 0) + 1
+						end
+					end
+				end
+			end
+		end
+		-- Kill layers belong to the death feed, never to the board rows: every guild death carries
+		-- the layer its victim's client could read at that moment, so every member running the
+		-- addon feeds this chart. A board row only gains a layer when a bounty is started from that
+		-- fresh kill, which is why counting board rows marked the whole history as unknown.
+		local seenDeaths = {}
+		for _, sc in pairs(type(scopes) == "table" and scopes or {}) do
+			local list = type(sc) == "table" and sc.deaths or nil
+			if type(list) == "table" then
+				for _, d in ipairs(list) do
+					if type(d) == "table" then
+						local key = tostring(d.at or "") .. "|" .. tostring(d.kguid or "") .. "|" .. tostring(d.vname or "")
+						if not seenDeaths[key] then
+							seenDeaths[key] = true
+							local lay = type(OM.LayerPart) == "function" and OM.LayerPart(d.klayer) or nil
+							if lay == "UNKNOWN" or lay == "0" then lay = nil end
+							if lay then
+								layerCounts[lay] = (layerCounts[lay] or 0) + 1
 							else
-								-- unknown is unknown: never a literal "Layer 0"
 								unknownLayers = unknownLayers + 1
 							end
 						end
@@ -2833,10 +2852,15 @@ OM.RegisterPage("stats", function(p)
 			if a.value ~= b.value then return a.value > b.value end
 			return a.label < b.label
 		end)
-		if unknownLayers > 0 then
-			layList[#layList + 1] = { label = "Unknown layer", value = unknownLayers, text = tostring(unknownLayers) }
+		if layList[1] == nil and unknownLayers > 0 then
+			-- nothing readable yet: the chart says so instead of staying blank
+			layList[1] = { label = "Unknown layer", value = unknownLayers, text = tostring(unknownLayers) }
 		end
 		FillDyn(layerBars, layList, layList[1] and layList[1].value or 0, function(e) return e.text end)
+		local knownLayers = 0
+		for _, ct in pairs(layerCounts) do knownLayers = knownLayers + ct end
+		layerHint:SetText(string.format("%d guild deaths - %d with a layer - %d unknown",
+			knownLayers + unknownLayers, knownLayers, unknownLayers))
 
 		local poolList, poolMax = {}, 0
 		local mkNow = MonthKey()

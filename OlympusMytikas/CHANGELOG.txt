@@ -1,3 +1,14 @@
+Olympus Mytikas 2.1.8 for WoW Forever 1.60.1
+
+Fixed: the Kill layers chart in guild statistics now counts the guild death feed - the layer recorded by the victim's own client at the moment of each kill and shared with the guild - instead of the bounty board rows, which never stored a layer. The chart shows the top layers plus a summary line (deaths with a layer vs unknown). Every member running the addon feeds it, with or without LayerSwap.
+
+Install.
+1. Extract the zip into your AddOns folder - it replaces the old Olympus Mytikas folder.
+2. Restart the game fully (not /reload) so the new art and fonts load.
+3. Open it with /mytikas, the minimap button or your keybinds.
+
+---
+
 Olympus Mytikas 2.1.7 for WoW Forever 1.60.1
 
 Fixed: kill layers in guild statistics. Kills with no layer reading now show as Unknown instead of a fake Layer 0, and kills record their layer from nearby creature readings even without LayerSwap - shown as the raw layer number until LayerSwap names it with a letter.
