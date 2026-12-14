@@ -629,7 +629,7 @@ local function MyVersion()
 	if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
 		v = GetAddOnMetadata("OlympusMytikas", "Version")
 	end
-	if type(v) ~= "string" or v == "" then v = "2.1.5" end
+	if type(v) ~= "string" or v == "" then v = "2.1.6" end
 	return v
 end
 
@@ -969,62 +969,110 @@ end
 
 local lastLogAudit = {}
 
+local rosterBankAt = -9999
+local rosterBankActive = false
+local rosterBankPending = false
+local rosterBankQueued = false
+
 local function BankGuildRoster()
 	if type(GetNumGuildMembers) ~= "function" or type(GetGuildRosterInfo) ~= "function" then return false end
+	if rosterBankActive then
+		rosterBankPending = true
+		return true
+	end
+	local now0 = EpochNow()
+	if now0 - rosterBankAt < 45 then
+		-- bank at most every 45s, however often the roster changes: a full
+		-- roster walk in one frame was a visible hitch in a busy guild
+		if not rosterBankQueued and type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+			rosterBankQueued = true
+			C_Timer.After(45 - (now0 - rosterBankAt), function()
+				rosterBankQueued = false
+				BankGuildRoster()
+			end)
+		end
+		return true
+	end
 	OlympusMytikasDB = OlympusMytikasDB or {}
 	local gs = OlympusMytikasDB.guildStats
 	if type(gs) ~= "table" then gs = { members = {} } OlympusMytikasDB.guildStats = gs end
 	if type(gs.members) ~= "table" then gs.members = {} end
 	local ok, total = pcall(GetNumGuildMembers)
 	if not ok or type(total) ~= "number" or total <= 0 then return false end
-	local now = EpochNow()
+	rosterBankActive = true
+	rosterBankAt = now0
+	local now = now0
 	local present = {}
 	local onlineNow = 0
-	for i = 1, total do
-		local nm, lvl, cls, isOn, lastSec = nil, nil, nil, nil, nil
-		pcall(function()
-			local a, _b, _c, d, e, _f, _g, _h, onn, _st, _cf, _ap, _dk, lastOn = GetGuildRosterInfo(i)
-			nm, lvl, cls, isOn, lastSec = a, d, e, onn, lastOn
-		end)
-		local k = nm and SweepKey(nm) or nil
-		if k then
-			present[k] = true
-			local m = gs.members[k]
-			if type(m) ~= "table" then
-				m = { first = now }
-				gs.members[k] = m
-			end
-			m.name = nm
-			if m.firstLevel == nil then m.firstLevel = tonumber(lvl) end
-			m.level = tonumber(lvl) or m.level
-			if type(cls) == "string" and cls ~= "" then m.class = cls end
-			m.lastRoster = now
-			if isOn == true then onlineNow = onlineNow + 1 end
-			m.leftAt = nil
-			local ls = tonumber(lastSec)
-			if isOn == true then
-				m.lastOnlineAt = now
-			elseif ls then
-				m.lastOnlineAt = math.max(0, now - ls)
+	local idx = 1
+	local function FinishRosterBank()
+		if type(gs.hours) ~= "table" then gs.hours = {} end
+		local hv = nil
+		if type(date) == "function" then
+			local okH, vH = pcall(date, "%H", now)
+			hv = tonumber(vH)
+		end
+		if hv and hv >= 0 and hv <= 23 then
+			local b = math.floor(hv / 3)
+			local hb = gs.hours[b]
+			if type(hb) ~= "table" then hb = { sum = 0, n = 0 } gs.hours[b] = hb end
+			hb.sum = (hb.sum or 0) + onlineNow
+			hb.n = (hb.n or 0) + 1
+		end
+		for k, m in pairs(gs.members) do
+			if not present[k] and not m.leftAt then m.leftAt = now end
+		end
+		rosterBankActive = false
+		if rosterBankPending then
+			rosterBankPending = false
+			if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+				C_Timer.After(1, BankGuildRoster)
 			end
 		end
 	end
-	if type(gs.hours) ~= "table" then gs.hours = {} end
-	local hv = nil
-	if type(date) == "function" then
-		local okH, vH = pcall(date, "%H", now)
-		hv = tonumber(vH)
+	local function Step()
+		local upto = math.min(total, idx + 59)
+		for i = idx, upto do
+			local nm, lvl, cls, isOn, lastSec = nil, nil, nil, nil, nil
+			pcall(function()
+				local a, _b, _c, d, e, _f, _g, _h, onn, _st, _cf, _ap, _dk, lastOn = GetGuildRosterInfo(i)
+				nm, lvl, cls, isOn, lastSec = a, d, e, onn, lastOn
+			end)
+			local k = nm and SweepKey(nm) or nil
+			if k then
+				present[k] = true
+				local m = gs.members[k]
+				if type(m) ~= "table" then
+					m = { first = now }
+					gs.members[k] = m
+				end
+				m.name = nm
+				if m.firstLevel == nil then m.firstLevel = tonumber(lvl) end
+				m.level = tonumber(lvl) or m.level
+				if type(cls) == "string" and cls ~= "" then m.class = cls end
+				m.lastRoster = now
+				if isOn == true then onlineNow = onlineNow + 1 end
+				m.leftAt = nil
+				local ls = tonumber(lastSec)
+				if isOn == true then
+					m.lastOnlineAt = now
+				elseif ls then
+					m.lastOnlineAt = math.max(0, now - ls)
+				end
+			end
+		end
+		idx = upto + 1
+		if idx <= total then
+			if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+				C_Timer.After(0, Step)
+			else
+				Step()
+			end
+			return
+		end
+		FinishRosterBank()
 	end
-	if hv and hv >= 0 and hv <= 23 then
-		local b = math.floor(hv / 3)
-		local hb = gs.hours[b]
-		if type(hb) ~= "table" then hb = { sum = 0, n = 0 } gs.hours[b] = hb end
-		hb.sum = (hb.sum or 0) + onlineNow
-		hb.n = (hb.n or 0) + 1
-	end
-	for k, m in pairs(gs.members) do
-		if not present[k] and not m.leftAt then m.leftAt = now end
-	end
+	Step()
 	return true
 end
 
@@ -1545,21 +1593,11 @@ local function ReadGuildLog()
 	return true
 end
 
-local function OnGuildLogUpdate()
-	if type(GetNumGuildEvents) ~= "function" or type(GetGuildEventInfo) ~= "function" then return end
-	local ok, total = pcall(GetNumGuildEvents)
-	if not ok or type(total) ~= "number" or total <= 0 then return end
-	local hourNow = math.floor(VerNow() / 3600)
-	local events = {}
-	for i = 1, math.min(total, 10000) do
-		pcall(function()
-			local kind, p1, p2, _, y, mo, d, h = GetGuildEventInfo(i)
-			if type(kind) == "string" and type(p1) == "string" and p1 ~= "" then
-				local ago = ((tonumber(y) or 0) * 365 + (tonumber(mo) or 0) * 30 + (tonumber(d) or 0)) * 24 + (tonumber(h) or 0)
-				events[#events + 1] = { kind = kind, p1 = p1, p2 = p2, hour = hourNow - ago }
-			end
-		end)
-	end
+local logScanActive = false
+local logScanPending = false
+local lastLogSig = nil
+
+local function FinishLogScan(events)
 	if #events == 0 then return end
 	local way = 1
 	if events[#events].hour ~= events[1].hour and events[#events].hour < events[1].hour then way = -1 end
@@ -1626,6 +1664,63 @@ local function OnGuildLogUpdate()
 	end
 	pcall(BankGuildRoster)
 	if officersRefresh then pcall(officersRefresh) end
+end
+
+local function OnGuildLogUpdate()
+	if type(GetNumGuildEvents) ~= "function" or type(GetGuildEventInfo) ~= "function" then return end
+	if logScanActive then
+		logScanPending = true
+		return
+	end
+	local ok, total = pcall(GetNumGuildEvents)
+	if not ok or type(total) ~= "number" or total <= 0 then return end
+	-- unchanged log (same count, same first/last events)? skip the scan:
+	-- re-reading thousands of events every 30s was a periodic hitch
+	local function SigAt(idx)
+		local s = ""
+		pcall(function()
+			local kind, p1, p2, _, y, mo, d, h = GetGuildEventInfo(idx)
+			s = tostring(kind) .. "|" .. tostring(p1) .. "|" .. tostring(p2) .. "|" .. tostring(h)
+		end)
+		return s
+	end
+	local sig = total .. "#" .. SigAt(1) .. "#" .. SigAt(total)
+	if sig == lastLogSig then return end
+	lastLogSig = sig
+	logScanActive = true
+	local hourNow = math.floor(VerNow() / 3600)
+	local events = {}
+	local limit = math.min(total, 10000)
+	local idx = 1
+	local function Step()
+		local upto = math.min(limit, idx + 119)
+		for i = idx, upto do
+			pcall(function()
+				local kind, p1, p2, _, y, mo, d, h = GetGuildEventInfo(i)
+				if type(kind) == "string" and type(p1) == "string" and p1 ~= "" then
+					local ago = ((tonumber(y) or 0) * 365 + (tonumber(mo) or 0) * 30 + (tonumber(d) or 0)) * 24 + (tonumber(h) or 0)
+					events[#events + 1] = { kind = kind, p1 = p1, p2 = p2, hour = hourNow - ago }
+				end
+			end)
+		end
+		idx = upto + 1
+		if idx <= limit then
+			if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+				C_Timer.After(0, Step)
+			else
+				Step()
+			end
+			return
+		end
+		logScanActive = false
+		local again = logScanPending
+		logScanPending = false
+		if again then lastLogSig = nil end
+		FinishLogScan(events)
+		if again then OnGuildLogUpdate() end
+	end
+	Step()
+
 end
 
 -- ---- live locations (opt-in) --------------------------------------------------

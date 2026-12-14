@@ -1,3 +1,14 @@
+Olympus Mytikas 2.1.6 for WoW Forever 1.60.1
+
+Fixed: periodic stutter. The guild-log scan now skips itself when the log is unchanged and reads events in small slices across frames; roster banking runs at most every 45 seconds, also in slices. Invite credits, join percentages and guild statistics bank exactly as before.
+
+Install.
+1. Extract the zip into your AddOns folder - it replaces the old Olympus Mytikas folder.
+2. Restart the game fully (not /reload) so the new art and fonts load.
+3. Open it with /mytikas, the minimap button or your keybinds.
+
+---
+
 Olympus Mytikas 2.1.5 for WoW Forever 1.60.1
 
 New: Dickheads invite warning. Inviting someone from the Dickheads book - the right-click Invite to Olympus line or /om invite - now pops up an are-you-sure box showing their level and reason first. The invite menu line warns in its tooltip too.
