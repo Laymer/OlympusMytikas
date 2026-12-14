@@ -14,15 +14,11 @@
 -- Only members of our own guild get one; nobody else is touched. Nothing is
 -- sent, nothing is saved but the on/off switch.
 --
--- The dragon art is the client's own winged gold and silver atlases on the
--- right-hand portraits. The left-hand portraits (yours and the party's) need
--- the mirror image, and turning an atlas round costs a texture coordinate -
--- which this addon never uses. So the guild's own winged dragon (the art
--- Olympus ships for its bronze frames) is drawn from Media\rank-dragon: the
--- same silhouette, brightened to a shading map, mirrored in the
--- file and tinted per rank. Gold has its own baked file (Media\rank-dragon-gold)
--- because a tint can only darken the grey art, and dark gold reads as bronze.
--- No texture coordinates anywhere.
+-- One coiled dragon for every portrait, baked in the four tier colours
+-- (Media\rank-dragon-gold / -silver / -bronze / -red, recoloured from the
+-- one grey shading map Olympus ships for its bronze frames, mirrored in
+-- the file). The game's winged atlases are only a fallback for a client
+-- that cannot load a file. No texture coordinates anywhere.
 --
 -- Commands: /mytikas dragons on|off   (or /omg dragons)
 -- ===========================================================================
@@ -32,8 +28,14 @@ if type(OM) ~= "table" then return end
 local RD = {}
 OM.RankDragons = RD
 
-local MEDIA = "Interface\\AddOns\\OlympusMytikas\\Media\\rank-dragon"
+local MEDIA_SILVER = "Interface\\AddOns\\OlympusMytikas\\Media\\rank-dragon-silver"
 local MEDIA_GOLD = "Interface\\AddOns\\OlympusMytikas\\Media\\rank-dragon-gold"
+local MEDIA_BRONZE = "Interface\\AddOns\\OlympusMytikas\\Media\\rank-dragon-bronze"
+local MEDIA_RED = "Interface\\AddOns\\OlympusMytikas\\Media\\rank-dragon-red"
+local MEDIA_GOLD_R = "Interface\\AddOns\\OlympusMytikas\\Media\\rank-dragon-gold-r"
+local MEDIA_SILVER_R = "Interface\\AddOns\\OlympusMytikas\\Media\\rank-dragon-silver-r"
+local MEDIA_BRONZE_R = "Interface\\AddOns\\OlympusMytikas\\Media\\rank-dragon-bronze-r"
+local MEDIA_RED_R = "Interface\\AddOns\\OlympusMytikas\\Media\\rank-dragon-red-r"
 
 -- the game's own art (the target frame's gold and silver winged atlases)
 local GOLD_ATLAS = "UI-HUD-UnitFrame-Target-PortraitOn-Boss-Gold-Winged"
@@ -48,17 +50,17 @@ local NP_SILVER = "nameplates-icon-elite-silver"
 -- stripped of colour and tinted steel.
 local TIERS = {
 	gold   = { atlas = GOLD_ATLAS,   x = 11, y = -4, r = 1, g = 1, b = 1, fallback = { atlas = SILVER_ATLAS, x = 11, y = -4, r = 1, g = 0.86, b = 0.30 },
-	           path = MEDIA_GOLD, file = { r = 1, g = 1, b = 1 } },
+	           path = MEDIA_GOLD, pathR = MEDIA_GOLD_R, file = { r = 1, g = 1, b = 1 } },
 	silver = { atlas = SILVER_ATLAS, x = 8,  y = -7, r = 1, g = 1, b = 1,
-	           file = { r = 0.88, g = 0.90, b = 0.95 },
+	           path = MEDIA_SILVER, pathR = MEDIA_SILVER_R, file = { r = 1, g = 1, b = 1 },
 	           fallback = { atlas = GOLD_ATLAS, x = 11, y = -4, desat = true,
 	                        r = 0.86, g = 0.88, b = 0.92 } },
 	bronze = { atlas = SILVER_ATLAS, x = 11, y = -4, desat = true, fallback = { atlas = GOLD_ATLAS, x = 11, y = -4, desat = true, r = 158 / 255, g = 118 / 255, b = 86 / 255 },
 	           r = 158 / 255, g = 118 / 255, b = 86 / 255,
-	           file = { r = 0.62, g = 0.46, b = 0.34 } },
+	           path = MEDIA_BRONZE, pathR = MEDIA_BRONZE_R, file = { r = 1, g = 1, b = 1 } },
 	red    = { atlas = SILVER_ATLAS, x = 11, y = -4, desat = true, fallback = { atlas = GOLD_ATLAS, x = 11, y = -4, desat = true, r = 0.90, g = 0.16, b = 0.13 },
 	           r = 0.90, g = 0.16, b = 0.13,
-	           file = { r = 0.90, g = 0.16, b = 0.13 } },
+	           path = MEDIA_RED, pathR = MEDIA_RED_R, file = { r = 1, g = 1, b = 1 } },
 }
 local ORDER = { "gold", "silver", "bronze", "red" }
 
@@ -241,11 +243,12 @@ local function AtlasSpec(key)
 	return nil
 end
 
--- Centre the atlas dragon on the portrait itself (sized from it), so the
--- coil lines up whatever this client's frame layout does; the container
--- corner offsets only remain as a fallback when no portrait is found. The
--- tight silver art frames every tier (tinted per rank: gold is the
--- yellow tint on grey); the wide gold atlas is only a fallback.
+-- Place the dragon on a right-hand portrait (target, focus): Olympus's
+-- own anchoring from the container's top-right corner at the file size,
+-- the mirrored file flipped so the coil lands round the portrait the
+-- same way on both frames. The baked coiled files frame every tier in
+-- its own colour; the game's winged atlases are only the fallback when
+-- a file cannot load.
 local function PlaceAtlas(rig, key)
 	local tex = rig.tex[key]
 	if not tex then return end
@@ -253,18 +256,28 @@ local function PlaceAtlas(rig, key)
 	local pw, ph = TARGET_PORTRAIT, TARGET_PORTRAIT
 	if type(p) == "table" and type(p.GetSize) == "function" then
 		local ok, w, h = pcall(p.GetSize, p)
-		if ok and type(w) == "number" and w > 0 then pw = w end
-		if ok and type(h) == "number" and h > 0 then ph = h end
+		if ok and type(w) == "number" and w >= 40 and w <= 80 then pw = w end
+		if ok and type(h) == "number" and h >= 40 and h <= 80 then ph = h end
 	end
 	tex:ClearAllPoints()
-	if type(p) == "table" and type(p.SetPoint) == "function" then
+	if rig.rightSide and rig.container then
+		-- right-hand frames (target, focus): Olympus's own anchoring,
+		-- the same on both - the mirrored file at file size, its
+		-- top-right corner 11px right and 4px up from the container's
+		-- corner, so the coil lands round the portrait either way
+		tex:SetSize(FILE_SIZE, FILE_SIZE)
+		tex:SetPoint("TOPRIGHT", rig.container, "TOPRIGHT", 11, -4)
+	elseif type(p) == "table" and type(p.SetPoint) == "function" then
 		local spec = rig.spec and rig.spec[key]
-		if key == "gold" and rig.fileGold then
-			-- the file art's coil hole sits at about (0.42, 0.36) of the
-			-- file; put that point on the portrait centre
+		if rig.fileTex and rig.fileTex[key] then
+			-- the coiled file art's hole sits at about (0.42, 0.36) of the
+			-- file (0.58, 0.36 on the mirrored right-hand copies); put
+			-- that point on the portrait centre
+			local holeX = rig.rightSide and 0.58 or 0.42
+			local holeY = 0.36
 			local size = math.max(pw, ph) * 2.21
 			tex:SetSize(size, size)
-			tex:SetPoint("TOPLEFT", p, "CENTER", -0.42 * size, 0.36 * size)
+			tex:SetPoint("TOPLEFT", p, "CENTER", -holeX * size, holeY * size)
 		else
 			local factor = (spec and spec.atlas == GOLD_ATLAS) and 2.1 or 1.6
 			local size = math.max(pw, ph) * factor
@@ -274,12 +287,13 @@ local function PlaceAtlas(rig, key)
 			tex:SetPoint("CENTER", p, "CENTER", dx, dy)
 		end
 	elseif rig.container and rig.spec and rig.spec[key] then
-		tex:SetPoint("TOPRIGHT", rig.container, "TOPRIGHT", rig.spec[key].x, rig.spec[key].y)
+		tex:SetSize(FILE_SIZE, FILE_SIZE)
+		tex:SetPoint("TOPRIGHT", rig.container, "TOPRIGHT", 11, -4)
 	end
 end
 
 local function NewAtlasRig(container, portraitEl)
-	local rig = { tex = {}, spec = {}, container = container, portrait = portraitEl }
+	local rig = { tex = {}, spec = {}, container = container, portrait = portraitEl, rightSide = true }
 	for i = 1, #ORDER do
 		local key = ORDER[i]
 		local spec = AtlasSpec(key)
@@ -288,12 +302,12 @@ local function NewAtlasRig(container, portraitEl)
 			if ok and tex then
 				tex:Hide()
 				local dressed = false
-				if key == "gold" then
-					-- clean gold file art: the yellow tint on the grey atlas
-					-- dragon read as a chunky lump, so gold uses the file
-					dressed = pcall(tex.SetTexture, tex, MEDIA_GOLD)
+				local fpath = spec.pathR or spec.path
+				if fpath then
+					dressed = pcall(tex.SetTexture, tex, fpath)
 					if dressed then
-						rig.fileGold = true
+						rig.fileTex = rig.fileTex or {}
+						rig.fileTex[key] = true
 						pcall(tex.SetVertexColor, tex, 1, 1, 1)
 					end
 				end
@@ -319,9 +333,9 @@ local function NewAtlasRig(container, portraitEl)
 end
 
 -- One texture per tier from the addon's own mirrored dragon, sized and placed
--- by the caller (the left-hand portraits). Gold has its own baked file (a tint
--- cannot brighten the grey art); the rest are the grey shading map, one tint
--- each - no desaturation and no texture coordinates.
+-- by the caller (the left-hand portraits). Every tier is its baked colour
+-- file (gold, silver, bronze, red) - no tinting, no desaturation and no
+-- texture coordinates.
 local function NewFileRig(owner, place, scale, sublevel)
 	local rig = { tex = {} }
 	for i = 1, #ORDER do
@@ -331,7 +345,7 @@ local function NewFileRig(owner, place, scale, sublevel)
 		local ok, tex = pcall(owner.CreateTexture, owner, nil, "ARTWORK", nil, sublevel or 3)
 		if ok and tex then
 			tex:Hide()
-			local dressed = pcall(tex.SetTexture, tex, spec.path or MEDIA)
+			local dressed = pcall(tex.SetTexture, tex, spec.path)
 			if dressed then
 				pcall(tex.SetVertexColor, tex, tint.r, tint.g, tint.b)
 				place(tex, FILE_SIZE * scale)
@@ -389,7 +403,7 @@ local function Install()
 					tex:SetPoint("TOPLEFT", container, "TOPLEFT", -(x + 2), y)
 				end, 1, 3)
 			else
-				local portraitEl = type(frame) == "table" and frame.Portrait or nil
+				local portraitEl = type(frame) == "table" and (frame.Portrait or frame.portrait) or nil
 				if type(portraitEl) ~= "table" then portraitEl = nil end
 				rig = NewAtlasRig(container, portraitEl)
 			end
