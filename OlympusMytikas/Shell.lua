@@ -130,9 +130,6 @@ local function BuildShell()
 	-- the right edge at y -24..-46); above the page content, never covered.
 	local darkBtn = OM.Button(f, "Dark mode: " .. (OM.DARK and "ON" or "OFF"), 124, 20, "ghost")
 	darkBtn:SetPoint("TOPRIGHT", f, "TOPRIGHT", -54, -25)
-	if darkBtn.SetFrameLevel and f.GetFrameLevel then
-		pcall(darkBtn.SetFrameLevel, darkBtn, f:GetFrameLevel() + 10)
-	end
 	darkBtn:SetScript("OnClick", function() OM.ToggleDarkMode() end)
 	OM.Tip(darkBtn, "Dark mode", "Dark window, cards and text. Applies instantly everywhere, no reload.")
 	f.darkBtn = darkBtn
@@ -642,7 +639,7 @@ local function MyVersion()
 	if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
 		v = GetAddOnMetadata("OlympusMytikas", "Version")
 	end
-	if type(v) ~= "string" or v == "" then v = "2.1.9" end
+	if type(v) ~= "string" or v == "" then v = "2.1.10" end
 	return v
 end
 
