@@ -125,6 +125,18 @@ local function BuildShell()
 	content:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -135)
 	f.content = content
 
+	-- dark mode toggle: owned by the shell (not a page), so it is on every
+	-- tab. Top-right, just left of the close X (which spans -46..-20 from
+	-- the right edge at y -24..-46); above the page content, never covered.
+	local darkBtn = OM.Button(f, "Dark mode: " .. (OM.DARK and "ON" or "OFF"), 124, 20, "ghost")
+	darkBtn:SetPoint("TOPRIGHT", f, "TOPRIGHT", -54, -25)
+	if darkBtn.SetFrameLevel and f.GetFrameLevel then
+		pcall(darkBtn.SetFrameLevel, darkBtn, f:GetFrameLevel() + 10)
+	end
+	darkBtn:SetScript("OnClick", function() OM.ToggleDarkMode() end)
+	OM.Tip(darkBtn, "Dark mode", "Dark window, cards and text. Applies instantly everywhere, no reload.")
+	f.darkBtn = darkBtn
+
 	shell = f
 	end)
 	if not okS then
@@ -165,6 +177,10 @@ local function RebuildForTheme()
 		if b.tabLine then
 			pcall(b.tabLine.SetColorTexture, b.tabLine, OM.INK[1], OM.INK[2], OM.INK[3])
 		end
+	end
+	if shell.darkBtn then
+		if shell.darkBtn.Paint then pcall(shell.darkBtn.Paint, false) end
+		pcall(shell.darkBtn.SetText, shell.darkBtn, "Dark mode: " .. (OM.DARK and "ON" or "OFF"))
 	end
 	for _, p in pairs(pages) do
 		if p.frame then p.frame:Hide() p.frame:SetParent(nil) p.frame = nil end
@@ -271,11 +287,8 @@ OM.RegisterPage("guide", function(p)
 
 	local title = OM.Label(p, 16, "Start here - what every button does", ink[1], ink[2], ink[3], "LEFT", nil, true)
 	title:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -30)
-
-	local darkBtn = OM.Button(p, "Dark mode: " .. (OM.DARK and "ON" or "OFF"), 124, 20, "ghost")
-	darkBtn:SetPoint("TOPRIGHT", p, "TOPRIGHT", -24, -27)
-	darkBtn:SetScript("OnClick", function() OM.ToggleDarkMode() end)
-	OM.Tip(darkBtn, "Dark mode", "Dark window, cards and text. Applies instantly everywhere, no reload.")
+	-- the dark mode button now lives on the shell itself (bottom-right,
+	-- every tab); see BuildShell.
 
 	-- live numbers + the money rules, so nobody has to ask
 	local dataCard = OM.Card(p, 24, -48, -24, -(48 + 62))
@@ -381,7 +394,7 @@ OM.RegisterPage("guide", function(p)
 		"Rank dragons: gold Eru Iluvatar, silver Valar, bronze Maiar, red Eonwe",
 		"Chode wears none. Chat, nameplates, portraits - /mytikas dragons on|off",
 		"Live locations - /mytikas track on shares your pin (off by default)",
-		"Dark mode: button top-right on this page, or /mytikas dark on|off",
+		"Dark mode: button top-right next to the X, on every tab, or /mytikas dark on|off",
 		"Recruiters - guild-log invites credited on the Install check page, monthly",
 	})
 end)
@@ -629,7 +642,7 @@ local function MyVersion()
 	if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
 		v = GetAddOnMetadata("OlympusMytikas", "Version")
 	end
-	if type(v) ~= "string" or v == "" then v = "2.1.8" end
+	if type(v) ~= "string" or v == "" then v = "2.1.9" end
 	return v
 end
 
