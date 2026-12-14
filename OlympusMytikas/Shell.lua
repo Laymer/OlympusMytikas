@@ -629,7 +629,7 @@ local function MyVersion()
 	if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
 		v = GetAddOnMetadata("OlympusMytikas", "Version")
 	end
-	if type(v) ~= "string" or v == "" then v = "2.1.6" end
+	if type(v) ~= "string" or v == "" then v = "2.1.7" end
 	return v
 end
 
@@ -2737,6 +2737,7 @@ OM.RegisterPage("stats", function(p)
 
 		local tracked, live, perm, funded = 0, 0, 0, 0
 		local zoneCounts, zoneNames, classCounts, layerCounts = {}, {}, {}, {}
+		local unknownLayers = 0
 		local hunters = {}
 		local db = rawget(_G, "KillOnSightDB")
 		local scopes = type(db) == "table" and db.scopes or nil
@@ -2772,9 +2773,12 @@ OM.RegisterPage("stats", function(p)
 								classCounts[e.class] = (classCounts[e.class] or 0) + 1
 							end
 							local lay = e.klayer or e.layer
-							if lay ~= nil and tostring(lay) ~= "" then
-								local lk = tostring(lay)
+							local lk = lay ~= nil and tostring(lay) or ""
+							if lk ~= "" and lk ~= "0" then
 								layerCounts[lk] = (layerCounts[lk] or 0) + 1
+							else
+								-- unknown is unknown: never a literal "Layer 0"
+								unknownLayers = unknownLayers + 1
 							end
 						end
 					end
@@ -2829,6 +2833,9 @@ OM.RegisterPage("stats", function(p)
 			if a.value ~= b.value then return a.value > b.value end
 			return a.label < b.label
 		end)
+		if unknownLayers > 0 then
+			layList[#layList + 1] = { label = "Unknown layer", value = unknownLayers, text = tostring(unknownLayers) }
+		end
 		FillDyn(layerBars, layList, layList[1] and layList[1].value or 0, function(e) return e.text end)
 
 		local poolList, poolMax = {}, 0

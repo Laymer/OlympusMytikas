@@ -1,3 +1,14 @@
+Olympus Mytikas 2.1.7 for WoW Forever 1.60.1
+
+Fixed: kill layers in guild statistics. Kills with no layer reading now show as Unknown instead of a fake Layer 0, and kills record their layer from nearby creature readings even without LayerSwap - shown as the raw layer number until LayerSwap names it with a letter.
+
+Install.
+1. Extract the zip into your AddOns folder - it replaces the old Olympus Mytikas folder.
+2. Restart the game fully (not /reload) so the new art and fonts load.
+3. Open it with /mytikas, the minimap button or your keybinds.
+
+---
+
 Olympus Mytikas 2.1.6 for WoW Forever 1.60.1
 
 Fixed: periodic stutter. The guild-log scan now skips itself when the log is unchanged and reads events in small slices across frames; roster banking runs at most every 45 seconds, also in slices. Invite credits, join percentages and guild statistics bank exactly as before.

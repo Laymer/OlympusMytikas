@@ -1988,13 +1988,16 @@ ns.KillerInfo = function(guid, name, atDeath)
 		seen[raw] = true
 		local n = Num(server, 1, 9999999)
 		if not n then return end
-		-- LayerSwap compares the numeric key but shows the letter. An unmapped number proves
-		-- nothing about the layer letter, so it is not a vote at all.
 		local part = ns.LayerLetter(n)
-		if part then
-			votes[part] = (votes[part] or 0) + 1
-			layer = part
+		if not part then
+			-- no LayerSwap letter table on this client: the raw server
+			-- number still identifies the layer consistently (the same
+			-- number is the same layer for every client), so vote with
+			-- it instead of recording nothing
+			part = "n" .. n
 		end
+		votes[part] = (votes[part] or 0) + 1
+		layer = part
 	end
 	-- The game can still hand out a token for the killer's GUID on the death screen; Olympus puts
 	-- that token first for exactly this reason, then falls back to every visible unit.
