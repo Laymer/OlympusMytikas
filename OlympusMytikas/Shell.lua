@@ -629,7 +629,7 @@ local function MyVersion()
 	if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
 		v = GetAddOnMetadata("OlympusMytikas", "Version")
 	end
-	if type(v) ~= "string" or v == "" then v = "2.1.2" end
+	if type(v) ~= "string" or v == "" then v = "2.1.3" end
 	return v
 end
 
@@ -1220,8 +1220,12 @@ local function BankSnapshotNow(fromSettle)
 	for tab = 1, tabs do if capturedTabs[tab] then caps[#caps + 1] = tab end end
 	dbg.captured = table.concat(caps, ",")
 	dbg.items = #items
-	if gs.bankHash == hash then return true end
+	-- unchanged contents still re-push when the bank is opened again
+	-- (someone may have missed the earlier pushes), but not more often
+	-- than every two minutes from this client
+	if gs.bankHash == hash and nowE - (tonumber(gs.bankSentAt) or 0) < 120 then return true end
 	gs.bankHash = hash
+	gs.bankSentAt = nowE
 	gs.bankItems = { at = nowE, by = myName, items = items }
 	if type(OM.OnBankUpdated) == "function" then pcall(OM.OnBankUpdated) end
 	-- one snapshot per tab (a big tab cannot block a small one), chunks
@@ -1431,7 +1435,10 @@ local function ReceiveBankItems(rest, sender)
 		and #cur.items > 0 then
 		return -- an empty capture never wipes a good snapshot
 	end
-	if type(cur) ~= "table" or at >= (cur.at or 0) then
+	-- a stored EMPTY snapshot (e.g. stamped ahead by a skewed clock) must
+	-- not block a real one arriving with an earlier timestamp
+	local curEmpty = not (type(cur) == "table" and type(cur.items) == "table" and #cur.items > 0)
+	if type(cur) ~= "table" or curEmpty or at >= (cur.at or 0) then
 		gs.bankItems = { at = at, by = inc.by, items = items }
 		if type(OM.OnBankUpdated) == "function" then pcall(OM.OnBankUpdated) end
 	end
@@ -1440,7 +1447,33 @@ end
 -- Re-send the stored snapshot (late logins pull it with an "R" ask, so a
 -- capture broadcast missed while offline still reaches everyone).
 local lastBankAnswerAt = -9999
-local function SendStoredBankSnapshot()
+local SendStoredBankSnapshot
+local bankPushStarted = false
+local function StartBankPushTicker()
+	if bankPushStarted then return end
+	bankPushStarted = true
+	if type(C_Timer) ~= "table" or type(C_Timer.NewTicker) ~= "function" then return end
+	-- keep refreshing: holders re-push their stored snapshot every 5
+	-- minutes (staggered per character so the guild channel is not hit
+	-- all at once), so anyone who was offline catches up automatically
+	C_Timer.NewTicker(300, function()
+		if not IsOfficer() then return end
+		local gs = GStats()
+		local snap = gs.bankItems
+		if type(snap) ~= "table" or type(snap.items) ~= "table" or #snap.items == 0 then return end
+		local me = "officer"
+		if type(UnitName) == "function" then
+			local okN, vN = pcall(UnitName, "player")
+			if okN and type(vN) == "string" and vN ~= "" then me = vN:gsub("%-.*$", "") end
+		end
+		local h = 0
+		for i = 1, #me do h = (h + me:byte(i)) % 120 end
+		C_Timer.After(h, function()
+			if IsOfficer() then SendStoredBankSnapshot(true) end
+		end)
+	end)
+end
+SendStoredBankSnapshot = function(singlePass)
 	local gs = GStats()
 	local snap = gs.bankItems
 	if type(snap) ~= "table" or type(snap.items) ~= "table" or #snap.items == 0 then
@@ -1492,7 +1525,7 @@ local function SendStoredBankSnapshot()
 				SendVersion(m, "GUILD")
 			end
 		end
-		if pass < 2 and canTimer then
+		if pass < (singlePass and 1 or 2) and canTimer then
 			C_Timer.After(12, function() SendStoredTab(tabNo, pass + 1) end)
 		end
 	end
@@ -3171,6 +3204,14 @@ parityFrame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
 			-- offline when it was broadcast)
 			C_Timer.After(10, function()
 				if IsOfficer() then SendVersion("R\t" .. EpochNow(), "GUILD") end
+			end)
+		end
+		pcall(StartBankPushTicker)
+		if IsOfficer() and type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+			-- push our stored snapshot shortly after login, so anyone who
+			-- logged in earlier (and missed the last capture) catches up
+			C_Timer.After(15, function()
+				if IsOfficer() then SendStoredBankSnapshot(true) end
 			end)
 		end
 		if not recruitTicker and type(C_Timer) == "table" and type(C_Timer.NewTicker) == "function" then

@@ -47,16 +47,16 @@ local NP_SILVER = "nameplates-icon-elite-silver"
 -- 3 px further out than the gold; a client without it gets the gold art,
 -- stripped of colour and tinted steel.
 local TIERS = {
-	gold   = { atlas = GOLD_ATLAS,   x = 11, y = -4, r = 1, g = 1, b = 1,
+	gold   = { atlas = SILVER_ATLAS, x = 11, y = -4, r = 1, g = 0.86, b = 0.30, fallback = { atlas = GOLD_ATLAS, x = 11, y = -4, r = 1, g = 1, b = 1 },
 	           path = MEDIA_GOLD, file = { r = 1, g = 1, b = 1 } },
 	silver = { atlas = SILVER_ATLAS, x = 8,  y = -7, r = 1, g = 1, b = 1,
 	           file = { r = 0.88, g = 0.90, b = 0.95 },
 	           fallback = { atlas = GOLD_ATLAS, x = 11, y = -4, desat = true,
 	                        r = 0.86, g = 0.88, b = 0.92 } },
-	bronze = { atlas = GOLD_ATLAS,   x = 11, y = -4, desat = true,
+	bronze = { atlas = SILVER_ATLAS, x = 11, y = -4, desat = true, fallback = { atlas = GOLD_ATLAS, x = 11, y = -4, desat = true, r = 158 / 255, g = 118 / 255, b = 86 / 255 },
 	           r = 158 / 255, g = 118 / 255, b = 86 / 255,
 	           file = { r = 0.62, g = 0.46, b = 0.34 } },
-	red    = { atlas = GOLD_ATLAS,   x = 11, y = -4, desat = true,
+	red    = { atlas = SILVER_ATLAS, x = 11, y = -4, desat = true, fallback = { atlas = GOLD_ATLAS, x = 11, y = -4, desat = true, r = 0.90, g = 0.16, b = 0.13 },
 	           r = 0.90, g = 0.16, b = 0.13,
 	           file = { r = 0.90, g = 0.16, b = 0.13 } },
 }
@@ -241,10 +241,37 @@ local function AtlasSpec(key)
 	return nil
 end
 
--- One texture per tier, hidden, each dressed with the game's atlas at the
--- game's own offsets (from the container's top right).
-local function NewAtlasRig(container)
-	local rig = { tex = {} }
+-- Centre the atlas dragon on the portrait itself (sized from it), so the
+-- coil lines up whatever this client's frame layout does; the container
+-- corner offsets only remain as a fallback when no portrait is found. The
+-- tight silver art frames every tier (tinted per rank: gold is the
+-- yellow tint on grey); the wide gold atlas is only a fallback.
+local function PlaceAtlas(rig, key)
+	local tex = rig.tex[key]
+	if not tex then return end
+	local p = rig.portrait
+	local pw, ph = TARGET_PORTRAIT, TARGET_PORTRAIT
+	if type(p) == "table" and type(p.GetSize) == "function" then
+		local ok, w, h = pcall(p.GetSize, p)
+		if ok and type(w) == "number" and w > 0 then pw = w end
+		if ok and type(h) == "number" and h > 0 then ph = h end
+	end
+	tex:ClearAllPoints()
+	if type(p) == "table" and type(p.SetPoint) == "function" then
+		local spec = rig.spec and rig.spec[key]
+		local factor = (spec and spec.atlas == GOLD_ATLAS) and 2.1 or 1.6
+		local size = math.max(pw, ph) * factor
+		tex:SetSize(size, size)
+		local dx, dy = 0, 0
+		if spec and spec.atlas == SILVER_ATLAS then dx, dy = 3, 3 end
+		tex:SetPoint("CENTER", p, "CENTER", dx, dy)
+	elseif rig.container and rig.spec and rig.spec[key] then
+		tex:SetPoint("TOPRIGHT", rig.container, "TOPRIGHT", rig.spec[key].x, rig.spec[key].y)
+	end
+end
+
+local function NewAtlasRig(container, portraitEl)
+	local rig = { tex = {}, spec = {}, container = container, portrait = portraitEl }
 	for i = 1, #ORDER do
 		local key = ORDER[i]
 		local spec = AtlasSpec(key)
@@ -258,8 +285,9 @@ local function NewAtlasRig(container)
 						pcall(tex.SetDesaturated, tex, spec.desat == true)
 					end
 					pcall(tex.SetVertexColor, tex, spec.r or 1, spec.g or 1, spec.b or 1)
-					tex:SetPoint("TOPRIGHT", container, "TOPRIGHT", spec.x, spec.y)
 					rig.tex[key] = tex
+					rig.spec[key] = spec
+					PlaceAtlas(rig, key)
 				end
 			end
 		end
@@ -301,6 +329,7 @@ local function Show(rig, key)
 			if ORDER[i] == key then tex:Show() else tex:Hide() end
 		end
 	end
+	if rig.atlas and key then PlaceAtlas(rig, key) end
 	rig.shown = key
 end
 
@@ -338,7 +367,9 @@ local function Install()
 					tex:SetPoint("TOPLEFT", container, "TOPLEFT", -(x + 2), y)
 				end, 1, 3)
 			else
-				rig = NewAtlasRig(container)
+				local portraitEl = type(frame) == "table" and frame.Portrait or nil
+				if type(portraitEl) ~= "table" then portraitEl = nil end
+				rig = NewAtlasRig(container, portraitEl)
 			end
 			rigs[spec.unit] = rig
 			made = made + 1
