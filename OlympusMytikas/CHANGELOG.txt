@@ -1,3 +1,14 @@
+Olympus Mytikas 2.1.4 for WoW Forever 1.60.1
+
+Fixed: gold rank dragon on target and focus portraits. Gold now uses the clean gold dragon art centred on the portrait instead of a yellow tint on the grey atlas art, which read as a chunky lump.
+
+Install.
+1. Extract the zip into your AddOns folder - it replaces the old Olympus Mytikas folder.
+2. Restart the game fully (not /reload) so the new art and fonts load.
+3. Open it with /mytikas, the minimap button or your keybinds.
+
+---
+
 Olympus Mytikas 2.1.3 for WoW Forever 1.60.1
 
 Fixed: guild bank snapshots keep refreshing. Captures push to the whole guild as before, holders now re-push every five minutes and shortly after login, and re-opening the bank re-pushes even when contents are unchanged - so a snapshot reaches everyone, including anyone who was offline when it was taken. A stored empty snapshot can no longer block a real one.

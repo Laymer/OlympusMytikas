@@ -47,7 +47,7 @@ local NP_SILVER = "nameplates-icon-elite-silver"
 -- 3 px further out than the gold; a client without it gets the gold art,
 -- stripped of colour and tinted steel.
 local TIERS = {
-	gold   = { atlas = SILVER_ATLAS, x = 11, y = -4, r = 1, g = 0.86, b = 0.30, fallback = { atlas = GOLD_ATLAS, x = 11, y = -4, r = 1, g = 1, b = 1 },
+	gold   = { atlas = GOLD_ATLAS,   x = 11, y = -4, r = 1, g = 1, b = 1, fallback = { atlas = SILVER_ATLAS, x = 11, y = -4, r = 1, g = 0.86, b = 0.30 },
 	           path = MEDIA_GOLD, file = { r = 1, g = 1, b = 1 } },
 	silver = { atlas = SILVER_ATLAS, x = 8,  y = -7, r = 1, g = 1, b = 1,
 	           file = { r = 0.88, g = 0.90, b = 0.95 },
@@ -259,12 +259,20 @@ local function PlaceAtlas(rig, key)
 	tex:ClearAllPoints()
 	if type(p) == "table" and type(p.SetPoint) == "function" then
 		local spec = rig.spec and rig.spec[key]
-		local factor = (spec and spec.atlas == GOLD_ATLAS) and 2.1 or 1.6
-		local size = math.max(pw, ph) * factor
-		tex:SetSize(size, size)
-		local dx, dy = 0, 0
-		if spec and spec.atlas == SILVER_ATLAS then dx, dy = 3, 3 end
-		tex:SetPoint("CENTER", p, "CENTER", dx, dy)
+		if key == "gold" and rig.fileGold then
+			-- the file art's coil hole sits at about (0.42, 0.36) of the
+			-- file; put that point on the portrait centre
+			local size = math.max(pw, ph) * 2.21
+			tex:SetSize(size, size)
+			tex:SetPoint("TOPLEFT", p, "CENTER", -0.42 * size, 0.36 * size)
+		else
+			local factor = (spec and spec.atlas == GOLD_ATLAS) and 2.1 or 1.6
+			local size = math.max(pw, ph) * factor
+			tex:SetSize(size, size)
+			local dx, dy = 0, 0
+			if spec and spec.atlas == SILVER_ATLAS then dx, dy = 3, 3 end
+			tex:SetPoint("CENTER", p, "CENTER", dx, dy)
+		end
 	elseif rig.container and rig.spec and rig.spec[key] then
 		tex:SetPoint("TOPRIGHT", rig.container, "TOPRIGHT", rig.spec[key].x, rig.spec[key].y)
 	end
@@ -279,12 +287,26 @@ local function NewAtlasRig(container, portraitEl)
 			local ok, tex = pcall(container.CreateTexture, container, nil, "ARTWORK", nil, 3)
 			if ok and tex then
 				tex:Hide()
-				local dressed = pcall(tex.SetAtlas, tex, spec.atlas, true, nil, true)
-				if dressed then
-					if type(tex.SetDesaturated) == "function" then
-						pcall(tex.SetDesaturated, tex, spec.desat == true)
+				local dressed = false
+				if key == "gold" then
+					-- clean gold file art: the yellow tint on the grey atlas
+					-- dragon read as a chunky lump, so gold uses the file
+					dressed = pcall(tex.SetTexture, tex, MEDIA_GOLD)
+					if dressed then
+						rig.fileGold = true
+						pcall(tex.SetVertexColor, tex, 1, 1, 1)
 					end
-					pcall(tex.SetVertexColor, tex, spec.r or 1, spec.g or 1, spec.b or 1)
+				end
+				if not dressed then
+					dressed = pcall(tex.SetAtlas, tex, spec.atlas, true, nil, true)
+					if dressed then
+						if type(tex.SetDesaturated) == "function" then
+							pcall(tex.SetDesaturated, tex, spec.desat == true)
+						end
+						pcall(tex.SetVertexColor, tex, spec.r or 1, spec.g or 1, spec.b or 1)
+					end
+				end
+				if dressed then
 					rig.tex[key] = tex
 					rig.spec[key] = spec
 					PlaceAtlas(rig, key)
