@@ -54,7 +54,7 @@ function OM.ApplyTheme()
 	if OM.DARK then
 		ThemeSet(OM.PAPER, 0.100, 0.105, 0.120)
 		ThemeSet(OM.INK,   0.840, 0.850, 0.870)
-		ThemeSet(OM.BADGE, 0.320, 0.340, 0.380)
+		ThemeSet(OM.BADGE, 0.380, 0.400, 0.440)
 		ThemeSet(OM.SUB,   0.620, 0.650, 0.690)
 		ThemeSet(OM.SOFT,  0.580, 0.600, 0.640)
 		ThemeSet(OM.HAIR,  0.420, 0.440, 0.480)

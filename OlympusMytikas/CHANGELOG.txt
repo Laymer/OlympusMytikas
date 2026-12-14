@@ -1,3 +1,14 @@
+Olympus Mytikas 2.1.2 for WoW Forever 1.60.1
+
+Fixed: guild bank snapshot. Rebuilt capture and sync on the proven Olympus bank pattern: only items with an item ID are kept, snapshots sync per tab as item IDs, and icons and names resolve from the ID on each client, so both tabs show their contents with icons from anywhere. A weak capture can no longer overwrite a good bank tab, and snapshots repair themselves when the bank page is opened.
+
+Install.
+1. Extract the zip into your AddOns folder - it replaces the old Olympus Mytikas folder.
+2. Restart the game fully (not /reload) so the new art and fonts load.
+3. Open it with /mytikas, the minimap button or your keybinds.
+
+---
+
 Olympus Mytikas 2.1.1 for WoW Forever 1.60.1
 
 New: guild statistics (Leadership tab). Bar graphs for roster levels and classes, last-online activity and average level, rank distribution, guild bank gold and achievement points, alt-family surnames, banked tenure and retention cohorts, guild-log audit counts, danger zones, killer classes and layers, level gains, online peaks by hour block, monthly prize-pool history, and kill-board totals with top hunters. Refreshed whenever opened; tenure, gains, peaks and cohorts bank over time from roster reads.

@@ -629,7 +629,7 @@ local function MyVersion()
 	if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
 		v = GetAddOnMetadata("OlympusMytikas", "Version")
 	end
-	if type(v) ~= "string" or v == "" then v = "2.1.1" end
+	if type(v) ~= "string" or v == "" then v = "2.1.2" end
 	return v
 end
 
@@ -1057,8 +1057,53 @@ local function BankTabCount()
 end
 
 local lastBankSent = -1
-local function BankSnapshotNow()
-	if not IsOfficer() then return false end
+local bankOpen = false
+local bankVisit = 0
+local bankQueried = {}
+local bankSettlePending = false
+local bankFirstChange, bankLastChange = 0, 0
+local bankOpenedAt = -math.huge
+local BankSettle
+
+-- Capture model (the proven Olympus Bank.lua pattern, working on this
+-- client): on bank open, query every viewable tab once; read 1.5s after
+-- the last slot change (6s max); keep ONLY rows whose item link gives an
+-- item ID (icon/name/quality are resolved from the ID at display time);
+-- an off-screen tab reading empty keeps its old rows this visit.
+local function BankQueryAll()
+	bankQueried = {}
+	local n = BankTabCount()
+	for tab = 1, n do
+		local viewable = false
+		if type(GetGuildBankTabInfo) == "function" then
+			local okT, _nm, _ic, v3 = pcall(GetGuildBankTabInfo, tab)
+			if okT then viewable = (v3 == true) or (type(v3) == "number" and v3 > 0) end
+		else
+			viewable = true
+		end
+		if viewable then
+			bankQueried[tab] = true
+			if type(QueryGuildBankTab) == "function" then pcall(QueryGuildBankTab, tab) end
+		end
+	end
+end
+
+local function BankShownTab()
+	local shown = 0
+	if type(GetCurrentGuildBankTab) == "function" then
+		local okC, vC = pcall(GetCurrentGuildBankTab)
+		if okC then shown = tonumber(vC) or 0 end
+	end
+	if shown == 0 and GuildBankFrame ~= nil then
+		local okS, vS = pcall(function() return GuildBankFrame.selectedTab end)
+		if okS then shown = tonumber(vS) or 0 end
+	end
+	return shown
+end
+
+local function BankSnapshotNow(fromSettle)
+	-- anyone at the bank may snapshot+send; only leadership stores/views
+	-- (receivers and the bank page gate on IsOfficer)
 	local gs = GStats()
 	local nowE = EpochNow()
 	local myName = "officer"
@@ -1067,6 +1112,7 @@ local function BankSnapshotNow()
 		if okN and type(vN) == "string" and vN ~= "" then myName = vN:gsub("%-.*$", "") end
 	end
 	local tabs = BankTabCount()
+	local dbg = { at = nowE, tabs = tabs, frame = bankOpen, stage = "capture" }
 	-- gold: readable only via the bank APIs; sync when it changes
 	local money = BankMoneyNow()
 	if money ~= nil and tabs > 0 then
@@ -1078,76 +1124,206 @@ local function BankSnapshotNow()
 		end
 	end
 	if tabs <= 0 or type(GetGuildBankItemInfo) ~= "function" then return money ~= nil end
-	-- items snapshot from the open bank
-	local items = {}
-	for tab = 1, tabs do
-		if type(QueryGuildBankTab) == "function" then pcall(QueryGuildBankTab, tab) end
-		for slot = 1, 98 do
-			local tex, count, quality = nil, nil, nil
-			pcall(function()
-				local t1, c1, _l1, q1 = GetGuildBankItemInfo(tab, slot)
-				tex, count, quality = t1, c1, q1
-			end)
-			if tex and (tonumber(count) or 0) > 0 then
-				local link = nil
-				if type(GetGuildBankItemLink) == "function" then
-					local okL, vL = pcall(GetGuildBankItemLink, tab, slot)
-					if okL then link = vL end
-				end
-				local iid = type(link) == "string" and tonumber(link:match("item:(%d+)")) or 0
-				local nm = type(link) == "string" and link:match("%[(.-)%]") or nil
-				if not nm and type(GetItemInfo) == "function" and type(link) == "string" then
-					local okI, vI = pcall(GetItemInfo, link)
-					if okI and type(vI) == "string" then nm = vI end
-				end
-				items[#items + 1] = {
-					tab = tab, slot = slot, count = tonumber(count) or 1,
-					quality = tonumber(quality) or 1, tex = tostring(tex),
-					itemId = iid or 0, name = nm or ("Item " .. slot),
-				}
+	if not next(bankQueried) then
+		if bankOpen then
+			BankQueryAll()
+			BankSettle()
+		end
+		return true
+	end
+	gs.bankDebug = dbg
+	local shown = BankShownTab()
+	dbg.current = shown
+	if type(gs.bankKept) ~= "table" then gs.bankKept = {} end
+	local oldByTab = {}
+	if type(gs.bankItems) == "table" and type(gs.bankItems.items) == "table" then
+		for _, it in ipairs(gs.bankItems.items) do
+			if it.tab then
+				oldByTab[it.tab] = oldByTab[it.tab] or {}
+				oldByTab[it.tab][#oldByTab[it.tab] + 1] = it
 			end
 		end
 	end
+	local foundItems, capturedTabs = {}, {}
+	for tab = 1, tabs do
+		if bankQueried[tab] then
+			local tabItems = {}
+			for slot = 1, 98 do
+				local texture, count, quality = nil, nil, nil
+				pcall(function()
+					local a = { GetGuildBankItemInfo(tab, slot) }
+					texture, count, quality = a[1], a[2], a[5]
+				end)
+				count = tonumber(count) or 0
+				if texture and count > 0 then
+					local link = nil
+					if type(GetGuildBankItemLink) == "function" then
+						local okL, vL = pcall(GetGuildBankItemLink, tab, slot)
+						if okL and vL then link = vL end
+					end
+					local iid = type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil
+					-- rows without an item ID can never be drawn remotely:
+					-- dropped, exactly like the proven addon does
+					if iid and iid > 0 then
+						tabItems[#tabItems + 1] = {
+							tab = tab, slot = slot, count = count,
+							quality = tonumber(quality) or 0,
+							itemId = iid, tex = texture, link = link,
+						}
+					end
+				end
+			end
+			if #tabItems > 0 or tab == shown then
+				capturedTabs[tab] = true
+				gs.bankKept[tab] = nil
+				for _, it in ipairs(tabItems) do foundItems[#foundItems + 1] = it end
+			elseif oldByTab[tab] and #oldByTab[tab] > 0 then
+				if gs.bankKept[tab] and gs.bankKept[tab] < bankVisit then
+					-- empty read off-screen again in a later visit: it is empty
+					capturedTabs[tab] = true
+					gs.bankKept[tab] = nil
+				else
+					-- first empty off-screen read this visit: keep its items
+					gs.bankKept[tab] = bankVisit
+				end
+			end
+			-- (no earlier rows and read empty off-screen: unread, left out)
+		end
+	end
+	dbg.found = #foundItems
+	dbg.ids = 0
+	for _, fit in ipairs(foundItems) do
+		if (tonumber(fit.itemId) or 0) > 0 then dbg.ids = dbg.ids + 1 end
+	end
+	if not next(capturedTabs) then return money ~= nil end
+	local items = {}
+	for _, it in ipairs(foundItems) do items[#items + 1] = it end
+	for t, list in pairs(oldByTab) do
+		if not capturedTabs[t] then
+			for _, it in ipairs(list) do items[#items + 1] = it end
+		end
+	end
+	-- sync compactly: tab.slot:count:quality:itemId (receivers resolve
+	-- icon/name from the ID; the old full form is still parsed)
 	local enc = {}
 	for _, it in ipairs(items) do
-		local texBase = tostring(it.tex):match("[^\\]+$") or tostring(it.tex)
-		local nmEnc = tostring(it.name):gsub("[%s|]", "_")
-		enc[#enc + 1] = string.format("%d.%d:%d:%d:%d:%s:%s",
-			it.tab, it.slot, it.count, it.quality, tonumber(it.itemId) or 0, texBase, nmEnc)
+		if (tonumber(it.itemId) or 0) > 0 then
+			enc[#enc + 1] = string.format("%d.%d:%d:%d:%d",
+				it.tab, it.slot, it.count, it.quality or 0, tonumber(it.itemId) or 0)
+		end
 	end
 	local joined = table.concat(enc, ";")
 	local hashSum = 0
 	for i = 1, #joined do hashSum = (hashSum + joined:byte(i)) % 100000000 end
 	local hash = #joined .. ":" .. hashSum
+	local caps = {}
+	for tab = 1, tabs do if capturedTabs[tab] then caps[#caps + 1] = tab end end
+	dbg.captured = table.concat(caps, ",")
+	dbg.items = #items
 	if gs.bankHash == hash then return true end
 	gs.bankHash = hash
 	gs.bankItems = { at = nowE, by = myName, items = items }
-	-- chunked sync, <=200 chars of items per message, staggered
-	local snapId = tostring(nowE)
-	local chunks, cur = {}, ""
-	for _, s in ipairs(enc) do
-		if #cur + #s + 1 > 200 and #cur > 0 then
-			chunks[#chunks + 1] = cur
-			cur = s
-		else
-			cur = (#cur > 0 and (cur .. ";" .. s) or s)
+	if type(OM.OnBankUpdated) == "function" then pcall(OM.OnBankUpdated) end
+	-- one snapshot per tab (a big tab cannot block a small one), chunks
+	-- staggered, one repeat pass so dropped chunks fill in
+	local canTimer = type(C_Timer) == "table" and type(C_Timer.After) == "function"
+	local snapAt = nowE
+	local SendTabSnapshot
+	SendTabSnapshot = function(tabNo, pass)
+		local tEnc = {}
+		for _, s in ipairs(enc) do
+			if tonumber(s:match("^(%d+)%.")) == tabNo then tEnc[#tEnc + 1] = s end
+		end
+		if #tEnc == 0 then return end
+		local chunks, cur = {}, ""
+		for _, s in ipairs(tEnc) do
+			if #cur + #s + 1 > 190 and #cur > 0 then
+				chunks[#chunks + 1] = cur
+				cur = s
+			else
+				cur = (#cur > 0 and (cur .. ";" .. s) or s)
+			end
+		end
+		if #cur > 0 then chunks[#chunks + 1] = cur end
+		local snapId = tostring(snapAt) .. "-" .. tabNo
+		for idx, ch in ipairs(chunks) do
+			local m = "J\t" .. snapId .. "\t" .. idx .. "\t" .. #chunks .. "\t"
+				.. snapAt .. "\t" .. tabNo .. "\t" .. ch
+			if idx > 1 and canTimer then
+				local mm = m
+				C_Timer.After((idx - 1) * 0.4, function() SendVersion(mm, "GUILD") end)
+			else
+				SendVersion(m, "GUILD")
+			end
+		end
+		if pass < 2 and canTimer then
+			C_Timer.After(12, function() SendTabSnapshot(tabNo, pass + 1) end)
 		end
 	end
-	if #cur > 0 then chunks[#chunks + 1] = cur end
-	if #chunks == 0 then chunks[1] = "" end
-	for idx, ch in ipairs(chunks) do
-		local m = "J\t" .. snapId .. "\t" .. idx .. "\t" .. #chunks .. "\t" .. nowE .. "\t" .. ch
-		if idx > 1 and type(C_Timer) == "table" and type(C_Timer.After) == "function" then
-			local mm = m
-			C_Timer.After((idx - 1) * 0.25, function() SendVersion(mm, "GUILD") end)
-		else
-			SendVersion(m, "GUILD")
-		end
+	for _, t in ipairs(caps) do SendTabSnapshot(t, 1) end
+	local sayFn = OM.SayDirect or OM.Say
+	if sayFn then
+		pcall(sayFn, string.format("bank snapshot synced: %d items", #items))
 	end
 	return true
 end
 
+-- Settle: read 1.5s after the last slot change (6s after the first at
+-- most), so a burst of tab queries has landed before anything is read.
+BankSettle = function()
+	bankLastChange = GetTime and GetTime() or 0
+	if bankSettlePending then return end
+	bankSettlePending = true
+	local firstChange = bankLastChange
+	local function Check()
+		local wait = math.min(bankLastChange + 1.5, firstChange + 6) - (GetTime and GetTime() or 0)
+		if wait > 0.05 then
+			C_Timer.After(wait, Check)
+		else
+			bankSettlePending = false
+			BankSnapshotNow(true)
+		end
+	end
+	if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+		C_Timer.After(1.5, Check)
+	else
+		bankSettlePending = false
+		BankSnapshotNow(true)
+	end
+end
+
+local function BankOpened()
+	if BankTabCount() <= 0 then return end
+	bankOpen = true
+	bankVisit = math.max(EpochNow(), bankVisit + 1)
+	BankQueryAll()
+	BankSettle()
+end
+
+local function BankOpenedOnce()
+	local now = GetTime and GetTime() or 0
+	if bankOpen and now - bankOpenedAt < 1 then return end
+	bankOpenedAt = now
+	BankOpened()
+end
+
+local function BankChanged()
+	if bankOpen then BankSettle() end
+end
+
+local function BankClosed()
+	if not bankOpen then return end
+	BankSettle()
+	bankOpen = false
+end
+
+local guildBankerType = 10
+if type(Enum) == "table" and type(Enum.PlayerInteractionType) == "table" then
+	guildBankerType = tonumber(Enum.PlayerInteractionType.GuildBanker) or 10
+end
+
 local function ReceiveBankGold(rest, sender)
+	if not IsOfficer() then return end
 	local atS, amtS = rest:match("^([^\t]+)\t([^\t]+)")
 	local at, amt = tonumber(atS), tonumber(amtS)
 	if not at or not amt then return end
@@ -1160,17 +1336,27 @@ local function ReceiveBankGold(rest, sender)
 end
 
 local function ReceiveBankItems(rest, sender)
-	local idS, partS, totalS, atS, chunk =
-		rest:match("^([^\t]+)\t([^\t]+)\t([^\t]+)\t([^\t]+)\t(.*)$")
+	if not IsOfficer() then return end
+	local idS, partS, totalS, atS, tabsS, chunk =
+		rest:match("^([^\t]+)\t([^\t]+)\t([^\t]+)\t([^\t]+)\t([^\t]*)\t(.*)$")
 	local part, total, at = tonumber(partS), tonumber(totalS), tonumber(atS)
 	if not idS or not part or not total or not at or total < 1 or total > 500 then return end
 	local gs = GStats()
+	-- drop half-finished snapshots older than 3 minutes (their sender's
+	-- repeat passes have long stopped, so they will never complete)
+	if type(gs.bankIn) == "table" then
+		for k, v in pairs(gs.bankIn) do
+			if type(v) ~= "table" or at - (tonumber(v.at) or 0) > 180 then
+				gs.bankIn[k] = nil
+			end
+		end
+	end
 	if type(gs.bankIn) ~= "table" then gs.bankIn = {} end
 	local by = tostring(sender or "?"):gsub("%-.*$", "")
 	local key = (SweepKey(sender) or by:lower()) .. "|" .. idS
 	local inc = gs.bankIn[key]
 	if type(inc) ~= "table" or inc.at ~= at then
-		inc = { at = at, by = by, total = total, parts = {} }
+		inc = { at = at, by = by, total = total, parts = {}, tabs = tabsS }
 		gs.bankIn[key] = inc
 	end
 	inc.parts[part] = chunk
@@ -1183,24 +1369,136 @@ local function ReceiveBankItems(rest, sender)
 	local full = table.concat(ordered, ";")
 	local items = {}
 	for entry in full:gmatch("[^;]+") do
-		local tabS, slotS, cntS, qS, iidS, texB, nmE =
-			entry:match("^(%d+)%.(%d+):(%d+):(%d+):(%d+):([^:]+):(.+)$")
+		local tabS, slotS, cntS, qS, iidS =
+			entry:match("^(%d+)%.(%d+):(%d+):(%d+):(%d+)$")
 		if tabS then
+			-- compact form: icon/name/quality resolve from the item ID
 			items[#items + 1] = {
 				tab = tonumber(tabS), slot = tonumber(slotS),
-				count = tonumber(cntS) or 1, quality = tonumber(qS) or 1,
-				itemId = tonumber(iidS) or 0,
-				tex = texB, name = nmE:gsub("_", " "),
+				count = tonumber(cntS) or 1, quality = tonumber(qS) or 0,
+				itemId = tonumber(iidS) or 0, tex = "", name = "",
 			}
+		else
+			-- old full form (still sent by clients not yet updated)
+			local t2, s2, c2, q2, i2, texB, nmE =
+				entry:match("^(%d+)%.(%d+):(%d+):(%d+):(%d+):([^:]+):(.+)$")
+			if t2 then
+				items[#items + 1] = {
+					tab = tonumber(t2), slot = tonumber(s2),
+					count = tonumber(c2) or 1, quality = tonumber(q2) or 0,
+					itemId = tonumber(i2) or 0,
+					tex = texB, name = nmE:gsub("_", " "),
+				}
+			end
 		end
 	end
 	local cur = gs.bankItems
+	-- per-tab merge: tabs this snapshot did not carry keep their items
+	local presentTabs = {}
+	for tn in tostring(inc.tabs or ""):gmatch("%d+") do presentTabs[tonumber(tn)] = true end
+	-- a weak incoming tab (no item IDs at all: an old capture whose links
+	-- never loaded) must not replace a tab that holds resolvable rows
+	if type(cur) == "table" and type(cur.items) == "table" then
+		local storedOk, incomingOk = {}, {}
+		for _, it in ipairs(cur.items) do
+			if it.tab and (tonumber(it.itemId) or 0) > 0 then storedOk[it.tab] = true end
+		end
+		for _, it in ipairs(items) do
+			if it.tab and (tonumber(it.itemId) or 0) > 0 then incomingOk[it.tab] = true end
+		end
+		local drop = {}
+		for t in pairs(presentTabs) do
+			if storedOk[t] and not incomingOk[t] then drop[t] = true end
+		end
+		if next(drop) then
+			local kept = {}
+			for _, it in ipairs(items) do
+				if not drop[it.tab] then kept[#kept + 1] = it end
+			end
+			items = kept
+			for t in pairs(drop) do presentTabs[t] = nil end
+		end
+	end
+	if type(cur) == "table" and type(cur.items) == "table" then
+		local merged = {}
+		for _, it in ipairs(cur.items) do
+			if it.tab and not presentTabs[it.tab] then merged[#merged + 1] = it end
+		end
+		for _, it in ipairs(items) do merged[#merged + 1] = it end
+		items = merged
+	end
+	if #items == 0 and type(cur) == "table" and type(cur.items) == "table"
+		and #cur.items > 0 then
+		return -- an empty capture never wipes a good snapshot
+	end
 	if type(cur) ~= "table" or at >= (cur.at or 0) then
 		gs.bankItems = { at = at, by = inc.by, items = items }
+		if type(OM.OnBankUpdated) == "function" then pcall(OM.OnBankUpdated) end
 	end
 end
 
-local bankSnapPending = false
+-- Re-send the stored snapshot (late logins pull it with an "R" ask, so a
+-- capture broadcast missed while offline still reaches everyone).
+local lastBankAnswerAt = -9999
+local function SendStoredBankSnapshot()
+	local gs = GStats()
+	local snap = gs.bankItems
+	if type(snap) ~= "table" or type(snap.items) ~= "table" or #snap.items == 0 then
+		return false
+	end
+	local at = math.floor(tonumber(snap.at) or EpochNow())
+	if type(gs.bankMoney) == "table" and type(gs.bankMoney.amount) == "number" then
+		SendVersion("B\t" .. at .. "\t" .. gs.bankMoney.amount, "GUILD")
+	end
+	local caps, present = {}, {}
+	for _, it in ipairs(snap.items) do
+		local tabN = tonumber(it.tab) or 1
+		if not present[tabN] then
+			present[tabN] = true
+			caps[#caps + 1] = tabN
+		end
+	end
+	table.sort(caps)
+	local canTimer = type(C_Timer) == "table" and type(C_Timer.After) == "function"
+	local SendStoredTab
+	SendStoredTab = function(tabNo, pass)
+		local enc = {}
+		for _, it in ipairs(snap.items) do
+			if (tonumber(it.tab) or 1) == tabNo and (tonumber(it.itemId) or 0) > 0 then
+				enc[#enc + 1] = string.format("%d.%d:%d:%d:%d",
+					tabNo, tonumber(it.slot) or 1, tonumber(it.count) or 1,
+					tonumber(it.quality) or 0, tonumber(it.itemId) or 0)
+			end
+		end
+		if #enc == 0 then return end
+		local chunks, cur = {}, ""
+		for _, s in ipairs(enc) do
+			if #cur + #s + 1 > 190 and #cur > 0 then
+				chunks[#chunks + 1] = cur
+				cur = s
+			else
+				cur = (#cur > 0 and (cur .. ";" .. s) or s)
+			end
+		end
+		if #cur > 0 then chunks[#chunks + 1] = cur end
+		local snapId = tostring(at) .. "-" .. tabNo
+		for idx, ch in ipairs(chunks) do
+			local m = "J\t" .. snapId .. "\t" .. idx .. "\t" .. #chunks .. "\t"
+				.. at .. "\t" .. tabNo .. "\t" .. ch
+			if idx > 1 and canTimer then
+				local mm = m
+				C_Timer.After((idx - 1) * 0.4, function() SendVersion(mm, "GUILD") end)
+			else
+				SendVersion(m, "GUILD")
+			end
+		end
+		if pass < 2 and canTimer then
+			C_Timer.After(12, function() SendStoredTab(tabNo, pass + 1) end)
+		end
+	end
+	for _, t in ipairs(caps) do SendStoredTab(t, 1) end
+	return true
+end
 
 local lastLogRead = -9999
 local recruitTicker = false
@@ -1535,7 +1833,7 @@ local function OnVersionMessage(prefix, msg, dist, sender)
 	local rest = msg:sub(3)
 	local v = rest:match("^([^\t]+)") or ""
 	local sweepAsk = rest:sub(-2) == "\tS"
-	if kind ~= "Q" and kind ~= "V" and kind ~= "I" and kind ~= "P" and kind ~= "B" and kind ~= "J" then return end
+	if kind ~= "Q" and kind ~= "V" and kind ~= "I" and kind ~= "P" and kind ~= "B" and kind ~= "J" and kind ~= "R" then return end
 	if kind == "I" then
 		-- a recruit credit from another officer: v is the member key, the
 		-- rest after the tab is who invited them
@@ -1554,6 +1852,16 @@ local function OnVersionMessage(prefix, msg, dist, sender)
 	end
 	if kind == "J" then
 		ReceiveBankItems(rest, sender)
+		return
+	end
+	if kind == "R" then
+		-- a late login pulling the stored snapshot: answer at most
+		-- once a minute per client so a guild of askers cannot stampede
+		local nowS = VerNow()
+		if nowS - lastBankAnswerAt >= 60 then
+			lastBankAnswerAt = nowS
+			SendStoredBankSnapshot()
+		end
 		return
 	end
 	OnVersionReport(v, sender, dist)
@@ -1916,7 +2224,7 @@ OM.RegisterPage("stats", function(p)
 		local lab = OM.Label(card, 11, labelText, ink[1], ink[2], ink[3], "LEFT")
 		lab:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -y)
 		lab:SetWidth(150)
-		local track = card:CreateTexture(nil, "BACKGROUND", nil, 1)
+		local track = card:CreateTexture(nil, "BORDER", nil, 1)
 		if OM.DARK then
 			track:SetColorTexture(OM.BADGE[1], OM.BADGE[2], OM.BADGE[3])
 		else
@@ -1924,7 +2232,7 @@ OM.RegisterPage("stats", function(p)
 		end
 		track:SetPoint("TOPLEFT", card, "TOPLEFT", 176, -y - 2)
 		track:SetSize(210, 10)
-		local fill = card:CreateTexture(nil, "BACKGROUND", nil, 2)
+		local fill = card:CreateTexture(nil, "ARTWORK", nil, 2)
 		fill:SetColorTexture(OM.BARFILL[1], OM.BARFILL[2], OM.BARFILL[3])
 		fill:SetPoint("TOPLEFT", card, "TOPLEFT", 176, -y - 2)
 		fill:SetSize(1, 10)
@@ -2061,7 +2369,7 @@ OM.RegisterPage("stats", function(p)
 	CardTitle(peaksCard, "Online peaks (avg by 3h block)")
 	local peakBars = {}
 	for i = 0, 7 do
-		peakBars[i + 1] = Bar(peaksCard, 40 + i * 22, string.format("%02d-%02d", i * 3, i * 3 + 2))
+		peakBars[i + 1] = Bar(peaksCard, 40 + i * 20, string.format("%02d-%02d", i * 3, i * 3 + 2))
 	end
 	local peakHint = OM.Label(peaksCard, 10, "sampled on officer log reads - builds up over days", sub[1], sub[2], sub[3])
 	peakHint:SetPoint("TOPLEFT", peaksCard, "TOPLEFT", 16, -204)
@@ -2447,6 +2755,8 @@ OM.RegisterPage("bank", function(p)
 	infoLab:SetPoint("TOPLEFT", child, "TOPLEFT", 24, -76)
 	local goldLab = OM.Label(child, 11, "", ink[1], ink[2], ink[3], "LEFT", nil, true)
 	goldLab:SetPoint("TOPLEFT", child, "TOPLEFT", 24, -98)
+	local diagLab = OM.Label(child, 10, "", sub[1], sub[2], sub[3])
+	diagLab:SetPoint("TOPLEFT", child, "TOPLEFT", 24, -120)
 
 	local RefreshBank
 	local selectedTab = 1
@@ -2455,7 +2765,8 @@ OM.RegisterPage("bank", function(p)
 		[2] = { 0.12, 0.85, 0.35 }, [3] = { 0.25, 0.55, 1 },
 		[4] = { 0.75, 0.45, 1 }, [5] = { 1, 0.55, 0.15 },
 	}
-	local SLOT_GREY = { 0.38, 0.38, 0.40 }
+	local SLOT_GREY = { 0.38, 0.40, 0.44 }
+	local iconAsked = {}
 	local slots = {}
 	for i = 1, 98 do
 		local f = CreateFrame("Frame", nil, child)
@@ -2488,7 +2799,7 @@ OM.RegisterPage("bank", function(p)
 	local tabButtons = {}
 	for i = 1, 8 do
 		local b = OM.Button(child, tostring(i), 40, 26, i == 1 and "chip-on" or "chip")
-		b:SetPoint("TOPLEFT", child, "TOPLEFT", 24 + (i - 1) * 44, -122)
+		b:SetPoint("TOPLEFT", child, "TOPLEFT", 24 + (i - 1) * 44, -146)
 		local tabNo = i
 		b:SetScript("OnClick", function()
 			selectedTab = tabNo
@@ -2503,6 +2814,75 @@ OM.RegisterPage("bank", function(p)
 			if ok and type(v) == "string" and v ~= "" then return v end
 		end
 		return "?"
+	end
+
+	-- Icon/name/quality resolution, the proven Olympus chain for this
+	-- client: the capture's own icon first when it is a string path
+	-- (Views.lua ItemIcon), then GetItemInfoInstant, then GetItemInfo's
+	-- texture (string form), then C_Item.GetItemIconByID; names from
+	-- C_Item.GetItemNameByID, then GetItemInfo. Synced rows carry only
+	-- the item ID, so this runs on every draw and items whose data
+	-- arrives later pop in via GET_ITEM_INFO_RECEIVED.
+	local function BankItemIcon(it)
+		local raw = it.tex
+		if type(raw) == "string" and raw ~= "" and not raw:match("^%d+$") then
+			return raw:find("\\", 1, true) and raw or ("Interface\\Icons\\" .. raw)
+		end
+		local iid = tonumber(it.itemId) or 0
+		if iid > 0 then
+			if type(GetItemInfoInstant) == "function" then
+				local ok, _, _, _, _, icon = pcall(GetItemInfoInstant, iid)
+				if ok and icon ~= nil and icon ~= "" then return icon end
+			end
+			if type(GetItemInfo) == "function" then
+				local okG, g1, g2, g3, g4, g5, g6, g7, g8, g9, g10 = pcall(GetItemInfo, iid)
+				if okG and type(g10) == "string" and g10 ~= "" then return g10 end
+			end
+			if type(C_Item) == "table" and type(C_Item.GetItemIconByID) == "function" then
+				local ok, icon = pcall(C_Item.GetItemIconByID, iid)
+				if ok and icon ~= nil and icon ~= "" then return icon end
+				if type(C_Item.RequestLoadItemDataByID) == "function"
+					and not iconAsked[iid] then
+					iconAsked[iid] = true
+					pcall(C_Item.RequestLoadItemDataByID, iid)
+				end
+			end
+		end
+		if type(raw) == "number" then return raw end
+		if type(raw) == "string" and raw:match("^%d+$") then return tonumber(raw) end
+		return "Interface\\Icons\\INV_Misc_QuestionMark"
+	end
+	local function BankItemName(it)
+		local iid = tonumber(it.itemId) or 0
+		if iid > 0 then
+			if type(C_Item) == "table" and type(C_Item.GetItemNameByID) == "function" then
+				local ok, n = pcall(C_Item.GetItemNameByID, iid)
+				if ok and type(n) == "string" and n ~= "" then return n end
+			end
+			if type(GetItemInfo) == "function" then
+				local ok, n = pcall(GetItemInfo, iid)
+				if ok and type(n) == "string" and n ~= "" then return n end
+			end
+			if type(it.name) == "string" and it.name ~= ""
+				and not it.name:match("^Item %d+$") then
+				return it.name
+			end
+			return "#" .. iid
+		end
+		local nm = tostring(it.name or "")
+		if nm ~= "" and not nm:match("^Item %d+$") then return nm end
+		return "Item"
+	end
+	local function BankItemQuality(it)
+		local q = tonumber(it.quality)
+		if q and q > 0 then return q end
+		local iid = tonumber(it.itemId) or 0
+		if iid > 0 and type(GetItemInfo) == "function" then
+			local ok, _, _, qq = pcall(GetItemInfo, iid)
+			if ok then q = tonumber(qq) end
+		end
+		if q and q > 0 then return q end
+		return 1
 	end
 
 	RefreshBank = function()
@@ -2523,20 +2903,27 @@ OM.RegisterPage("bank", function(p)
 		else
 			goldLab:SetText("Guild bank gold: unavailable yet")
 		end
-		local tabList, bySlot = {}, {}
-		if type(snap) == "table" and type(snap.items) == "table" then
-			local seenTab = {}
-			for _, it in ipairs(snap.items) do
-				if it.tab and not seenTab[it.tab] then
-					seenTab[it.tab] = true
-					tabList[#tabList + 1] = it.tab
-				end
-			end
-			table.sort(tabList)
+		local dbg2 = gs.bankDebug
+		if type(dbg2) == "table" then
+			diagLab:SetText(string.format(
+				"try here %s: tabs %d, bank %s, tab %d, captured [%s], %d items, %d ids",
+				ClockStr(dbg2.at), dbg2.tabs or 0, dbg2.frame and "open" or "closed",
+				dbg2.current or 0, tostring(dbg2.captured or dbg2.stage or "-"),
+				dbg2.items or dbg2.found or 0, dbg2.ids or 0))
+		else
+			diagLab:SetText("no capture attempt yet - open the real guild bank")
 		end
-		local valid = false
-		for _, t in ipairs(tabList) do if t == selectedTab then valid = true end end
-		if not valid then selectedTab = tabList[1] or 1 end
+		local tabList, bySlot = {}, {}
+		local effTabs = BankTabCount()
+		if type(snap) == "table" and type(snap.items) == "table" then
+			for _, it in ipairs(snap.items) do
+				if it.tab and it.tab > effTabs then effTabs = it.tab end
+			end
+		end
+		if selectedTab > effTabs then effTabs = selectedTab end
+		if effTabs < 1 then effTabs = 1 end
+		for t = 1, effTabs do tabList[t] = t end
+		if selectedTab < 1 or selectedTab > effTabs then selectedTab = tabList[1] or 1 end
 		for i = 1, #tabButtons do
 			local b = tabButtons[i]
 			if tabList[i] then
@@ -2561,37 +2948,21 @@ OM.RegisterPage("bank", function(p)
 			local s = slots[i]
 			local col = (i - 1) % 14
 			local row = math.floor((i - 1) / 14)
-			s.frame:SetPoint("TOPLEFT", child, "TOPLEFT", 24 + col * 36, -(160 + row * 36))
+			s.frame:SetPoint("TOPLEFT", child, "TOPLEFT", 24 + col * 36, -(184 + row * 36))
 			local it = bySlot[i]
-			local qc = (it and QUALITY[tonumber(it.quality)]) or (it and QUALITY[1]) or SLOT_GREY
+			local qc = (it and QUALITY[BankItemQuality(it)]) or SLOT_GREY
 			for _, line in ipairs(s.edges) do
 				pcall(line.SetColorTexture, line, qc[1], qc[2], qc[3])
 			end
 			if it then
-				local texPath = nil
-				local iid = tonumber(it.itemId) or 0
-				if iid > 0 then
-					if type(C_Item) == "table" and type(C_Item.GetItemIconByID) == "function" then
-						local okI, vI = pcall(C_Item.GetItemIconByID, iid)
-						if okI then texPath = vI end
-					end
-					if not texPath and type(GetItemIcon) == "function" then
-						local okI2, vI2 = pcall(GetItemIcon, iid)
-						if okI2 then texPath = vI2 end
-					end
-				end
-				if not texPath or texPath == "" then
-					texPath = tostring(it.tex or "")
-					if texPath ~= "" and not texPath:find("\\", 1, true) then
-						texPath = "Interface\\Icons\\" .. texPath
-					end
-				end
+				local texArg = BankItemIcon(it)
 				pcall(s.icon.Show, s.icon)
-				if texPath and texPath ~= "" then pcall(s.icon.SetTexture, s.icon, texPath) end
+				if texArg and texArg ~= "" then pcall(s.icon.SetTexture, s.icon, texArg) end
 				local cntN = tonumber(it.count) or 1
 				s.cnt:SetText(cntN > 1 and tostring(cntN) or "")
+				local dispName = BankItemName(it)
 				if OM.Tip then
-					pcall(OM.Tip, s.frame, tostring(it.name or "Item"),
+					pcall(OM.Tip, s.frame, dispName,
 						string.format("%dx in the guild bank", cntN))
 				end
 			else
@@ -2600,10 +2971,23 @@ OM.RegisterPage("bank", function(p)
 			end
 		end
 		if child.SetHeight then
-			pcall(child.SetHeight, child, 480)
+			pcall(child.SetHeight, child, 504)
 		end
 	end
-	p:SetScript("OnShow", function() pcall(RefreshBank) end)
+	local lastBankAskAt = -9999
+	p:SetScript("OnShow", function()
+		pcall(RefreshBank)
+		-- ask the guild for the freshest snapshot when the page opens, so a
+		-- late login (or a bad local capture) repairs itself on the spot
+		if IsOfficer() and type(C_Timer) == "table" then
+			local nowS = VerNow()
+			if nowS - lastBankAskAt >= 30 then
+				lastBankAskAt = nowS
+				SendVersion("R\t" .. EpochNow(), "GUILD")
+			end
+		end
+	end)
+	OM.OnBankUpdated = function() pcall(RefreshBank) end
 	pcall(RefreshBank)
 end)
 
@@ -2626,6 +3010,62 @@ do
 			if IsOfficer() then OM.Show("stats") else OM.Say("guild statistics are on the Leadership tab (guild master and Valar only)") end
 		elseif cmd == "bank" then
 			if IsOfficer() then OM.Show("bank") else OM.Say("the guild bank snapshot is on the Leadership tab (guild master and Valar only)") end
+		elseif cmd == "bankicon" then
+			local sayI = OM.SayDirect or OM.Say
+			local function Q(s) if sayI then pcall(sayI, s) end end
+			Q("bankicon: GetItemInfo=" .. type(GetItemInfo)
+				.. " GetItemIcon=" .. type(GetItemIcon)
+				.. " C_Item=" .. type(C_Item)
+				.. " C_Item.GetItemInfo=" .. (type(C_Item) == "table" and type(C_Item.GetItemInfo) or "nil")
+				.. " GetGuildBankItemLink=" .. type(GetGuildBankItemLink))
+			local gsI = GStats()
+			local its = type(gsI.bankItems) == "table" and gsI.bankItems.items or nil
+			if type(its) ~= "table" or #its == 0 then
+				Q("bankicon: no stored items")
+			else
+				for i = 1, math.min(3, #its) do
+					local it = its[i]
+					local iid = tonumber(it.itemId) or 0
+					local a = { pcall(GetItemInfo, iid) }
+					local b = { pcall(GetItemInfo, tostring(iid)) }
+					local c = { pcall(GetItemInfo, tostring(it.name or "")) }
+					local d = { pcall(GetItemInfo, "|Hitem:" .. iid .. "|h") }
+					local e = { pcall(GetItemIcon, iid) }
+					Q(string.format("bankicon %d: name=%s tex=%s (%s) iid=%d link=%s",
+						i, tostring(it.name or "?"), tostring(it.tex or ""), type(it.tex), iid,
+						type(it.link) == "string" and "yes" or "no"))
+					Q(string.format("bankicon %d: id->%s icon=%s | strid->%s icon=%s | name->%s icon=%s | link->%s icon=%s | GI->%s",
+						i, tostring(a[2]), tostring(a[11]),
+						tostring(b[2]), tostring(b[11]),
+						tostring(c[2]), tostring(c[11]),
+						tostring(d[2]), tostring(d[11]),
+						tostring(e[2])))
+				end
+			end
+		elseif cmd == "bankdebug" then
+			local sayD = OM.SayDirect or OM.Say
+			local function P(s) if sayD then pcall(sayD, s) end end
+			P("bankdebug: GetNumGuildBankTabs=" .. type(GetNumGuildBankTabs)
+				.. " count=" .. BankTabCount())
+			P("bankdebug: GetGuildBankItemInfo=" .. type(GetGuildBankItemInfo)
+				.. " GetCurrentGuildBankTab=" .. type(GetCurrentGuildBankTab)
+				.. " GuildBankFrame=" .. type(GuildBankFrame))
+			if type(GetGuildBankItemInfo) == "function" and BankTabCount() > 0 then
+				local okP, t1, c1 = pcall(GetGuildBankItemInfo, 1, 1)
+				P("bankdebug tab1 slot1: ok=" .. tostring(okP)
+					.. " tex=" .. tostring(t1) .. " count=" .. tostring(c1))
+			end
+			local gsD = GStats()
+			local snapD = gsD.bankItems
+			P("bankdebug: snapshot="
+				.. (type(snapD) == "table" and type(snapD.items) == "table"
+					and (#snapD.items .. " items by " .. tostring(snapD.by)) or "none"))
+			local dD = gsD.bankDebug
+			if type(dD) == "table" then
+				P(string.format("bankdebug: last try tabs=%d frame=%s current=%d captured=[%s] items=%d",
+					dD.tabs or 0, dD.frame and "open" or "closed", dD.current or 0,
+					tostring(dD.captured or dD.stage or "-"), dD.items or 0))
+			end
 		elseif cmd == "officers" or cmd == "installcheck" then
 			if IsOfficer() then OM.Show("officers") else OM.Say("the Leadership tab is for the guild master and Valar only") end
 		elseif cmd == "track" then
@@ -2670,6 +3110,15 @@ parityFrame:RegisterEvent("CHAT_MSG_ADDON")
 parityFrame:RegisterEvent("GUILD_EVENT_LOG_UPDATE")
 parityFrame:RegisterEvent("GUILD_ROSTER_UPDATE")
 pcall(function() parityFrame:RegisterEvent("GUILD_BANK_UPDATE") end)
+pcall(function() parityFrame:RegisterEvent("GUILDBAGSLOTS_CHANGED") end)
+	pcall(function() parityFrame:RegisterEvent("GUILDBANKBAGSLOTS_CHANGED") end)
+pcall(function() parityFrame:RegisterEvent("GET_ITEM_INFO_RECEIVED") end)
+pcall(function() parityFrame:RegisterEvent("GUILDBANKFRAME_OPENED") end)
+pcall(function() parityFrame:RegisterEvent("GUILDBANKFRAME_CLOSED") end)
+pcall(function() parityFrame:RegisterEvent("GUILDBANK_UPDATE_TABS") end)
+pcall(function() parityFrame:RegisterEvent("GUILDBANK_UPDATE_MONEY") end)
+pcall(function() parityFrame:RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_SHOW") end)
+pcall(function() parityFrame:RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_HIDE") end)
 parityFrame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
 	if event == "ADDON_LOADED" and a1 ~= "OlympusMytikas" then return end
 	if event == "CHAT_MSG_ADDON" then
@@ -2682,19 +3131,29 @@ parityFrame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
 		end
 		return
 	end
-	if event == "GUILD_BANK_UPDATE" then
-		if not bankSnapPending then
-			bankSnapPending = true
-			if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
-				C_Timer.After(1, function()
-					bankSnapPending = false
-					pcall(BankSnapshotNow)
-				end)
-			else
-				bankSnapPending = false
-				pcall(BankSnapshotNow)
-			end
-		end
+	if event == "GET_ITEM_INFO_RECEIVED" then
+		if type(OM.OnBankUpdated) == "function" then pcall(OM.OnBankUpdated) end
+		return
+	end
+	if event == "GUILDBANKFRAME_OPENED" then
+		BankOpenedOnce()
+		return
+	end
+	if event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" and tonumber(a1) == guildBankerType then
+		BankOpenedOnce()
+		return
+	end
+	if event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" and tonumber(a1) == guildBankerType then
+		BankClosed()
+		return
+	end
+	if event == "GUILDBANKFRAME_CLOSED" then
+		BankClosed()
+		return
+	end
+	if event == "GUILDBAGSLOTS_CHANGED" or event == "GUILDBANKBAGSLOTS_CHANGED" or event == "GUILDBANK_UPDATE_TABS"
+		or event == "GUILDBANK_UPDATE_MONEY" or event == "GUILD_BANK_UPDATE" then
+		BankChanged()
 		return
 	end
 	if event == "GUILD_EVENT_LOG_UPDATE" then
@@ -2707,6 +3166,13 @@ parityFrame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
 	end
 	if event == "PLAYER_LOGIN" then
 		pcall(StartVersionCheck)
+		if IsOfficer() and type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+			-- pull the latest bank snapshot on login (we may have been
+			-- offline when it was broadcast)
+			C_Timer.After(10, function()
+				if IsOfficer() then SendVersion("R\t" .. EpochNow(), "GUILD") end
+			end)
+		end
 		if not recruitTicker and type(C_Timer) == "table" and type(C_Timer.NewTicker) == "function" then
 			recruitTicker = true
 			-- the log only reaches back ~2 days: keep reading it while an
@@ -2717,6 +3183,7 @@ parityFrame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
 			trackTicker = true
 			pcall(C_Timer.NewTicker, 15, function() pcall(TrackTick) pcall(RefreshTrackPins) end)
 		end
+		-- bank capture is event/settle driven (see BankOpened/BankChanged)
 	end
 	if event == "ADDON_LOADED" or event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" then
 		WrapCommands()
