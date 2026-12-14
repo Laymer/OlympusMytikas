@@ -1115,6 +1115,7 @@ OM.RegisterPage("book", BuildPage)
 
 OM.BigBook = {
 	DB = DB, Sorted = SortedRecords, Add = Upsert, Forgive = Forgive,
+	Find = FindRecord,
 	ApplyRecord = ApplyRecord, Receive = Receive, Command = Command,
 	Select = Select, OpenForm = OpenForm, Levels = LEVELS, State = S,
 }

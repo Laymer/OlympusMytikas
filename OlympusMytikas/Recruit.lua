@@ -497,13 +497,17 @@ do
 		return f
 	end
 
-	-- the one entry point: the right-click line and /om invite both come here
-	local function InviteName(name)
-		name = CleanName(name)
-		if not name then
-			Say("who?  /om invite <name>   -   or right-click the player")
-			return false
-		end
+	-- a Dickheads-book lookup for the invite warning (nil when the book
+	-- module is absent or the name is not in it)
+	local function DickheadRecord(name)
+		if type(OM.BigBook) ~= "table" or type(OM.BigBook.Find) ~= "function" then return nil end
+		local ok, rec = pcall(OM.BigBook.Find, name)
+		if ok and type(rec) == "table" then return rec end
+		return nil
+	end
+
+	local pendingInvite = nil
+	local function ShowInviteBox(name)
 		local cmd = "/ginvite " .. name
 		local f = boxFrame
 		if not f then
@@ -521,6 +525,56 @@ do
 		pcall(boxEdit.SetFocus, boxEdit)
 		Say("invite " .. name .. ": the command is in the box - Ctrl+C, Enter, Ctrl+V, Enter")
 		return true
+	end
+
+	-- the one entry point: the right-click line and /om invite both come here
+	local function InviteName(name)
+		name = CleanName(name)
+		if not name then
+			Say("who?  /om invite <name>   -   or right-click the player")
+			return false
+		end
+		-- a name in the Dickheads book gets an are-you-sure popup first
+		local rec = DickheadRecord(name)
+		if rec and type(StaticPopupDialogs) == "table" and type(StaticPopup_Show) == "function" then
+			pendingInvite = name
+			if type(StaticPopupDialogs["OLYMPUS_DICKHEAD_INVITE"]) ~= "table" then
+				StaticPopupDialogs["OLYMPUS_DICKHEAD_INVITE"] = {
+					text = "|cffff6666Dickhead warning|r\n\n%s is in the Dickheads book.\nLevel %d - %s\n\"%s\"\n\nAre you sure you want to invite them to %s?",
+					button1 = "Invite anyway",
+					button2 = "Do not invite",
+					OnAccept = function()
+						local n = pendingInvite
+						pendingInvite = nil
+						if n then pcall(ShowInviteBox, n) end
+					end,
+					OnCancel = function()
+						local n = pendingInvite
+						pendingInvite = nil
+						if n then pcall(Say, "invite cancelled - " .. n .. " is in the Dickheads book") end
+					end,
+					timeout = 0,
+					whileDead = true,
+					hideOnEscape = true,
+				}
+			end
+			local lvl = tonumber(rec.level) or 1
+			local lvlName = ""
+			if type(OM.BigBook) == "table" and type(OM.BigBook.Levels) == "table"
+				and type(OM.BigBook.Levels[lvl]) == "table" then
+				lvlName = tostring(OM.BigBook.Levels[lvl].name or "")
+			end
+			local full = tostring(rec.name or name)
+			if type(rec.surname) == "string" and rec.surname ~= "" then
+				full = full .. " " .. rec.surname
+			end
+			StaticPopup_Show("OLYMPUS_DICKHEAD_INVITE", full, lvl, lvlName, tostring(rec.reason or rec.short or ""), tostring(OwnGuild() or "your guild"))
+			return false
+		end
+		if rec then
+			Say("WARNING: " .. name .. " is in the Dickheads book (level " .. tostring(rec.level or 1) .. ") - " .. tostring(rec.reason or ""))
+		end
+		return ShowInviteBox(name)
 	end
 
 	-- the player a menu is for, or nil: ourselves, an offline name, a Battle.net
@@ -570,6 +624,10 @@ do
 			pcall(d.SetTooltip, d, function(tooltip)
 				if not (tooltip and tooltip.AddLine) then return end
 				tooltip:AddLine("Guild invite", 1, 1, 1)
+				local rec = DickheadRecord(name)
+				if rec then
+					tooltip:AddLine("WARNING: in the Dickheads book (level " .. tostring(rec.level or 1) .. ")", 1, 0.45, 0.4)
+				end
 				tooltip:AddLine("Shows /ginvite " .. name .. " ready to copy: this client takes no invite from an addon.",
 					1, 1, 1, true)
 			end)
