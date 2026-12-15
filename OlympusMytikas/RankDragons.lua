@@ -236,7 +236,13 @@ function RD.TierOf(unit)
 		local our = OurGuildCached()
 		if our then
 			local ok, guild, rankName, rankIndex = pcall(GetGuildInfo, unit)
-			if ok and not Secret(guild, rankName, rankIndex) then
+			-- Only a real guild NAME means the client knows this unit's
+			-- guild. An empty answer (a groupmate in another zone, whose
+			-- guild data the client has not loaded) must fall through to
+			-- the roster below - marking it "known" here left those
+			-- targets with no dragon and no fallback, which is exactly
+			-- the grouped-but-far-away bug.
+			if ok and type(guild) == "string" and guild ~= "" and not Secret(guild, rankName, rankIndex) then
 				guildKnown = true
 				local tier = RD.TierFor(guild, rankName, rankIndex, our)
 				if tier then return tier end
@@ -251,7 +257,12 @@ function RD.TierOf(unit)
 	if type(UnitName) == "function" then
 		local ok, name = pcall(UnitName, unit)
 		if ok and not Secret(name) then
-			return RD.ChatTier(name)
+			-- full name first (chat lines carry full names); then the
+			-- first name, because UnitName on this client often gives
+			-- targets and party members by their first name only
+			local tier = RD.ChatTier(name)
+			if tier then return tier end
+			return RD.TierFromFirstName(name)
 		end
 	end
 	return nil
@@ -398,7 +409,26 @@ local function Refresh(unit)
 	local rig = rigs[unit]
 	if not rig then return end
 	if not RD.Enabled() then return Show(rig, nil) end
-	Show(rig, RD.TierOf(unit))
+	local tier = RD.TierOf(unit)
+	Show(rig, tier)
+	-- Unit data (guild info, names) resolves a beat or two AFTER the
+	-- target changes on this client - a nil tier for a grouped unit is
+	-- re-probed a few times instead of waiting for the next event.
+	if not tier and (unit == "target" or unit == "focus" or unit:match("^party%d+$")) then
+		local tries = 0
+		local function reprobe()
+			tries = tries + 1
+			if rigs[unit] ~= rig or not RD.Enabled() then return end
+			local t2 = RD.TierOf(unit)
+			if t2 and t2 ~= rig.shown then Show(rig, t2) return end
+			if not t2 and tries < 4 and type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+				C_Timer.After(tries * 0.5, reprobe)
+			end
+		end
+		if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+			C_Timer.After(0.5, reprobe)
+		end
+	end
 end
 
 -- ---------------------------------------------------------------- portrait rigs
@@ -820,6 +850,9 @@ end
 
 -- Our guild's members by name: the rank name and index the roster gives.
 local roster = {}
+-- First-name index, rebuilt with every roster scan (same lifetime as the
+-- roster table itself).
+local firstNames = {}
 local rosterAskedAt
 local rosterScanAt
 
@@ -839,13 +872,44 @@ function RD.RefreshRoster()
 				local good, name, rankName, rankIndex = pcall(GetGuildRosterInfo, i)
 				if good and not Secret(name, rankName, rankIndex) then
 					local key = NameKey(name)
-					if key then map[key] = { rank = rankName, index = tonumber(rankIndex) } end
+					if key then
+						map[key] = { rank = rankName, index = tonumber(rankIndex) }
+						-- UnitName() hands back FIRST NAME ONLY on this
+						-- client, so targets, party frames and nameplates
+						-- can only offer "vaelik" where the roster holds
+						-- "vaelik deathtorque". Index the first word too.
+						local first = key:match("^(%S+)")
+						if first and first ~= key then
+							local list = firstNames[first]
+							if not list then list = {} firstNames[first] = list end
+							list[#list + 1] = key
+						end
+					end
 				end
 			end
 		end
 	end
 	roster = map
 	return RD.RosterCount()
+end
+
+-- The tier a FIRST-NAME-ONLY unit wears: exact when just one guildmate
+-- carries that first name, agreed when several share it and the same
+-- rank, and nil when it is genuinely ambiguous.
+function RD.TierFromFirstName(first)
+	if not RD.Enabled() then return nil end
+	local list = firstNames[NameKey(first) or ""]
+	if not list then return nil end
+	if #list == 1 then
+		return RD.ChatTier(list[1])
+	end
+	local tier = nil
+	for i = 1, #list do
+		local t = RD.ChatTier(list[i])
+		if t == nil then return nil end -- one ambiguous member with no tier: no safe answer
+		if tier == nil then tier = t elseif tier ~= t then return nil end
+	end
+	return tier
 end
 
 -- The rank alone, with no guild to compare: gold for whoever holds rank 0.
@@ -1052,6 +1116,43 @@ function RD.Report()
 	end
 	table.sort(rlist)
 	OM.Say("  ranks in roster: " .. (rlist[1] and table.concat(rlist, ", ") or "none"))
+	local function safeStr2(v)
+		local okS, s = pcall(tostring, v)
+		return okS and s or "?"
+	end
+	-- what the target frame is doing right now: every step of the tier
+	-- resolution for whatever the target/focus is, so a missing dragon
+	-- report names the exact step that failed
+	for _, u in ipairs({ "target", "focus" }) do
+		local here = "?"
+		if type(UnitExists) == "function" then
+			local okU, vU = pcall(UnitExists, u)
+			here = okU and safeStr2(vU) or "err"
+		end
+		if here == "true" or here == "1" then
+			local nm = "?"
+			if type(UnitName) == "function" then
+				local okN, vN = pcall(UnitName, u)
+				nm = okN and safeStr2(vN) or "?"
+			end
+			local g1, g2, g3 = "?", "?", "?"
+			if type(GetGuildInfo) == "function" then
+				local okG, gg, gr, gi = pcall(GetGuildInfo, u)
+				if okG then g1, g2, g3 = safeStr2(gg), safeStr2(gr), safeStr2(gi) end
+			end
+			local ourG = OurGuildCached() or "nil"
+			local tier = "?"
+			local okT, tv = pcall(RD.TierOf, u)
+			if okT then tier = safeStr2(tv) end
+			local firstTier = "?"
+			local okF, fv = pcall(RD.TierFromFirstName, nm)
+			if okF then firstTier = safeStr2(fv) end
+			local rigThere = tostring(rigs[u] ~= nil)
+			OM.Say("  " .. u .. ": exists=" .. here .. " name=" .. nm
+				.. " guildInfo=" .. g1 .. "/" .. g2 .. "/" .. g3
+				.. " ourGuild=" .. ourG .. " tier=" .. tier .. " firstTier=" .. firstTier .. " rig=" .. rigThere)
+		end
+	end
 	local petKey = nil
 	if RD.PetBorderKey then
 		local okP, k = pcall(RD.PetBorderKey)
