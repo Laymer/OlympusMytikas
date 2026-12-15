@@ -713,10 +713,23 @@ local function ElvDress(entry)
 	if w < 20 or h < 10 or w > 800 or h > 400 then return nil end
 	local rig = elvRigs[f]
 	if not rig then
-		local okT, tex = pcall(f.CreateTexture, f, nil, "OVERLAY", nil, 7)
+		-- The dragon lives on its own holder frame parked well above the
+		-- ElvUI frame's other children: ElvUI's background and health bar
+		-- are child frames of their own, and a bare texture on the unit
+		-- frame lost to them (the head vanished behind the frame).
+		local okH, holder = pcall(CreateFrame, "Frame", nil, f)
+		if not okH or type(holder) ~= "table" then return nil end
+		local lvl = 0
+		if type(f.GetFrameLevel) == "function" then
+			local okL, vL = pcall(f.GetFrameLevel, f)
+			if okL and type(vL) == "number" then lvl = vL end
+		end
+		pcall(holder.SetFrameLevel, holder, lvl + 100)
+		pcall(holder.SetAllPoints, holder, f)
+		local okT, tex = pcall(holder.CreateTexture, holder, nil, "OVERLAY", nil, 7)
 		if not okT or type(tex) ~= "table" then return nil end
 		pcall(tex.SetDrawLayer, tex, "OVERLAY", 7)
-		rig = { tex = tex }
+		rig = { tex = tex, holder = holder }
 		elvRigs[f] = rig
 	end
 	if not rig.dressed then
@@ -724,6 +737,7 @@ local function ElvDress(entry)
 		if not okS then return nil end
 		rig.dressed = true
 	end
+	rig.unit = entry.unit
 	-- ElvUI resizes frames on profile and scale changes: keep current
 	if rig.fw ~= w or rig.fh ~= h then
 		local okW2 = pcall(rig.tex.SetWidth, rig.tex, w + 30)
@@ -753,6 +767,16 @@ function RD.InstallElv()
 	return true
 end
 RD.InstallElv = RD.InstallElv
+
+-- Re-dress just one unit's ElvUI rig (target/focus changes do not fire a
+-- full refresh, so the target dragon would sit in its login state)
+RD.ElvRedress = function(unit)
+	for frame, rig in pairs(elvRigs) do
+		if rig.unit == unit then
+			pcall(ElvDress, { frame = frame, unit = unit })
+		end
+	end
+end
 
 -- ---------------------------------------------------------------- nameplates
 local function Scale()
@@ -1362,10 +1386,12 @@ ev:SetScript("OnEvent", function(_, event, arg1)
 	end
 	if event == "PLAYER_TARGET_CHANGED" then
 		Refresh("target")
+		if RD.ElvRedress then pcall(RD.ElvRedress, "target") end
 		return
 	end
 	if event == "PLAYER_FOCUS_CHANGED" then
 		Refresh("focus")
+		if RD.ElvRedress then pcall(RD.ElvRedress, "focus") end
 		return
 	end
 	if event == "UNIT_PORTRAIT_UPDATE" then
