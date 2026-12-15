@@ -74,7 +74,6 @@ local ADS = {
 
 local RAID_AD_INDEX = 1   -- ad 1 is the sincere raid recruitment ad the user picked
 local DEFAULTS = { custom = {}, lastPick = 0, minimap = true, minimapAngle = 200, raidAd = true }
-local frame = CreateFrame("Frame")
 --============================== per-character settings ========================
 -- SavedVariables on this client are per ACCOUNT, so every setting used to be
 -- shared with every alt. The ones that belong to a single character are kept in
@@ -196,17 +195,29 @@ local function Say(msg)
 	OM.Say(msg)
 end
 
--- pool = shipped ads + anything the user added
+-- pool = shipped ads + anything the user added. The page, the picker and the
+-- post all read it, several times in one refresh, so the table is cached and
+-- rebuilt only when the raid-ad flag or the saved custom list actually changes.
+local poolCache -- { g, custom, skip, ccount, pool }
 local function Pool()
-	local pool = {}
 	local db = EnsureDB()
 	local skip = (db.raidAd == false) and RAID_AD_INDEX or 0
+	local custom = db.custom
+	if type(custom) ~= "table" then custom = nil end
+	local ccount = custom and #custom or 0
+	local c = poolCache
+	if c and c.g == OlympusRecruitDB and c.custom == custom
+		and c.skip == skip and c.ccount == ccount then
+		return c.pool
+	end
+	local pool = {}
 	for i = 1, #ADS do
 		if i ~= skip then pool[#pool + 1] = ADS[i] end
 	end
-	if db and db.custom then
-		for i = 1, #db.custom do pool[#pool + 1] = db.custom[i] end
+	if custom then
+		for i = 1, ccount do pool[#pool + 1] = custom[i] end
 	end
+	poolCache = { g = OlympusRecruitDB, custom = custom, skip = skip, ccount = ccount, pool = pool }
 	return pool
 end
 Recruit.Pool = Pool
@@ -355,6 +366,27 @@ do
 		return guild
 	end
 
+	-- OwnGuild sits in front of EVERY unit menu the game builds (all eight
+	-- hooked MENU_UNIT_* contexts), so its result is cached and only a real
+	-- guild name is remembered: a miss stays uncached and recomputes until the
+	-- roster actually loads, so nothing goes stale while the client is still
+	-- filling in guild info. ClearCache drops it when the roster changes (see
+	-- the GUILD_ROSTER_UPDATE / PLAYER_GUILD_UPDATE events on the event frame
+	-- below); CanInvite gets the same treatment right after its definition.
+	local guildCache
+	local inviteCache   -- defined with CanInviteCached, just below CanInvite
+	local function OwnGuildCached()
+		if guildCache ~= nil then return guildCache end
+		local guild = OwnGuild()
+		if guild then guildCache = guild end
+		return guild
+	end
+
+	local function ClearCache()
+		guildCache = nil
+		inviteCache = nil
+	end
+
 	-- Forever names are "First Surname" and the unit functions hand the surname
 	-- back where a realm would go. The server takes "First Surname" and refuses
 	-- "Name-Realm", so on a client that splits names the realm is never appended.
@@ -407,6 +439,13 @@ do
 			if ok then return yes and true or false end
 		end
 		return OwnGuild() ~= nil
+	end
+
+	local function CanInviteCached()
+		if inviteCache ~= nil then return inviteCache end
+		local yes = CanInvite()
+		if yes then inviteCache = true end
+		return yes
 	end
 
 	-- the gamepad player menu runs protected interact-target state while it is
@@ -611,9 +650,11 @@ do
 	-- one line on the menu the game has just built; no guild, no rank or no
 	-- player means no line at all - never a dead entry
 	local function MenuBuild(root, ctx)
-		local guild = OwnGuild()
-		if not guild or not CanInvite() then return end
+		-- cheapest tests first: this runs for every unit menu open anywhere
 		if not root or type(root.CreateButton) ~= "function" then return end
+		local guild = OwnGuildCached()   -- cached; a miss is one GetGuildInfo call
+		if not guild then return end
+		if not CanInviteCached() then return end   -- cached once it says yes
 		local name = MenuTarget(ctx)
 		if not name then return end
 		pcall(root.CreateDivider, root)
@@ -665,7 +706,8 @@ do
 		return true
 	end
 
-	OM.Invite = { Name = InviteName, Hook = HookGuildMenus, CanInvite = CanInvite, Guild = OwnGuild }
+	OM.Invite = { Name = InviteName, Hook = HookGuildMenus, CanInvite = CanInvite,
+		Guild = OwnGuild, ClearCache = ClearCache }
 end
 
 -- /om and /olympus open the Recruit tab; "/om post" posts the shown ad;
@@ -708,12 +750,20 @@ frame:RegisterEvent("PLAYER_LOGIN")
 frame:RegisterEvent("ADDON_ACTION_BLOCKED")
 frame:RegisterEvent("ADDON_ACTION_FORBIDDEN")
 frame:RegisterEvent("INPUT_DEVICE_INTERFACE_TRANSITION")
+frame:RegisterEvent("GUILD_ROSTER_UPDATE")
+frame:RegisterEvent("PLAYER_GUILD_UPDATE")
 frame:SetScript("OnEvent", function(self, event, msg1, _, _, _, _, _, _, _, _, _, _, _, arg15)
 	if event == "CHAT_MSG_CHANNEL" and pending and type(msg1) == "string" then
 		if pending.texts[msg1] then
 			local num = tonumber(arg15)
 			if num then pending.seen[num] = true end
 		end
+		return
+	end
+	if event == "GUILD_ROSTER_UPDATE" or event == "PLAYER_GUILD_UPDATE" then
+		-- the guild name / invite right changed: drop the menu-hook caches so
+		-- the next right-click never shows a stale "Invite to <old guild>"
+		if OM.Invite and OM.Invite.ClearCache then pcall(OM.Invite.ClearCache) end
 		return
 	end
 	if event == "INPUT_DEVICE_INTERFACE_TRANSITION" then
@@ -740,17 +790,17 @@ end)
 -- uiPage is declared up with the post locals: the keybind posts it too
 local ui = {}
 
-local function Shown()
-	return Pool()[uiPage] or Pool()[#Pool()] or ""
-end
-
 local function RefreshPage()
 	if not ui.counter or not ui.adText then return end
-	ui.counter:SetText(uiPage .. " / " .. #Pool())
-	ui.adText:SetText(Shown())
+	local pool = Pool()   -- cached; one build shared by every line below
+	local n = #pool
+	local db = EnsureDB()
+	ui.counter:SetText(uiPage .. " / " .. n)
+	ui.adText:SetText(pool[uiPage] or pool[n] or "")
 	if ui.status then
+		local own = (type(db.custom) == "table") and #db.custom or 0
 		ui.status:SetText(ShippedCount() .. " built-in ads" ..
-			((EnsureDB().custom and #EnsureDB().custom > 0) and (" + " .. #EnsureDB().custom .. " of yours") or "")
+			(own > 0 and (" + " .. own .. " of yours") or "")
 			.. "   ·   click the ad card to see the next one")
 	end
 	if ui.raid then

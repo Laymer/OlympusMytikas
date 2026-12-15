@@ -108,6 +108,15 @@ local function InCombat()
 	return type(InCombatLockdown) == "function" and InCombatLockdown() == true
 end
 
+-- The timing source, or nil when the client has none (the tests). Every
+-- throttle in this file waits on this instead of trusting GetTime blindly.
+local function Now()
+	if type(GetTime) ~= "function" then return nil end
+	local ok, t = pcall(GetTime)
+	if ok and type(t) == "number" then return t end
+	return nil
+end
+
 -- May we make a texture on this frame, or move one, right now? Out of combat,
 -- or where the client says the frame is not protected.
 local function CanTouch(region)
@@ -137,6 +146,19 @@ local function OurGuild()
 	if not ok or Secret(guild) then return nil end
 	if type(guild) ~= "string" or guild == "" then return nil end
 	return guild
+end
+
+-- Our guild's name, asked once per roster generation (cacheStamp): the
+-- portrait refresh and every nameplate mark ask for it, and a pcall of
+-- GetGuildInfo each time is waste. The stamp moves exactly when guild
+-- membership can have changed, so the cache lives one generation.
+local ourGuildCache = { stamp = -1, name = nil }
+local function OurGuildCached()
+	if ourGuildCache.stamp ~= cacheStamp then
+		ourGuildCache.name = OurGuild()
+		ourGuildCache.stamp = cacheStamp
+	end
+	return ourGuildCache.name
 end
 
 -- "Eru Ilúvatar" and "Eru Iluvatar" are the same rank; so are "Eonwë" and
@@ -211,7 +233,7 @@ function RD.TierOf(unit)
 	if type(unit) ~= "string" or unit == "" then return nil end
 	local guildKnown = false
 	if type(GetGuildInfo) == "function" then
-		local our = OurGuild()
+		local our = OurGuildCached()
 		if our then
 			local ok, guild, rankName, rankIndex = pcall(GetGuildInfo, unit)
 			if ok and not Secret(guild, rankName, rankIndex) then
@@ -671,8 +693,15 @@ end
 
 local function MarkHide(frame)
 	local m = marks[frame]
-	if m and m.tex then m.tex:Hide() end
-	if m then m.key = nil end
+	-- m.key says a mark was placed on this plate; without it the texture
+	-- was never shown, so there is nothing to hide (the game rewrites the
+	-- plate name many times a second - do not call Hide on every one)
+	if m and m.key then
+		if m.tex then m.tex:Hide() end
+		m.key = nil
+		m.shown = nil
+		m.point, m.x, m.size = nil, nil, nil
+	end
 end
 
 local function MarkFrame(frame)
@@ -719,15 +748,22 @@ local function MarkUpdate(frame)
 	if m.key ~= key then
 		if not DressMark(m.tex, key) then return MarkHide(frame) end
 		m.key = key
+		m.shown = nil -- the atlas changed, the mark must be placed again
 	end
 	local point, x = Spot(name)
 	if not point then return MarkHide(frame) end
-	if not CanTouch(m.tex) then return MarkHide(frame) end
 	local size = NP_SIZE * Scale()
+	-- The mark already sits exactly here: leave it alone. The game calls
+	-- this hook every time it rewrites a plate's name, and repeating
+	-- ClearAllPoints / SetSize / SetPoint on each of those calls is pure
+	-- churn (each one dirties the layout for nothing).
+	if m.shown and m.point == point and m.x == x and m.size == size then return end
+	if not CanTouch(m.tex) then return MarkHide(frame) end
 	m.tex:ClearAllPoints()
 	m.tex:SetSize(size, size)
 	m.tex:SetPoint("RIGHT", name, point, x, 0)
 	m.tex:Show()
+	m.point, m.x, m.size, m.shown = point, x, size, true
 end
 
 local function InstallNameplates()
@@ -785,6 +821,7 @@ end
 -- Our guild's members by name: the rank name and index the roster gives.
 local roster = {}
 local rosterAskedAt
+local rosterScanAt
 
 function RD.RosterCount()
 	local n = 0
@@ -824,17 +861,31 @@ function RD.ChatTier(sender)
 	if not key then return nil end
 	local row = roster[key]
 	if not row then return nil end
-	return RD.TierForRank(row.rank, row.index)
+	-- The tier is pure from (rank name, rank index): work it out once per
+	-- roster row and keep it on the row, instead of folding the rank name
+	-- again for every chat line. The row table is rebuilt by RefreshRoster,
+	-- so a fresh roster scan forgets the old answers.
+	if row.tier == nil then
+		row.tier = RD.TierForRank(row.rank, row.index) or false
+	end
+	if row.tier == false then return nil end
+	return row.tier
 end
 
 -- The mark as chat text: the dragon head at 14 px in the rank's baked
 -- colour (the whole 256 canvas is the icon). nil for a word that is not a
 -- tier.
+local chatArtCache = {}
+
 function RD.ChatArt(tier)
 	if type(tier) ~= "string" then return nil end
+	local cached = chatArtCache[tier]
+	if cached then return cached end
 	local path = CHAT_ART[tier]
 	if not path then return nil end
-	return ("|T%s:%d:%d|t"):format(path, CHAT_SIZE, CHAT_SIZE)
+	local art = ("|T%s:%d:%d|t"):format(path, CHAT_SIZE, CHAT_SIZE)
+	chatArtCache[tier] = art
+	return art
 end
 
 local function AskRoster()
@@ -926,11 +977,15 @@ local function HideAll()
 	for frame in pairs(marks) do MarkHide(frame) end
 end
 
-function RD.RefreshAll()
-	if not RD.Enabled() then
-		HideAll()
-		return
-	end
+-- The full refresh walks every portrait, party frame and nameplate mark.
+-- GROUP_ROSTER_UPDATE fires constantly in game, so it runs at most once a
+-- second: a call inside the window queues one trailing refresh, so the last
+-- change always lands. Toggling off hides everything at once (below), and a
+-- forced call - the on-switch, and that trailing one - skips the wait.
+local refreshLast = -1
+local refreshQueued = false
+
+local function DoRefreshAll()
 	pcall(Install)
 	pcall(MapParty)
 	pcall(InstallNameplates)
@@ -943,10 +998,34 @@ function RD.RefreshAll()
 	for i = 1, #list do pcall(MarkUpdate, list[i]) end
 end
 
+function RD.RefreshAll(force)
+	if not RD.Enabled() then
+		HideAll()
+		return
+	end
+	local now = Now()
+	if not force and now then
+		if (now - refreshLast) < 1 then
+			if not refreshQueued and type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+				refreshQueued = true
+				C_Timer.After(1, function()
+					refreshQueued = false
+					pcall(RD.RefreshAll, true)
+				end)
+			end
+			return
+		end
+	end
+	refreshLast = now or refreshLast
+	DoRefreshAll()
+end
+
 function RD.SetEnabled(on)
 	if type(_G.OlympusMytikasDB) ~= "table" then _G.OlympusMytikasDB = {} end
 	_G.OlympusMytikasDB.rankDragons = on and true or false
-	RD.RefreshAll()
+	-- forced: the switch must feel instant both ways (off hides everything
+	-- right inside RefreshAll, on must not sit behind the throttle)
+	RD.RefreshAll(true)
 	RD.Report()
 end
 
@@ -1055,7 +1134,17 @@ ev:SetScript("OnEvent", function(_, event, arg1)
 		return
 	end
 	if event == "GUILD_ROSTER_UPDATE" or event == "PLAYER_GUILD_UPDATE" or event == "GROUP_ROSTER_UPDATE" then
-		if event ~= "GROUP_ROSTER_UPDATE" then pcall(RD.RefreshRoster) end
+		if event ~= "GROUP_ROSTER_UPDATE" then
+			-- The roster scan loops every member; the client can fire this
+			-- event several times in a burst, so scan at most once a second.
+			-- The cache stamp below still moves on every event, so the
+			-- per-unit ranks recomputed at the next refresh are never stale.
+			local now = Now()
+			if not now or not rosterScanAt or (now - rosterScanAt) >= 1 then
+				rosterScanAt = now
+				pcall(RD.RefreshRoster)
+			end
+		end
 		cacheStamp = cacheStamp + 1
 		rankCache = {}
 		RD.RefreshAll()

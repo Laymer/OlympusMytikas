@@ -332,9 +332,21 @@ Board.MANAGER_RANK = "Valar"
 Board.DENIED = "only the guild master or " .. Board.MANAGER_RANK ..
 	" can remove entries or clear what the bank owes"
 
+-- RankOf walks the whole roster, and it runs once per synced row via
+-- CanManage(sender) during a digest - a 100-row burst would otherwise
+-- scan the roster 100 times. A small TTL cache keyed by the name asked
+-- covers a whole burst; "" remembers a name that is not on the roster.
+local rankOfCache, rankOfCacheAt = {}, 0
 Board.RankOf = function(name)
 	if type(name) ~= "string" or name == "" then return nil end
 	if type(GetNumGuildMembers) ~= "function" or type(GetGuildRosterInfo) ~= "function" then return nil end
+	local now = Mono()
+	if now - rankOfCacheAt > 10 then rankOfCache, rankOfCacheAt = {}, now end
+	local hit = rankOfCache[name]
+	if hit ~= nil then
+		if hit.r == "" then return nil end
+		return hit.r, hit.i
+	end
 	local ok, count = pcall(GetNumGuildMembers)
 	if not ok or Secret(count) then return nil end
 	count = tonumber(count)
@@ -342,9 +354,11 @@ Board.RankOf = function(name)
 	for i = 1, count do
 		local good, member, rankName, rankIndex = pcall(GetGuildRosterInfo, i)
 		if good and not Secret(member, rankName, rankIndex) and SameName(member, name) then
+			rankOfCache[name] = { r = rankName, i = tonumber(rankIndex) }
 			return rankName, tonumber(rankIndex)
 		end
 	end
+	rankOfCache[name] = { r = "" }
 	return nil
 end
 
@@ -510,14 +524,16 @@ local function Store()
 	return s
 end
 
+local QueueRefreshMarks -- forward: the coalesced rescan lives with the
+                        -- nameplate events further down the file
 local function Bump(entry)
 	clock = clock + 1
 	entry.stamp = clock
 	DB().clock = clock
-	MapLib.pinDirty = true
 	-- A funding, removal or sync can change "is this nearby player wanted?" without any
-	-- nameplate event firing. Reconcile now instead of waiting up to half a second.
-	if ns.RefreshMarks then pcall(ns.RefreshMarks) end
+	-- nameplate event firing. Coalesced with the plate-event rescans; pinDirty is set
+	-- where a spot actually changes, because a stamp bump moves no map pin.
+	QueueRefreshMarks()
 end
 
 local function Observe(stamp)
@@ -1056,12 +1072,14 @@ local function StoreDeath(d)
 		if DeathKey(list[i]) == key then return nil end
 	end
 	list[#list + 1] = d
-	table.sort(list, function(a, b)
-		local x, y = tonumber(a.at) or 0, tonumber(b.at) or 0
-		if x ~= y then return x > y end
-		if (a.kname or "") ~= (b.kname or "") then return (a.kname or "") < (b.kname or "") end
-		return (a.kguid or "") < (b.kguid or "")
-	end)
+	-- The list is kept newest-first; a bounded walk to the insertion
+	-- point replaces a full sort of up to MAX_DEATHS rows per synced
+	-- death during a digest burst.
+	local i = #list
+	while i > 1 and (tonumber(list[i - 1].at) or 0) < (tonumber(d.at) or 0) do
+		list[i], list[i - 1] = list[i - 1], list[i]
+		i = i - 1
+	end
 	while #list > MAX_DEATHS do table.remove(list) end
 	return d
 end
@@ -1784,10 +1802,19 @@ ns.seenLevels = {}
 ns.RememberLevel = function(unit)
 	local guid = Ask(UnitGUID, unit)
 	if type(guid) ~= "string" or guid:sub(1, 7) ~= "Player-" then return nil end
+	-- One probe per unit per 5s: the nameplate sweep runs twice a second
+	-- over dozens of units, and a hidden level costs a tooltip read.
+	ns.levelProbed = ns.levelProbed or {}
+	local nowM = Mono()
+	local lastTry = ns.levelProbed[guid]
+	if lastTry and nowM - lastTry < 5 then
+		local row = ns.seenLevels[guid]
+		return row and row.level or nil
+	end
+	ns.levelProbed[guid] = nowM
 	local lv = ns.ReadLevel(unit)
 	if not lv then return nil end
-	local now = Clock()
-	ns.seenLevels[guid] = { level = lv, at = now }
+	ns.seenLevels[guid] = { level = lv, at = Clock() }
 	for g, row in pairs(ns.seenLevels) do
 		if now - (tonumber(row.at) or 0) > 120 then ns.seenLevels[g] = nil end
 	end
@@ -1847,6 +1874,29 @@ end
 -- letter or zone reading is needed on our side.
 -- Everything here lives on ns or inside the functions: this file is at Lua
 -- 5.1's 200-local cap.
+-- Our layer channel: LayerSwap runs its asks through a dedicated chat
+-- channel ("layer"); ours is "OlympusLayer". The addon joins it for
+-- every guildmate at login, asks go in there, and any member running
+-- this mod who can invite answers.
+ns.LAYER_CHANNEL = "OlympusLayer"
+ns.LAYER_CHANNEL_NAME = "olympuslayer"
+-- the channel is passworded so nobody can wander in by hand; the addon
+-- knows the password and joins with it at login (one line to change)
+ns.LAYER_CHANNEL_PASSWORD = "OlympusLayer7741"
+ns.LayerChannelId = function()
+	if type(GetChannelName) ~= "function" then return nil end
+	local ok, id = pcall(GetChannelName, ns.LAYER_CHANNEL)
+	if ok and type(id) == "number" and id > 0 then return id end
+	return nil
+end
+ns.JoinLayerChannel = function()
+	if ns.LayerChannelId() then return true end
+	local join = JoinPermanentChannel or JoinChannelByName
+	if type(join) ~= "function" then return false end
+	pcall(join, ns.LAYER_CHANNEL, ns.LAYER_CHANNEL_PASSWORD)
+	return ns.LayerChannelId() ~= nil
+end
+
 ns.SwapToLayer = function(entry)
 	local e = entry
 	if not e then
@@ -1878,64 +1928,65 @@ ns.SwapToLayer = function(entry)
 		return false
 	end
 	local killer = (type(e.name) == "string" and e.name ~= "") and e.name or "that killer"
+	-- the request has to be answered by the setter himself - his layer
+	-- is where the kill happened - so an offline setter is a dead end
 	do
-		-- the client refuses a whisper to someone who is not playing, so
-		-- check the guild roster's online flag first
 		local total = Ask(GetNumGuildMembers) or 0
 		for i = 1, total do
 			local okR, rn, _, _, _, _, _, _, _, rOnline = pcall(GetGuildRosterInfo, i)
 			if okR and type(rn) == "string" and SameName(rn, who) then
 				if rOnline ~= true then
-					Say("%s is offline - ask another guild member to invite you.", ns.ShortName(who))
+					Say("%s is offline - you can only join their layer while they are online.", ns.ShortName(who))
 					return false
 				end
 				break
 			end
 		end
 	end
-	-- Instant routes first. WoW's own request to join their group (the
-	-- right-click action) needs a real unit token - passing a spaced
-	-- full name makes the client look up just the first word and fail -
-	-- so use it only when the setter resolves to a visible unit, and
-	-- send the hidden whisper either way: the setter's addon invites us
-	-- straight back, which also works when they are solo. Accepting
-	-- either invite puts us on their layer.
-	local sent = false
-	local request = type(C_PartyInfo) == "table" and C_PartyInfo.RequestInviteFromUnit or nil
-	if type(request) == "function" then
-		local function norm(s)
-			if type(s) ~= "string" then return "" end
-			s = s:lower():gsub("%-", " "):gsub("%s+", " "):match("^%s*(.-)%s*$") or ""
-			local toks = {}
-			for t in s:gmatch("%S+") do toks[#toks + 1] = t end
-			if #toks > 2 then table.remove(toks) end
-			return table.concat(toks, " ")
+	-- The bounty setter's layer is where the kill happened, so the
+	-- request is addressed to him alone: a hidden note and a visible
+	-- line in the OlympusLayer channel, both naming him. Only his
+	-- client answers it by inviting - joining his group puts you on
+	-- his layer, with the killer.
+	local sentNote = false
+	if CanSend() then
+		local send = SendFn()
+		if send then
+			local ok, res = pcall(send, PREFIX, "I~" .. who .. "~" .. killer, "WHISPER", who)
+			sentNote = ok and res == 0
 		end
-		local want = norm(who)
-		local token = nil
-		local function probe(tok)
-			local n = Ask(UnitName, tok)
-			if type(n) == "string" and n ~= "" and want ~= "" and norm(n) == want then
-				token = tok
-				return true
-			end
-			return false
-		end
-		for _, tok in ipairs({ "target", "focus", "mouseover", "party1", "party2", "party3", "party4" }) do
-			if probe(tok) then break end
-		end
-		if not token then
-			for i = 1, 40 do
-				if probe("raid" .. i) or probe("nameplate" .. i) then break end
-			end
-		end
-		if token then sent = pcall(request, token) or sent end
 	end
-	if sent then
+	local sentChannel = false
+	local chatSend = type(C_ChatInfo) == "table" and C_ChatInfo.SendChatMessage or SendChatMessage
+	if type(chatSend) == "function" then
+		if not ns.LayerChannelId() and ns.JoinLayerChannel then pcall(ns.JoinLayerChannel) end
+		local chId = ns.LayerChannelId()
+		if chId then
+			local okC = pcall(chatSend, "Olympus layer invite for " .. killer .. " - " .. who .. ", please invite me", "CHANNEL", nil, chId)
+			sentChannel = okC
+		end
+	end
+	if sentNote then
 		Say("asked %s for an invite onto their layer.", who)
-		return true
+		ns.pendingLayerAsk = { who = who, at = Mono() }
+		if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+			C_Timer.After(10, function()
+				local p = ns.pendingLayerAsk
+				if p and p.who == who then
+					ns.pendingLayerAsk = nil
+					Say("no answer from %s's addon - they may be on an older version, or their Kill on Sight is off.", ns.ShortName(who))
+				end
+			end)
+		end
+		if sentChannel then
+			Say("the ask is also in the OlympusLayer channel for %s to answer.", ns.ShortName(who))
+		end
+	elseif sentChannel then
+		Say("the ask is in the OlympusLayer channel for %s to answer.", ns.ShortName(who))
+	else
+		Say("the ask did not go out - no addon channel and no OlympusLayer channel here.")
+		return false
 	end
-	ns.SendLayerAsk(who, killer, 1)
 	return true
 end
 
@@ -1951,6 +2002,16 @@ ns.SendLayerAsk = function(who, killer, attempt)
 	local ok, res = pcall(send, PREFIX, "I~" .. who .. "~" .. killer, "WHISPER", who)
 	if ok and res == 0 then
 		Say("asked %s for an invite onto their layer.", who)
+		ns.pendingLayerAsk = { who = who, at = Mono() }
+		if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+			C_Timer.After(10, function()
+				local p = ns.pendingLayerAsk
+				if p and p.who == who then
+					ns.pendingLayerAsk = nil
+					Say("no answer from %s's addon - they may be on an older version, or their Kill on Sight is off.", ns.ShortName(who))
+				end
+			end)
+		end
 		return true
 	end
 	if ok and res == 3 and attempt < 3 and type(C_Timer) == "table" then
@@ -1968,7 +2029,13 @@ end
 ns.HandleInviteAsk = function(text, sender)
 	local f = Fields(text)
 	if not f or f[1] ~= "I" then return end
-	if type(ns.Enabled) == "function" and not ns.Enabled() then return end
+	-- Kill on Sight off on this client: tell the asker instead of
+	-- dropping the request silently (LayerSwap answers every ask)
+	if type(ns.Enabled) == "function" and not ns.Enabled() then
+		local nsend = SendFn()
+		if nsend then pcall(nsend, PREFIX, "N~" .. Clean(sender, MAX_NAME) .. "~" .. MyName() .. "~kos off", "WHISPER", sender) end
+		return
+	end
 	-- addressed by exact full name (not the first-name shorthand), so
 	-- only the named setter acts even if a guildmate shares a first name
 	local function norm(s)
@@ -1980,7 +2047,14 @@ ns.HandleInviteAsk = function(text, sender)
 		return table.concat(toks, " ")
 	end
 	local addressed = norm(f[2])
-	if addressed == "" or addressed ~= norm(MyName()) then return end
+	local mine = norm(MyName())
+	-- the exact full name, or the same first name: the payload was built
+	-- through the roster on the asker's side, so a shared first name among
+	-- guildmates still resolves to one player, and a client whose
+	-- UnitFullName returns one word would otherwise never match
+	local hit = addressed ~= "" and (addressed == mine
+		or addressed:match("^(%S+)") == mine:match("^(%S+)"))
+	if not hit then return end
 	if Ask(IsInGuild) ~= true then return end
 	local who = Clean(sender, MAX_NAME)
 	if who == "" or SameName(who, MyName()) then return end
@@ -2015,8 +2089,61 @@ ns.HandleInviteAsk = function(text, sender)
 	local invite = (type(C_PartyInfo) == "table" and C_PartyInfo.InviteUnit) or InviteUnit
 	if type(invite) == "function" and pcall(invite, who) then
 		Say("invited %s for the %s bounty layer hop.", who, killer)
+		-- hidden ack so the asker knows the request landed (LayerSwap's
+		-- replyHeard): no answer within 10s reads as "their addon is old"
+		local asend = SendFn()
+		if asend then pcall(asend, PREFIX, "A~ok", "WHISPER", sender) end
 	else
 		Say("could not invite %s - invite them yourself.", who)
+	end
+end
+
+-- The setter's own answer: the channel ask names him, so only his
+-- client acts on it - inviting the asker into his group puts the asker
+-- on his layer, where the killer is.
+ns.HandleChannelAsk = function(sender, killer, addressee)
+	if type(ns.Enabled) == "function" and not ns.Enabled() then return end
+	if Ask(IsInGuild) ~= true then return end
+	local function norm(s)
+		if type(s) ~= "string" then return "" end
+		s = s:lower():gsub("%-", " "):gsub("%s+", " "):match("^%s*(.-)%s*$") or ""
+		local toks = {}
+		for t in s:gmatch("%S+") do toks[#toks + 1] = t end
+		if #toks > 2 then table.remove(toks) end
+		return table.concat(toks, " ")
+	end
+	local mine = norm(MyName())
+	local addressed = norm(addressee)
+	if addressed == "" or not (addressed == mine or addressed:match("^(%S+)") == mine:match("^(%S+)")) then return end
+	local who = Clean(sender, MAX_NAME)
+	if who == "" or SameName(who, MyName()) then return end
+	-- guild-only: the asker must be on our roster; upgrade a
+	-- first-name-only sender to the roster's full name for the invite
+	local known, full = false, nil
+	if type(GetNumGuildMembers) == "function" and type(GetGuildRosterInfo) == "function" then
+		local total = Ask(GetNumGuildMembers) or 0
+		for i = 1, total do
+			local rn = Ask(GetGuildRosterInfo, i)
+			if type(rn) == "string" and SameName(rn, who) then
+				known = true
+				if rn:find(" ") then full = Clean(rn, MAX_NAME) end
+				break
+			end
+		end
+	end
+	if not known then return end
+	if full then who = full end
+	if not who:find(" ") then return end
+	ns.lastInviteAsk = ns.lastInviteAsk or {}
+	local now = Mono()
+	if ns.lastInviteAsk["ch:" .. who] and now - ns.lastInviteAsk["ch:" .. who] < 30 then return end
+	ns.lastInviteAsk["ch:" .. who] = now
+	local grouped = Ask(UnitInParty, "player") == true or Ask(UnitInRaid, "player") == true
+	local leader = Ask(UnitIsGroupLeader, "player") == true or Ask(UnitIsPartyLeader, "player") == true
+	if grouped and not leader then return end
+	local invite = (type(C_PartyInfo) == "table" and C_PartyInfo.InviteUnit) or InviteUnit
+	if type(invite) == "function" and pcall(invite, who) then
+		Say("invited %s over for the %s bounty layer.", ns.ShortName(who), killer ~= "" and killer or "bounty")
 	end
 end
 
@@ -2639,11 +2766,10 @@ local function ApplyEntry(remote, sender)
 	-- dirty and a guildmate's map stays empty until he reloads or runs /kos pins by hand.
 	if remote.spot then MapLib.pinDirty = true end
 	-- A row arriving already funded must put its skull up on this client straight away.
-	if ns.RefreshMarks then pcall(ns.RefreshMarks) end
+	QueueRefreshMarks()
 	if tomb > 0 then s.removed[remote.guid] = nil end
 	stats.applied = stats.applied + 1
 	if not remote.quiet then Notify(remote, fresh) end
-	Trim()
 	RefreshIfShown()
 	return true
 end
@@ -2663,7 +2789,7 @@ local function ApplyRemoval(row, sender)
 	s.entries[guid] = nil
 	if stamp > (tonumber(s.removed[guid]) or -1) then s.removed[guid] = stamp end
 	MapLib.pinDirty = true
-	if ns.RefreshMarks then pcall(ns.RefreshMarks) end
+	QueueRefreshMarks()
 	RefreshIfShown()
 	return true
 end
@@ -2725,6 +2851,9 @@ local function Handle(payload, sender)
 			end
 		end
 	end
+	-- The prune is a full pairs() over entries and tombstones: once per
+	-- digest, not once per applied row.
+	Trim()
 end
 
 local function OnAddonMessage(prefix, text, dist, sender)
@@ -2738,7 +2867,19 @@ local function OnAddonMessage(prefix, text, dist, sender)
 	if dist == "WHISPER" and text:sub(1, 2) == "N~" then
 		local nf = Fields(text)
 		if nf and nf[2] and SameName(nf[2], MyName()) then
-			Say("%s is not their group leader, so no invite came - ask their leader to invite you.", ns.ShortName(nf[3] or "they"))
+			if nf[4] == "kos off" then
+				Say("%s has Kill on Sight turned off, so their addon cannot invite you - ask them to turn it on.", ns.ShortName(nf[3] or "they"))
+			else
+				Say("%s is not their group leader, so no invite came - ask their leader to invite you.", ns.ShortName(nf[3] or "they"))
+			end
+		end
+		return
+	end
+	if dist == "WHISPER" and text:sub(1, 2) == "A~" then
+		local p = ns.pendingLayerAsk
+		if p and SameName(sender, p.who) then
+			Say("%s's addon answered and invited you - accept the invite.", ns.ShortName(p.who))
+			ns.pendingLayerAsk = nil
 		end
 		return
 	end
@@ -3166,8 +3307,8 @@ end
 
 -- The line that goes to the officers. Short enough for one chat message: members who still owe
 -- the bank for a live bounty first, then the payments the bank has not handed over yet.
-local function OwedLine(limit)
-	local bank, ious = Debts(), Ious()
+local function OwedLine(limit, preBank)
+	local bank, ious = preBank or Debts(), Ious()
 	if #bank == 0 and #ious == 0 then return nil end
 	limit = limit or OFFICER_LIST
 	local bits = {}
@@ -3292,6 +3433,7 @@ end
 -- ============================================================================ deaths
 
 local deathSerial, lastDeathKey, lastWhy = 0, nil, "no death seen yet"
+local lastCaptureAt = 0
 local lastRecap, lastDeathAt = nil, nil
 local lastNoticeKey = nil
 
@@ -3455,6 +3597,10 @@ local function CaptureDeath(serial)
 	local key = guid .. "@" .. (kb.stamp and tostring(kb.stamp) or ("d" .. tostring(serial or deathSerial)))
 	if key == lastDeathKey then return true end
 	lastDeathKey = key
+	-- A capture that just succeeded must not re-parse the whole death
+	-- recap every 2s for the rest of the death screen (the watch and the
+	-- retry chain both keep calling while the recap is on screen).
+	lastCaptureAt = Mono()
 	local name = kb.name
 	if name == "" or not name:find(" ") then
 		local known = NameFromGUID(guid)
@@ -3514,6 +3660,9 @@ end
 -- (killer@stamp), so whichever path gets there first records the death and the other is a no-op.
 local function WatchDeath()
 	if Ask(UnitIsDeadOrGhost, "player") ~= true then return end
+	-- a death captured in the last 30s is already recorded: skip the
+	-- full recap re-parse the watch would otherwise repeat while dead
+	if lastCaptureAt > 0 and Mono() - lastCaptureAt < 30 then return end
 	pcall(CaptureDeath)
 end
 
@@ -3576,7 +3725,6 @@ local ROWS = 10
 local DEATH_ROWS = 5
 -- 18 px rows leave a real footer in each list. At 20 px the last row touched
 -- the constantly-changing spot and hint lines, which then wrapped over it.
-local MEDIA = "Interface\\AddOns\\OlympusMytikas\\Media\\"
 
 
 -- =====================================================================
@@ -3584,8 +3732,23 @@ local MEDIA = "Interface\\AddOns\\OlympusMytikas\\Media\\"
 -- calls land on the fresh page, and the sort helpers come across too.
 -- =====================================================================
 local refresh
+-- Coalesced: during a sync burst every applied row asks for a refresh,
+-- and a full board rebuild per row was a lag spike (a 100-row digest
+-- meant 100 rebuilds). One refresh per 0.1s serves the whole burst.
+local refreshQueued = false
 RefreshIfShown = function()
-	if refresh then pcall(refresh) end
+	if not refresh then return end
+	if refreshQueued then return end
+	refreshQueued = true
+	if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+		C_Timer.After(0.1, function()
+			refreshQueued = false
+			pcall(refresh)
+		end)
+	else
+		refreshQueued = false
+		pcall(refresh)
+	end
 end
 
 ns.RefundName = function(e)
@@ -3679,7 +3842,10 @@ ns.KosKey = function(value)
 	return plain ~= "" and plain or nil
 end
 
+local kosNameMapCache, kosNameMapAt = nil, 0
 ns.KosNameMap = function()
+	local now = Mono()
+	if now > 0 and kosNameMapCache and now - kosNameMapAt < 2 then return kosNameMapCache end
 	local map = {}
 	local seen = {}
 	for _, e in ipairs(ns.KosList()) do
@@ -3688,6 +3854,7 @@ ns.KosNameMap = function()
 			if key then map[key] = e end
 		end
 	end
+	kosNameMapCache, kosNameMapAt = map, now
 	return map
 end
 
@@ -4715,15 +4882,21 @@ local function RefreshMarks()
 		local ok, plate = pcall(C_NamePlate.GetNamePlateForUnit, unit)
 		if ok and type(plate) == "table" then
 			local guid = Guid(Ask(UnitGUID, unit))
-			ns.RememberLevel(unit)
 			local e = guid and Entry(guid) or nil
 			-- A hand-added Permanent KoS name has no GUID yet, so match the plate by its full name.
 			-- Bounty rows keep matching by GUID only; a name never borrows a stranger's row.
 			if not e then e = kosByName[ns.KosKey(Ask(UnitFullName, unit) or Ask(UnitName, unit)) or ""] end
 			-- An older row may have been saved with both numbers at 0. A target we can actually see
 			-- now is a real sighting, so fill what is missing; never fill from a name alone.
+			-- One fill attempt per row per 5s: a fill walks every visible unit token and can
+			-- read tooltips and the roster, so re-entering it twice a second was a spike.
 			if e and guid and e.guid == guid and ((tonumber(e.klevel) or 0) <= 0 or not ns.LayerFresh(e)) then
-				pcall(ns.FillKillerInfo, e)
+				ns.fillTried = ns.fillTried or {}
+				local nowM = Mono()
+				if nowM - (ns.fillTried[guid] or 0) >= 5 then
+					ns.fillTried[guid] = nowM
+					pcall(ns.FillKillerInfo, e)
+				end
 			end
 			if Ask(UnitIsPlayer, unit) ~= false and MarkWanted(e) then
 				seen[plate] = true
@@ -4930,12 +5103,45 @@ end)
 -- world pins; the minimap ones are harmless and stay.
 On("INPUT_DEVICE_INTERFACE_TRANSITION", function() MapLib.pinDirty = true end)
 
-On("NAME_PLATE_UNIT_ADDED", function() pcall(RefreshMarks) end)
-On("NAME_PLATE_UNIT_REMOVED", function() pcall(RefreshMarks) end)
+-- Plates churn constantly in combat: a full 40-plate rescan per
+-- add/remove event was a spike, so the rescan is coalesced to one per
+-- 0.25s however many plates came and went.
+local marksQueued = false
+QueueRefreshMarks = function()
+	if marksQueued then return end
+	marksQueued = true
+	if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+		C_Timer.After(0.25, function()
+			marksQueued = false
+			pcall(RefreshMarks)
+		end)
+	else
+		marksQueued = false
+		pcall(RefreshMarks)
+	end
+end
+On("NAME_PLATE_UNIT_ADDED", function() QueueRefreshMarks() end)
+On("NAME_PLATE_UNIT_REMOVED", function() QueueRefreshMarks() end)
 
 On("PLAYER_DEAD", function() OnPlayerDead() end)
 On("PARTY_KILL", function(a, b) OnPartyKill(a, b) end)
 On("CHAT_MSG_ADDON", function(prefix, text, dist, sender) OnAddonMessage(prefix, text, dist, sender) end)
+-- the visible ask in our own channel (LayerSwap's host scan): only
+-- lines from the OlympusLayer channel count, so nothing anywhere else
+-- can trigger a guild invite
+On("CHAT_MSG_CHANNEL", function(text, sender, _, channelName)
+	if type(text) ~= "string" or type(sender) ~= "string" then return end
+	if Secret(text, sender) then return end
+	if type(channelName) ~= "string" or channelName:lower() ~= ns.LAYER_CHANNEL_NAME then return end
+	local killer, addressee = text:match("^Olympus layer invite for (.+) %- (.+), please invite me$")
+	if not killer or not addressee then return end
+	if ns.HandleChannelAsk then pcall(ns.HandleChannelAsk, sender, Clean(killer, MAX_NAME), Clean(addressee, MAX_NAME)) end
+end)
+-- every guildmate joins the passworded channel at login
+On("PLAYER_LOGIN", function()
+	if Ask(IsInGuild) ~= true then return end
+	if ns.JoinLayerChannel then pcall(ns.JoinLayerChannel) end
+end)
 On("CHAT_MSG_GUILD", function(text, sender) OnGuildChat(text, sender) end)
 SLASH_KILLONSIGHT1 = "/kos"
 SLASH_KILLONSIGHT2 = "/killonsight"
@@ -5435,7 +5641,9 @@ OM.RegisterPage("kos", function(pf)
 
     ---------------------------------------------------------------- refreshers
     ui.refreshBoard = function()
-        local list = SortedEntries()
+        local allEntries = SortedEntries()
+        local boardCount = #allEntries
+        local list = allEntries
         if ui.tab == "perm" then list = ns.KosList() end
         if not ui.selected or not ui.selected.guid or not Entry(ui.selected.guid) then
             ui.selected = list[1]
@@ -5509,7 +5717,6 @@ OM.RegisterPage("kos", function(pf)
             ui.killerLine:SetText("")
             ui.detail:SetText("select an enemy on the board")
         end
-        local list2 = SortedEntries()
         local funded, want, live = 0, 0, 0
         for _, e2 in pairs(Store().entries) do
             if not e2.paid and not e2.refunded then
@@ -5518,21 +5725,24 @@ OM.RegisterPage("kos", function(pf)
                 if StateOf(e2) == "live" or StateOf(e2) == "claimed" then live = live + 1 end
             end
         end
+        -- one ledger build per refresh: OwedLine and the owed sum below
+        -- share it instead of scanning the entries table twice
+        local debtsNow = Debts and Debts() or {}
         if OwedLine then
-            local owedText = OwedLine(1) or ""
+            local owedText = OwedLine(1, debtsNow) or ""
             owedText = owedText:gsub("^%[KoS%] ", ""):gsub(" %- /kos owed$", "")
             if #owedText > 0 then owedText = owedText:sub(1, 1):upper() .. owedText:sub(2) end
             if #owedText > 88 then owedText = owedText:sub(1, 85) .. "..." end
             ui.owedLine:SetText(owedText)
         end
-        local d = Debts and Debts() or {}
+        local d = debtsNow
         local owedSum, settled = 0, 0
         for i = 1, #d do
             if d[i].kind == "monthly" or d[i].kind == "refund" then
                 owedSum = owedSum + d[i].amount
             end
         end
-        totals:SetText(#SortedEntries() .. " names - " .. Money(funded) .. " funded - pool "
+        totals:SetText(boardCount .. " names - " .. Money(funded) .. " funded - pool "
             .. Money(funded - math.floor(funded * 0.30 + 0.5)) .. " - owed " .. Money(owedSum))
         if ui.actionBtns and ui.actionBtns[3] then
             local ae = nil
@@ -5687,7 +5897,7 @@ OM.RegisterPage("kos", function(pf)
                 row:Hide()
             end
         end
-        ui.totals:SetText(#ns.KosList() .. " permanent names")
+        ui.totals:SetText(#list .. " permanent names")
     end
 
     ui.refreshFeed = function()

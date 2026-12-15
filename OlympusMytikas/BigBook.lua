@@ -157,10 +157,21 @@ local function CanSend()
 end
 
 -- ------------------------------------------------------------------- data
+-- Sorted-list cache: the list render, /bog list and the sync burst all want
+-- the same sorted order - build it once and drop it only when the records
+-- table actually changes (apply, forgive, or an externally wiped table).
+local sortedCache = nil
+local function InvalidateSorted()
+	sortedCache = nil
+end
+
 local function DB()
 	_G.BigBookDB = _G.BigBookDB or {}
 	local db = _G.BigBookDB
-	db.records = type(db.records) == "table" and db.records or {}
+	if type(db.records) ~= "table" then
+		db.records = {}
+		InvalidateSorted()
+	end
 	db.removed = type(db.removed) == "table" and db.removed or {}
 	return db
 end
@@ -202,6 +213,7 @@ local function ApplyRecord(rec)
 	end
 	if rec.short == "" then rec.short = rec.reason end
 	db.records[k] = rec
+	InvalidateSorted()
 	return true
 end
 
@@ -212,6 +224,7 @@ local function ApplyForgive(name, ts)
 	ts = CleanField(ts, 20)
 	if not db.removed[k] or ts > db.removed[k] then db.removed[k] = ts end
 	db.records[k] = nil
+	InvalidateSorted()
 	return true
 end
 
@@ -233,12 +246,14 @@ local function AddNote(name, text, ts, by)
 end
 
 local function SortedRecords()
+	if sortedCache then return sortedCache end
 	local out = {}
 	for _, r in pairs(DB().records) do out[#out + 1] = r end
 	table.sort(out, function(a, b)
 		if a.level ~= b.level then return a.level > b.level end
 		return Key(a.name) < Key(b.name)
 	end)
+	sortedCache = out
 	return out
 end
 
@@ -394,6 +409,40 @@ local function IsSelected(key)
 	return S.selected == key
 end
 
+-- Selection highlight without a list rebuild: clicking a row used to tear
+-- down and recreate every row just to move one highlight bar.
+local function UpdateRowHighlight()
+	for i = 1, #ui.rows do
+		local r = ui.rows[i]
+		if r and r.bg and r.bg.SetColorTexture then
+			if r.key and IsSelected(r.key) then
+				pcall(r.bg.SetColorTexture, r.bg, soft[1], soft[2], soft[3], 0.35)
+			else
+				pcall(r.bg.SetColorTexture, r.bg, 1, 1, 1, 0)
+			end
+		end
+	end
+end
+
+-- Coalesced refresh: a guild sync burst applies one row per message, but the
+-- book only needs ONE rebuild. Queue a dirty-flag refresh 0.1s out so N rows
+-- arriving together cost a single RenderAll, not N.
+local refreshQueued = false
+local function QueueRefresh()
+	if not S.shown or S.form then return end
+	if refreshQueued then return end
+	refreshQueued = true
+	if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+		C_Timer.After(0.1, function()
+			refreshQueued = false
+			if S.shown and not S.form then RenderAll() end
+		end)
+	else
+		refreshQueued = false
+		RenderAll()
+	end
+end
+
 local function RenderDetail()
 	if not ui.detailName then return end
 	local rec = S.selected and FindRecord(S.selected) or nil
@@ -469,6 +518,8 @@ local function RenderList()
 		ui.rows[#ui.rows + 1] = row
 		local bg = row:CreateTexture(nil, "BACKGROUND", nil, 1)
 		bg:SetAllPoints(row)
+		row.bg = bg
+		row.key = Key(rec.name)
 		if IsSelected(Key(rec.name)) then
 			pcall(bg.SetColorTexture, bg, soft[1], soft[2], soft[3], 0.35)
 		else
@@ -492,9 +543,9 @@ local function RenderList()
 		lvl:SetPoint("RIGHT", row, "RIGHT", -10, 0)
 		lvl:SetWidth(130)
 		row:SetScript("OnClick", function()
-			S.selected = Key(rec.name)
+			S.selected = row.key
 			S.strikeKey = nil
-			RenderList()
+			UpdateRowHighlight()
 			RenderDetail()
 		end)
 		y = y - 38
@@ -515,7 +566,7 @@ local function Select(name)
 	S.selected = Key(rec.name)
 	S.strikeKey = nil
 	if ui.listChild and not S.form then
-		RenderList()
+		UpdateRowHighlight()
 		RenderDetail()
 	end
 	return true
@@ -1088,10 +1139,9 @@ evf:RegisterEvent("INPUT_DEVICE_INTERFACE_TRANSITION")
 evf:SetScript("OnEvent", function(_, event, prefix, msg)
 	if event == "CHAT_MSG_ADDON" then
 		if prefix == PREFIX and type(msg) == "string" then
-			local before = DB().records[Key(NamePart(SplitTabs(msg)[4] or ""))] ~= nil
-			if Receive(msg, "") then
-				if S.shown and not S.form then RenderAll() end
-			end
+			-- Receive applies at most one row; QueueRefresh coalesces the
+			-- whole burst into a single rebuild (see QueueRefresh above).
+			if Receive(msg, "") then QueueRefresh() end
 		end
 		return
 	end

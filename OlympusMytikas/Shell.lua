@@ -10,6 +10,25 @@ local shell, content, active
 local tabButtons, pages = {}, {}
 local officersRefresh
 
+-- One redraw per burst: several credit/answer messages can land in the same
+-- instant, and a full row rebuild (labels made and released) per message was
+-- a visible hitch during a sync burst. Everything that wants the officers
+-- page repainted calls this instead of officersRefresh directly.
+local officersRefreshDirty = false
+local function OfficersRefreshSoon()
+	if officersRefreshDirty then return end
+	officersRefreshDirty = true
+	if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+		C_Timer.After(0.1, function()
+			officersRefreshDirty = false
+			if officersRefresh then pcall(officersRefresh) end
+		end)
+	else
+		officersRefreshDirty = false
+		if officersRefresh then pcall(officersRefresh) end
+	end
+end
+
 -- ---------------------------------------------------------------- tabs
 -- Order, left to right: Start here, Recruit, Kill on Sight - and the KoS
 -- pill sits at the end of the bar as a button, not a fourth tab.
@@ -270,7 +289,7 @@ function OM.Show(key)
 	active = key
 	if OlympusMytikasDB == nil then OlympusMytikasDB = {} end
 	OlympusMytikasDB.lastTab = key
-	if key == "officers" and officersRefresh then pcall(officersRefresh) end
+	if key == "officers" then OfficersRefreshSoon() end
 	shell:Show()
 	return shell
 end
@@ -639,7 +658,7 @@ local function MyVersion()
 	if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
 		v = GetAddOnMetadata("OlympusMytikas", "Version")
 	end
-	if type(v) ~= "string" or v == "" then v = "2.1.15" end
+	if type(v) ~= "string" or v == "" then v = "2.1.16" end
 	return v
 end
 
@@ -833,7 +852,7 @@ local function FinishSweep()
 	table.sort(missing, function(a, b) return tostring(a.name) < tostring(b.name) end)
 	table.sort(answered, function(a, b) return tostring(a.name or a) < tostring(b.name or b) end)
 	installReport = { at = VerNow(), checked = checked, missing = missing, answered = answered }
-	if officersRefresh then pcall(officersRefresh) end
+	OfficersRefreshSoon()
 end
 
 local function StartSweep()
@@ -919,7 +938,7 @@ local function CreditInvite(name, byName, broadcast)
 	if RecordCredit(key, by) and broadcast then
 		SendVersion("I\t" .. key .. "\t" .. tostring(by), "GUILD")
 	end
-	if officersRefresh then pcall(officersRefresh) end
+	OfficersRefreshSoon()
 	return true
 end
 
@@ -1272,8 +1291,8 @@ local function BankSnapshotNow(fromSettle)
 	local enc = {}
 	for _, it in ipairs(items) do
 		if (tonumber(it.itemId) or 0) > 0 then
-			enc[#enc + 1] = string.format("%d.%d:%d:%d:%d",
-				it.tab, it.slot, it.count, it.quality or 0, tonumber(it.itemId) or 0)
+			enc[#enc + 1] = it.tab .. "." .. it.slot .. ":" .. it.count .. ":"
+				.. (it.quality or 0) .. ":" .. (tonumber(it.itemId) or 0)
 		end
 	end
 	local joined = table.concat(enc, ";")
@@ -1562,9 +1581,9 @@ SendStoredBankSnapshot = function(singlePass)
 		local enc = {}
 		for _, it in ipairs(snap.items) do
 			if (tonumber(it.tab) or 1) == tabNo and (tonumber(it.itemId) or 0) > 0 then
-				enc[#enc + 1] = string.format("%d.%d:%d:%d:%d",
-					tabNo, tonumber(it.slot) or 1, tonumber(it.count) or 1,
-					tonumber(it.quality) or 0, tonumber(it.itemId) or 0)
+				enc[#enc + 1] = tabNo .. "." .. (tonumber(it.slot) or 1) .. ":"
+					.. (tonumber(it.count) or 1) .. ":" .. (tonumber(it.quality) or 0)
+					.. ":" .. (tonumber(it.itemId) or 0)
 			end
 		end
 		if #enc == 0 then return end
@@ -1679,7 +1698,7 @@ local function FinishLogScan(events)
 		end
 	end
 	pcall(BankGuildRoster)
-	if officersRefresh then pcall(officersRefresh) end
+	OfficersRefreshSoon()
 end
 
 local function OnGuildLogUpdate()
@@ -1983,7 +2002,7 @@ local function OnVersionMessage(prefix, msg, dist, sender)
 		-- rest after the tab is who invited them
 		local by = rest:match("\t(.+)$") or sender
 		RecordCredit(v, by)
-		if officersRefresh then pcall(officersRefresh) end
+		OfficersRefreshSoon()
 		return
 	end
 	if kind == "P" then
@@ -2368,7 +2387,7 @@ OM.RegisterPage("stats", function(p)
 
 	local title = OM.Label(child, 16, "Guild statistics", ink[1], ink[2], ink[3], "LEFT", nil, true)
 	title:SetPoint("TOPLEFT", child, "TOPLEFT", 24, -30)
-	local note = OM.Label(child, 10, "scroll for more - snapshot refreshes when you reopen", sub[1], sub[2], sub[3])
+	local note = OM.Label(child, 10, "scroll for more - snapshot refreshes when you reopen (at most every 15s)", sub[1], sub[2], sub[3])
 	note:SetPoint("TOPLEFT", child, "TOPLEFT", 24, -52)
 	if sf.SetScrollChild then pcall(sf.SetScrollChild, sf, child) end
 	sf:SetScript("OnMouseWheel", function(self, delta)
@@ -2545,6 +2564,7 @@ OM.RegisterPage("stats", function(p)
 	CardTitle(poolCard, "Monthly prize pool")
 	local poolBars = DynBars(poolCard, 6, 40)
 
+	local statsLastDraw = -9999
 	local function RefreshStats()
 		pcall(BankGuildRoster)
 		local total, online = 0, 0
@@ -2560,15 +2580,16 @@ OM.RegisterPage("stats", function(p)
 			local ok, v = pcall(GetNumGuildMembers)
 			if ok and type(v) == "number" then n = v end
 		end
+		-- one shared row reader instead of a fresh pcall closure per member
+		local function ReadRosterRow(i)
+			local _nm, _rk, _ri, _lvl, _cls, _zone, _note, _off, _on, _st, _cf, _ap, _dk, _last =
+				GetGuildRosterInfo(i)
+			return _nm, _lvl, _cls, _on, _last, _rk, _ri, _ap
+		end
 		for i = 1, n do
-			local nm, lvl, cls, isOn, lastSec, rankNm, rankIdx, achPts =
-				nil, nil, nil, nil, nil, nil, nil, nil
-			pcall(function()
-				local _nm, _rk, _ri, _lvl, _cls, _zone, _note, _off, _on, _st, _cf, _ap, _dk, _last =
-					GetGuildRosterInfo(i)
-				nm, lvl, cls, isOn, lastSec = _nm, _lvl, _cls, _on, _last
-				rankNm, rankIdx, achPts = _rk, _ri, _ap
-			end)
+			local okR, nm, lvl, cls, isOn, lastSec, rankNm, rankIdx, achPts =
+				pcall(ReadRosterRow, i)
+			if not okR then nm = nil end
 			if nm then
 				total = total + 1
 				local onNow = isOn == true
@@ -2914,9 +2935,30 @@ OM.RegisterPage("stats", function(p)
 			end
 		end
 		FillDyn(poolBars, poolList, poolMax, function(e) return e.text end)
+		statsLastDraw = VerNow()
 	end
-	p:SetScript("OnShow", function() pcall(RefreshStats) end)
-	pcall(RefreshStats)
+	-- Reopening the tab (or the window) re-fires OnShow: a full rebuild of
+	-- the snapshot (roster walk, every sort, board + death-feed scans) inside
+	-- 15s of the last one is wasted work, so the drawn numbers stand. And the
+	-- rebuild runs 0.1s later, so the page paints before the heavy loop.
+	local statsRefreshPending = false
+	local function RefreshStatsSoon(force)
+		local nowS = VerNow()
+		if not force and nowS - statsLastDraw < 15 then return end
+		if statsRefreshPending then return end
+		statsRefreshPending = true
+		if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+			C_Timer.After(0.1, function()
+				statsRefreshPending = false
+				pcall(RefreshStats)
+			end)
+		else
+			statsRefreshPending = false
+			pcall(RefreshStats)
+		end
+	end
+	p:SetScript("OnShow", function() RefreshStatsSoon() end)
+	RefreshStatsSoon(true)
 end)
 
 -- ---- guild bank snapshot page (officers only) --------------------------------
@@ -3179,7 +3221,24 @@ OM.RegisterPage("bank", function(p)
 			end
 		end
 	end)
-	OM.OnBankUpdated = function() pcall(RefreshBank) end
+	-- The wire can fire this many times in a burst: one "J" per finished tab
+	-- (twice per tab with the repeat pass) and GET_ITEM_INFO_RECEIVED once per
+	-- resolved icon. A full 98-slot repaint per call was a visible hitch, so
+	-- callers land on one redraw 0.1s later.
+	local bankRefreshDirty = false
+	OM.OnBankUpdated = function()
+		if bankRefreshDirty then return end
+		bankRefreshDirty = true
+		if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+			C_Timer.After(0.1, function()
+				bankRefreshDirty = false
+				pcall(RefreshBank)
+			end)
+		else
+			bankRefreshDirty = false
+			pcall(RefreshBank)
+		end
+	end
 	pcall(RefreshBank)
 end)
 

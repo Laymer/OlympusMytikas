@@ -1,3 +1,20 @@
+Olympus Mytikas 2.1.16 for WoW Forever 1.60.1
+
+Fixed: stutter and lag spikes cleaned up across the addon. Board updates that used to rebuild the whole bounty board once per synced row now do it once per burst; the nameplate badge sweep probes each player's level far less often; the permanent-name lookup is cached; nameplate add/remove no longer rescans all 40 plates per plate; and the rank-dragon refresh no longer reruns on every guild-roster update storm.
+
+Changed: Ask layer invite now works like LayerSwap, guild-only. Select a bounty, press the button, and the request goes to the person who set that bounty - a hidden whisper plus a visible line in the new OlympusLayer channel. Only the setter's client answers it: his addon invites you into his group, and accepting puts you on his layer, where the killer is. Nobody else answers the request.
+
+New: the passworded OlympusLayer chat channel. Every guildmate joins it automatically at login; it exists just for layer requests.
+
+Changed: the install check on the Leadership tab now shows each guildmate's addon version and flags outdated ones.
+
+Install.
+1. Extract the zip into your AddOns folder - it replaces the old Olympus Mytikas folder.
+2. Restart the game fully (not /reload) so the new art and fonts load.
+3. Open it with /mytikas, the minimap button or your keybinds.
+
+---
+
 Olympus Mytikas 2.1.15 for WoW Forever 1.60.1
 
 Changed: Ask layer invite now mirrors LayerSwap's method, guild-only. It sends WoW's built-in request to join the group of the person who set the bounty when they resolve to a unit, plus a hidden addon whisper that their client answers with an automatic invite onto their layer. It checks the setter's online status first and reports the real send result. Both clients need this version for the hidden route.

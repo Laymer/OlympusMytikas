@@ -512,7 +512,10 @@ local function OnUpdateHandler(frame, elapsed)
         UpdateMinimapPins(queueFullUpdate)
         last_update = 0
         queueFullUpdate = false
-    else
+    elseif minimapPinCount > 0 then
+        -- with zero active pins the placement pass is a no-op (it early-returns
+        -- after GetZoom); skip the per-frame call entirely while there is
+        -- nothing to place
         UpdateMinimapIconPosition()
     end
 end
