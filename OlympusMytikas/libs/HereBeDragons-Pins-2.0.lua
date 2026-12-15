@@ -47,7 +47,7 @@ local WORLD_MAP_ID = 947
 
 -- upvalue lua api
 local cos, sin, max = math.cos, math.sin, math.max
-local type, pairs = type, pairs
+local type, pairs, next = type, pairs, next
 
 -- upvalue wow api
 local GetPlayerFacing = GetPlayerFacing

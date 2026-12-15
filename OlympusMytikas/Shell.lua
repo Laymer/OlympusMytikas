@@ -658,7 +658,7 @@ local function MyVersion()
 	if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
 		v = GetAddOnMetadata("OlympusMytikas", "Version")
 	end
-	if type(v) ~= "string" or v == "" then v = "2.1.21" end
+	if type(v) ~= "string" or v == "" then v = "2.1.22" end
 	return v
 end
 
@@ -1184,6 +1184,19 @@ local function BankShownTab()
 	return shown
 end
 
+-- One shared per-slot reader: the capture used to build a fresh pcall
+-- closure for every one of the 98 slots on every queried tab of every
+-- settle pass (and every RefreshBank while an officer sat at the bank).
+local function BankSlotRaw(tab, slot)
+	local a = { GetGuildBankItemInfo(tab, slot) }
+	return a[1], a[2], a[5]
+end
+local function ReadBankSlot(tab, slot)
+	local ok, texture, count, quality = pcall(BankSlotRaw, tab, slot)
+	if not ok then return nil, nil, nil end
+	return texture, count, quality
+end
+
 local function BankSnapshotNow(fromSettle)
 	-- anyone at the bank may snapshot+send; only leadership stores/views
 	-- (receivers and the bank page gate on IsOfficer)
@@ -1232,11 +1245,7 @@ local function BankSnapshotNow(fromSettle)
 		if bankQueried[tab] then
 			local tabItems = {}
 			for slot = 1, 98 do
-				local texture, count, quality = nil, nil, nil
-				pcall(function()
-					local a = { GetGuildBankItemInfo(tab, slot) }
-					texture, count, quality = a[1], a[2], a[5]
-				end)
+				local texture, count, quality = ReadBankSlot(tab, slot)
 				count = tonumber(count) or 0
 				if texture and count > 0 then
 					local link = nil
@@ -1765,6 +1774,12 @@ end
 -- Pins expire after 90s. Sharing is OFF until /mytikas track on.
 local trackTicker = false
 local tracked = {}
+-- what the map pins currently show: a nil signature means nothing drawn
+-- yet. Sites that change the tracked set (a position recorded, a pin
+-- dropped) mark the draw dirty so the 15s refresh repaints; when nothing
+-- changed the refresh is skipped entirely.
+local trackDrawnSig = nil
+local trackDirty = true
 local lastSentPos, lastSentAt = nil, -9999
 -- OneForAll/OpenMap wire compatibility (protocol only, our own code):
 -- OFAGuildPos "P\tmap\tx*10000\ty*10000\tCLASS\tlevel\ttoken" / "X" gone,
@@ -1874,9 +1889,11 @@ local function RecordTracked(sender, mapID, x, y, src, cls, lvl)
 		if ok and SweepKey(myName) == key then return end
 	end
 	local t = tracked[key] or {}
+	local moved = not (t.map == mapID and t.x == x and t.y == y)
 	t.name = tostring(sender):gsub("%-.*$", "")
 	t.map, t.x, t.y, t.at, t.src, t.cls, t.lvl = mapID, x, y, VerNow(), src, cls, lvl
 	tracked[key] = t
+	if moved then trackDirty = true end
 end
 
 local function RecordPosition(sender, rest)
@@ -1894,7 +1911,7 @@ local function OnOFAPosition(msg, sender)
 	local rest = msg:sub(3)
 	if kind == "X" then
 		local key = SweepKey(sender)
-		if key then tracked[key] = nil end
+		if key then tracked[key] = nil trackDirty = true end
 		return
 	end
 	if kind == "P" then
@@ -1906,7 +1923,7 @@ local function OnOFAPosition(msg, sender)
 	elseif kind == "I" then
 		-- inside a dungeon/raid: drop any stale outdoor pin for them
 		local key = SweepKey(sender)
-		if key then tracked[key] = nil end
+		if key then tracked[key] = nil trackDirty = true end
 	end
 end
 
@@ -1915,7 +1932,7 @@ local function OnOpenMapPosition(msg, sender)
 	if type(msg) ~= "string" then return end
 	if msg:sub(1, 2) == "L0" then
 		local key = SweepKey(sender)
-		if key then tracked[key] = nil end
+		if key then tracked[key] = nil trackDirty = true end
 		return
 	end
 	local mapS, xS, yS, cls, lvlS = msg:sub(4):match("^([^\t]+)\t([^\t]+)\t([^\t]+)\t([^\t]*)\t([^\t]+)$")
@@ -1958,16 +1975,47 @@ local function MakeTrackPin()
 	return { world = one(24), mini = one(18) }
 end
 
+-- A stable description of what is currently drawn: the tracked set's keys
+-- sorted, each entry's map/x/y and whether it is skipped right now (its
+-- owner's own addon draws instead of us), plus the earliest moment any
+-- entry expires. The 15s refresh only releases and re-adds the pins when
+-- this changes - a guildmate appeared/moved/gone, a visibility change, or
+-- an expiry coming due - instead of rebuilding every pin every tick.
+local function TrackDrawSig()
+	local ofaOn = OneForAllLoaded()
+	local omOn = AddonLoaded("OpenMap")
+	local keys, parts = {}, {}
+	local nextExpire = math.huge
+	for k in pairs(tracked) do keys[#keys + 1] = k end
+	table.sort(keys)
+	for i = 1, #keys do
+		local k = keys[i]
+		local t = tracked[k]
+		local ttl = t.src == "ofa" and 180 or t.src == "openmap" and 150 or 90
+		local expire = (t.at or 0) + ttl
+		if expire < nextExpire then nextExpire = expire end
+		local skip = (t.src == "ofa" and ofaOn) or (t.src == "openmap" and omOn)
+		parts[#parts + 1] = k .. "|" .. tostring(t.map) .. "|" .. tostring(t.x)
+			.. "|" .. tostring(t.y) .. "|" .. (skip and "s" or "d")
+	end
+	return table.concat(parts, ";"), nextExpire
+end
+
 local function RefreshTrackPins()
 	local pins = TrackPinsLib()
 	if not pins then return end
+	local sigAt, expireAt = TrackDrawSig()
+	local nowS = VerNow()
+	if not trackDirty and sigAt == trackDrawnSig and nowS < expireAt then return end
+	trackDirty = false
+	trackDrawnSig = sigAt
 	pcall(pins.RemoveAllWorldMapIcons, pins, TrackPins)
 	pcall(pins.RemoveAllMinimapIcons, pins, TrackPins)
 	for _, pair in ipairs(TrackPins.frames) do
 		pair.world:Hide() pair.mini:Hide()
 		pair.world.entry, pair.mini.entry = nil, nil
 	end
-	local now = VerNow()
+	local now = nowS
 	local idx = 0
 	for key, t in pairs(tracked) do
 		local ttl = t.src == "ofa" and 180 or t.src == "openmap" and 150 or 90
@@ -3120,7 +3168,11 @@ OM.RegisterPage("bank", function(p)
 	end
 
 	RefreshBank = function()
-		pcall(BankSnapshotNow)
+		-- capture only while the real bank is open: the settle path (which
+		-- runs on close too) reaches BankSnapshotNow directly, but icon/name
+		-- resolutions and received "J" chunks used to re-run the full
+		-- 98-slot capture scan here against a closed bank, every burst
+		if bankOpen then pcall(BankSnapshotNow) end
 		local gs = GStats()
 		local snap = gs.bankItems
 		local money = gs.bankMoney

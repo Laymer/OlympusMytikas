@@ -1,3 +1,20 @@
+Olympus Mytikas 2.1.22 for WoW Forever 1.60.1
+
+Fixed: the OlympusLayer chat channel no longer pops a password box at login for players the game still remembered it from before it had one. The addon now leaves and rejoins the channel with the password, so the game stores it and stops asking.
+
+New: when someone leaves the guild, your client posts /spit into guild chat straight away - the addon reads the leave message the moment the game posts it, and only the guild master's client sends it.
+
+Changed: a performance pass across the addon. The bounty board's permanent-name lookup no longer sorts the whole board twice a second; map pins only rebuild when they actually change; the sighted-player level sweep runs at half the rate; the guild book's sync pump no longer stacks parallel timer chains during bursts; recruiting caches its repeated lookups; the leadership track pins only redraw when something actually changed; and the rank dragons cache their pet and ElvUI dressing so steady refreshes cost near nothing.
+
+Changed: the two paper textures are half resolution - the window art looks the same but loads far faster and uses a quarter of the memory.
+
+Install.
+1. Extract the zip into your AddOns folder - it replaces the old Olympus Mytikas folder.
+2. Restart the game fully (not /reload) so the new art and fonts load.
+3. Open it with /mytikas, the minimap button or your keybinds.
+
+---
+
 Olympus Mytikas 2.1.21 for WoW Forever 1.60.1
 
 New: the rank dragons now work on ElvUI. ElvUI replaces the Blizzard frames the dragons were dressed on, so its users saw nothing - the new box dragon is drawn to the shape of an ElvUI unit frame (a solid scale-patterned line across the top, the stamped scales down the sides, nothing along the bottom) and hangs on the frame box itself: your player frame, target, focus and the party buttons, tinted to your rank from one file. The pet frame is never dressed and nothing is drawn below the box, so the cat box underneath is never covered. It follows the dragons on/off setting and ElvUI moving or resizing frames.

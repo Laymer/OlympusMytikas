@@ -56,8 +56,18 @@ local function NamePart(s)
 	return Trim(t)
 end
 
+-- Key() runs per message received, per sort comparison and per rendered row -
+-- all on the same handful of names. Memoize the pure string work per input.
+local keyMemo = {}
 local function Key(name)
-	return NamePart(name):lower()
+	local s = tostring(name or "")
+	if s == "" then return "" end
+	local c = keyMemo[s]
+	if c == nil then
+		c = NamePart(s):lower()
+		keyMemo[s] = c
+	end
+	return c
 end
 
 local function PlayerName()
@@ -222,9 +232,14 @@ local function ApplyForgive(name, ts)
 	local k = Key(name)
 	if k == "" then return false end
 	ts = CleanField(ts, 20)
-	if not db.removed[k] or ts > db.removed[k] then db.removed[k] = ts end
-	db.records[k] = nil
-	InvalidateSorted()
+	-- Only drop the sorted cache when something actually changed: a sync
+	-- burst replays forgiven pages we already hold, and each of those used
+	-- to invalidate the cache for nothing.
+	local had = db.removed[k]
+	local changed = false
+	if not had or ts > had then db.removed[k] = ts; changed = true end
+	if db.records[k] then db.records[k] = nil; changed = true end
+	if changed then InvalidateSorted() end
 	return true
 end
 
@@ -275,14 +290,47 @@ local function MsgNote(name, text, ts, by)
 end
 
 local sendQueue = {}
+local qHead = 0      -- entries before qHead were already sent
+local pumping = false -- a chained timer is already draining the queue
+local function QueueLen()
+	return #sendQueue - qHead
+end
+
 local function PumpQueue()
-	while #sendQueue > 0 do
-		local msg = table.remove(sendQueue, 1)
+	-- One chain at a time: every Broadcast used to arm its own C_Timer
+	-- chain, so a sync burst that overlapped user actions ran several
+	-- chains in parallel (multiplied send rate, more timers than work).
+	-- A queued item's own call still sends it at once (low latency for
+	-- user actions), but only the first caller arms the chain ticker -
+	-- the rest return instead of piling on more timers.
+	while QueueLen() > 0 do
+		local msg = sendQueue[qHead + 1]
+		qHead = qHead + 1
+		-- NOTE: consumed slots stay in place (never nilled): nil holes make
+		-- Lua's # operator unreliable on this table, and QueueLen + the
+		-- sendQueue[#sendQueue + 1] append sites both depend on # being the
+		-- dense tail. The consumed prefix is released by the full-drain
+		-- reset below.
 		if CanSend() then pcall(SendFn(), PREFIX, msg, "GUILD") end
-		if #sendQueue > 0 and type(C_Timer) == "table" and type(C_Timer.After) == "function" then
-			C_Timer.After(0.12, PumpQueue)
-			return
+		if QueueLen() > 0 then
+			if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+				if not pumping then
+					pumping = true
+					C_Timer.After(0.12, function()
+						pumping = false
+						PumpQueue()
+					end)
+				end
+				return
+			end
+			-- no timer support: keep draining synchronously
 		end
+	end
+	-- fully drained: release the consumed prefix so the table cannot grow
+	-- across a session of bursts
+	if qHead > 0 then
+		sendQueue = {}
+		qHead = 0
 	end
 end
 
@@ -312,6 +360,17 @@ local function Receive(msg, sender)
 	local f = SplitTabs(msg)
 	local kind = f[1]
 	if kind == "A" then
+		-- Burst fast path: most A messages in a sync burst are copies we
+		-- already hold (same or older ts). Reject those BEFORE the full
+		-- CleanRecord pass - ApplyRecord still re-checks both gates after
+		-- cleaning, so this is a pure pre-filter, never a replacement.
+		local db = DB()
+		local k = Key(f[4])
+		local ts = CleanField(f[2], 20)
+		local gone = db.removed[k]
+		if gone and gone >= ts then return false end
+		local old = db.records[k]
+		if old and ts < (old.ts or "") then return false end
 		return ApplyRecord({
 			ts = f[2], by = f[3] ~= "" and f[3] or sender, name = f[4], surname = f[5],
 			level = f[6], class = f[7], where = f[8], date = f[9], reason = f[10],
@@ -366,12 +425,28 @@ for i = 1, 5 do
 	LEVELS[i].rgbOrig = { c[1], c[2], c[3] }
 end
 
+-- LevelRGB runs once per list row and per detail render. The result only
+-- depends on (level, light/dark), so cache the table instead of building
+-- two fresh tables every call. Callers only READ the returned table.
+local levelRGBCache = {}
 local function LevelRGB(i)
-	local o = (LEVELS[i] and LEVELS[i].rgbOrig) or { 0.5, 0.5, 0.5 }
-	if OM.DARK then
-		return { o[1] + (0.94 - o[1]) * 0.45, o[2] + (0.62 - o[2]) * 0.45, o[3] + (0.50 - o[3]) * 0.45 }
+	local mode = OM.DARK and 1 or 0
+	local bucket = levelRGBCache[i]
+	if not bucket then
+		bucket = {}
+		levelRGBCache[i] = bucket
 	end
-	return { o[1], o[2], o[3] }
+	local c = bucket[mode]
+	if not c then
+		local o = (LEVELS[i] and LEVELS[i].rgbOrig) or { 0.5, 0.5, 0.5 }
+		if OM.DARK then
+			c = { o[1] + (0.94 - o[1]) * 0.45, o[2] + (0.62 - o[2]) * 0.45, o[3] + (0.50 - o[3]) * 0.45 }
+		else
+			c = { o[1], o[2], o[3] }
+		end
+		bucket[mode] = c
+	end
+	return c
 end
 
 local S = {
@@ -443,14 +518,19 @@ local function QueueRefresh()
 	end
 end
 
+-- Static list so RenderDetail never allocates a widget table per call -
+-- it runs on every row click.
+local DETAIL_WIDGETS = { "detailName", "detailLevel", "detailReason", "detailMeta", "detailNotes",
+	"btnEdit", "btnDn", "btnUp", "btnStrike" }
+
 local function RenderDetail()
 	if not ui.detailName then return end
 	local rec = S.selected and FindRecord(S.selected) or nil
 	if S.selected and not rec then S.selected = nil end
 	local has = rec ~= nil
 	if ui.detailHint then if has then ui.detailHint:Hide() else ui.detailHint:Show() end end
-	for _, w in ipairs({ ui.detailName, ui.detailLevel, ui.detailReason, ui.detailMeta, ui.detailNotes,
-			ui.btnEdit, ui.btnDn, ui.btnUp, ui.btnStrike }) do
+	for _, fname in ipairs(DETAIL_WIDGETS) do
+		local w = ui[fname]
 		if w then if has then w:Show() else w:Hide() end end
 	end
 	if not rec then return end
@@ -519,8 +599,9 @@ local function RenderList()
 		local bg = row:CreateTexture(nil, "BACKGROUND", nil, 1)
 		bg:SetAllPoints(row)
 		row.bg = bg
-		row.key = Key(rec.name)
-		if IsSelected(Key(rec.name)) then
+		local rkey = Key(rec.name)
+		row.key = rkey
+		if IsSelected(rkey) then
 			pcall(bg.SetColorTexture, bg, soft[1], soft[2], soft[3], 0.35)
 		else
 			pcall(bg.SetColorTexture, bg, 1, 1, 1, 0)
@@ -1058,8 +1139,6 @@ local function Command(msg)
 		return
 	end
 end
-
-function OlympusBigBook_UI() if OM.Show then OM.Show("book") end end
 
 SLASH_BIGBOOK1 = "/bog"
 if type(SlashCmdList) == "table" then

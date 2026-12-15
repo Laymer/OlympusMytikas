@@ -501,10 +501,19 @@ RD.PetBorderKey = function()
 	end
 	if not petHere then return nil end
 	if type(UnitClass) ~= "function" then return nil end
+	-- the player's class never changes: settle it once (this runs on
+	-- every target refresh and up to once a second, and UnitClass is one
+	-- more protected call each time)
+	if RD.petClassKnown then return RD.petClassKey end
 	local ok, className, classFile = pcall(UnitClass, "player")
 	if not ok then return nil end
-	if classFile == "HUNTER" or className == "Hunter" then return "hunter" end
+	RD.petClassKnown = true
+	if classFile == "HUNTER" or className == "Hunter" then
+		RD.petClassKey = "hunter"
+		return "hunter"
+	end
 	-- warlock pet border comes later
+	RD.petClassKey = nil
 	return nil
 end
 
@@ -514,26 +523,35 @@ RD.RefreshPetBorder = function()
 	if type(RD.petTex) ~= "table" and not RD.petInstalling then pcall(RD.InstallPetBorder) end
 	if type(RD.petTex) ~= "table" and type(RD.petTargetTex) ~= "table" then return end
 	local key = RD.PetBorderKey()
-	RD.petShown = key
-	if type(RD.petTex) == "table" then
-		for k, tex in pairs(RD.petTex) do
-			if k == key then tex:Show() else tex:Hide() end
-		end
-	end
-	if type(RD.petTargetTex) == "table" then
-		local tkey = nil
-		if key then
-			local okU, isPet = pcall(UnitIsUnit, "target", "pet")
-			if okU and isPet == true then
-				tkey = key
-			elseif type(UnitGUID) == "function" then
-				local ok1, g1 = pcall(UnitGUID, "target")
-				local ok2, g2 = pcall(UnitGUID, "pet")
-				if ok1 and ok2 and type(g1) == "string" and type(g2) == "string" and g1 == g2 then
-					tkey = key
-				end
+	-- This runs on every target refresh and up to once a second; the
+	-- textures are only touched when the answer moved, so a steady
+	-- refresh costs two table reads instead of the Show/Hide loops and
+	-- the target-versus-pet GUID probes (the old copy wrote petShown
+	-- but never compared it).
+	if key ~= RD.petShown then
+		RD.petShown = key
+		if type(RD.petTex) == "table" then
+			for k, tex in pairs(RD.petTex) do
+				if k == key then tex:Show() else tex:Hide() end
 			end
 		end
+	end
+	if type(RD.petTargetTex) ~= "table" then return end
+	local tkey = nil
+	if key then
+		local okU, isPet = pcall(UnitIsUnit, "target", "pet")
+		if okU and isPet == true then
+			tkey = key
+		elseif type(UnitGUID) == "function" then
+			local ok1, g1 = pcall(UnitGUID, "target")
+			local ok2, g2 = pcall(UnitGUID, "pet")
+			if ok1 and ok2 and type(g1) == "string" and type(g2) == "string" and g1 == g2 then
+				tkey = key
+			end
+		end
+	end
+	if tkey ~= RD.petTargetShown then
+		RD.petTargetShown = tkey
 		for k, tex in pairs(RD.petTargetTex) do
 			if k == tkey then tex:Show() else tex:Hide() end
 		end
@@ -677,25 +695,35 @@ local ELV_TINT = {
 }
 local elvRigs = {}
 
+-- The frames ElvUI names, and the scratch list they are read into (kept
+-- and refilled in place, so a refresh allocates nothing).
+local ELV_NAMES = {
+	"ElvUF_Player", "ElvUF_Target", "ElvUF_Focus",
+	"ElvUF_PartyUnitButton1", "ElvUF_PartyUnitButton2", "ElvUF_PartyUnitButton3",
+	"ElvUF_PartyUnitButton4", "ElvUF_PartyUnitButton5",
+}
+local elvList = {}
+
 function RD.ElvFrames()
-	local names = { "ElvUF_Player", "ElvUF_Target", "ElvUF_Focus",
-		"ElvUF_PartyUnitButton1", "ElvUF_PartyUnitButton2", "ElvUF_PartyUnitButton3",
-		"ElvUF_PartyUnitButton4", "ElvUF_PartyUnitButton5" }
-	local out, n = {}, 0
-	for i = 1, #names do
-		local f = rawget(_G, names[i])
+	local out, n = elvList, 0
+	for i = 1, #ELV_NAMES do
+		local nm = ELV_NAMES[i]
+		local f = rawget(_G, nm)
 		if type(f) == "table" and type(f.CreateTexture) == "function" then
 			n = n + 1
-			local unit = (names[i] == "ElvUF_Player" and "player")
-				or (names[i] == "ElvUF_Target" and "target")
-				or (names[i] == "ElvUF_Focus" and "focus")
+			local unit = (nm == "ElvUF_Player" and "player")
+				or (nm == "ElvUF_Target" and "target")
+				or (nm == "ElvUF_Focus" and "focus")
 			if not unit then
-				local idx = names[i]:match("PartyUnitButton(%d)")
+				local idx = nm:match("PartyUnitButton(%d)")
 				unit = idx and ("party" .. idx) or nil
 			end
-			out[n] = { frame = f, unit = unit }
+			local e = out[n]
+			if e then e.frame = f e.unit = unit
+			else e = { frame = f, unit = unit } out[n] = e end
 		end
 	end
+	for i = n + 1, #out do out[i] = nil end
 	return out, n
 end
 
@@ -738,21 +766,48 @@ local function ElvDress(entry)
 		rig.dressed = true
 	end
 	rig.unit = entry.unit
-	-- ElvUI resizes frames on profile and scale changes: keep current
+	-- ElvUI resizes frames on profile and scale changes: keep current.
+	-- The point is the frame's own bottom-left corner, so it only needs
+	-- setting when the size changed (or once, on the first dress) - the
+	-- old copy cleared and re-pointed the texture on every refresh even
+	-- when nothing had moved.
 	if rig.fw ~= w or rig.fh ~= h then
 		local okW2 = pcall(rig.tex.SetWidth, rig.tex, w + 30)
 		pcall(rig.tex.SetHeight, rig.tex, h + 16)
+		pcall(rig.tex.ClearAllPoints, rig.tex)
+		pcall(rig.tex.SetPoint, rig.tex, "BOTTOMLEFT", f, "BOTTOMLEFT", -15, 2)
 		if okW2 ~= false then rig.fw, rig.fh = w, h end
 	end
-	pcall(rig.tex.ClearAllPoints, rig.tex)
-	pcall(rig.tex.SetPoint, rig.tex, "BOTTOMLEFT", f, "BOTTOMLEFT", -15, 2)
-	local tier = RD.TierOf(entry.unit)
-	local tint = tier and ELV_TINT[tier] or nil
-	if tint then
-		pcall(rig.tex.SetVertexColor, rig.tex, tint[1], tint[2], tint[3])
-		pcall(rig.tex.Show, rig.tex)
+	-- The tier is pure from (guild, rank) and the roster: keep the last
+	-- answer while the unit, its guid and the roster generation are all
+	-- the same, and keep asking while there is no answer yet (a rank that
+	-- resolves late must still land). Without this, every refresh asks
+	-- TierOf again for every ElvUI frame - a guild-info call plus a
+	-- roster walk, once a second per frame.
+	local guid = type(UnitGUID) == "function" and UnitGUID(entry.unit) or nil
+	if Secret(guid) then guid = nil end
+	local tier
+	if rig.tier ~= nil and rig.tunit == entry.unit and rig.tguid == guid and rig.tstamp == cacheStamp then
+		tier = rig.tier
 	else
-		pcall(rig.tex.Hide, rig.tex)
+		tier = RD.TierOf(entry.unit)
+		rig.tunit, rig.tguid, rig.tstamp, rig.tier = entry.unit, guid, cacheStamp, tier
+	end
+	local tint = tier and ELV_TINT[tier] or nil
+	-- shownTier is false when the dragon is known hidden, the tier string
+	-- when it is shown in that colour, and nil before the first touch
+	-- (so the first dress always settles the texture's real state)
+	if rig.shownTier ~= false then
+		if tint then
+			if rig.shownTier ~= tier then
+				pcall(rig.tex.SetVertexColor, rig.tex, tint[1], tint[2], tint[3])
+				pcall(rig.tex.Show, rig.tex)
+				rig.shownTier = tier
+			end
+		else
+			pcall(rig.tex.Hide, rig.tex)
+			rig.shownTier = false
+		end
 	end
 	return tier
 end
@@ -874,8 +929,8 @@ local function CachedTier(unit)
 end
 
 -- A plate's unit frame: the game writes its name over and over, so this runs
--- on each of those updates and only looks again when the plate's unit, or the
--- roster, changed.
+-- on each of those updates and only looks again when the plate's unit, its
+-- guid, the name text or the roster changed.
 local function MarkUpdate(frame)
 	if type(frame) ~= "table" then return end
 	if not RD.Enabled() then return MarkHide(frame) end
@@ -887,15 +942,43 @@ local function MarkUpdate(frame)
 		local shown = name:IsShown()
 		if not Secret(shown) and shown == false then return MarkHide(frame) end
 	end
-	if not FriendlyPlayer(unit) then return MarkHide(frame) end
-	local key = CachedTier(unit)
-	if not key then return MarkHide(frame) end
-	local m = MarkFrame(frame)
-	if not m or not m.tex then return end
-	if m.key ~= key then
-		if not DressMark(m.tex, key) then return MarkHide(frame) end
-		m.key = key
-		m.shown = nil -- the atlas changed, the mark must be placed again
+	local m = marks[frame]
+	-- The steady-state shortcut: the mark sits on this very unit (same
+	-- guid), the roster has not moved, the name text is the one it was
+	-- placed for and the check is recent - then the only thing that can
+	-- have moved is where the name's letters sit, so skip the five
+	-- unit-flag probes (FriendlyPlayer) and the tier walk and fall
+	-- straight through to the spot re-check below. Re-probed at least
+	-- every other second, so a friend flag that turns mid-fight is
+	-- caught again quickly.
+	local guid = type(UnitGUID) == "function" and UnitGUID(unit) or nil
+	if Secret(guid) then guid = nil end
+	local txt = nil
+	if m and m.shown and type(name.GetText) == "function" then
+		local okT, vT = pcall(name.GetText, name)
+		if okT and type(vT) == "string" and not Secret(vT) then txt = vT end
+	end
+	local fresh = true
+	local now = Now()
+	if now and m and m.at and (now - m.at) < 2 then
+		fresh = true
+	elseif now then
+		fresh = false
+	end
+	if not (m and m.shown and fresh and txt ~= nil and txt == m.txt
+		and m.unit == unit and m.guid == guid and m.stamp == cacheStamp) then
+		if not FriendlyPlayer(unit) then return MarkHide(frame) end
+		local key = CachedTier(unit)
+		if not key then return MarkHide(frame) end
+		m = MarkFrame(frame)
+		if not m or not m.tex then return end
+		if m.key ~= key then
+			if not DressMark(m.tex, key) then return MarkHide(frame) end
+			m.key = key
+			m.shown = nil -- the atlas changed, the mark must be placed again
+		end
+		m.unit, m.guid, m.txt, m.stamp = unit, guid, txt, cacheStamp
+		m.at = now
 	end
 	local point, x = Spot(name)
 	if not point then return MarkHide(frame) end
@@ -967,6 +1050,10 @@ end
 
 -- Our guild's members by name: the rank name and index the roster gives.
 local roster = {}
+-- How many members the roster holds, kept by RefreshRoster so ChatFilter
+-- (which asks "is the roster empty?" for every stranger's line) does not
+-- walk the whole table per chat line.
+local rosterCount = 0
 -- First-name index, rebuilt with every roster scan (same lifetime as the
 -- roster table itself).
 local firstNames = {}
@@ -974,9 +1061,7 @@ local rosterAskedAt
 local rosterScanAt
 
 function RD.RosterCount()
-	local n = 0
-	for _ in pairs(roster) do n = n + 1 end
-	return n
+	return rosterCount
 end
 
 function RD.RefreshRoster()
@@ -1007,7 +1092,10 @@ function RD.RefreshRoster()
 		end
 	end
 	roster = map
-	return RD.RosterCount()
+	local n = 0
+	for _ in pairs(map) do n = n + 1 end
+	rosterCount = n
+	return n
 end
 
 -- The tier a FIRST-NAME-ONLY unit wears: exact when just one guildmate
@@ -1156,9 +1244,11 @@ RD.InstallChat = InstallChat
 local function HideAll()
 	for _, rig in pairs(rigs) do Show(rig, nil) end
 	for frame in pairs(marks) do MarkHide(frame) end
-	-- the ElvUI box dragons hide with everything else
+	-- the ElvUI box dragons hide with everything else (shownTier reset so
+	-- the next dress Shows again instead of trusting the stale state)
 	for _, rig in pairs(elvRigs) do
 		if type(rig.tex.Hide) == "function" then pcall(rig.tex.Hide, rig.tex) end
+		rig.shownTier = nil
 	end
 end
 
@@ -1179,9 +1269,10 @@ local function DoRefreshAll()
 	pcall(RD.RefreshPetBorder)
 	for i = 1, #RIGS do Refresh(RIGS[i].unit) end
 	for i = 1, 4 do Refresh("party" .. i) end
-	local list = {}
-	for frame in pairs(marks) do list[#list + 1] = frame end
-	for i = 1, #list do pcall(MarkUpdate, list[i]) end
+	-- no scratch list: nothing in MarkUpdate removes from marks (MarkFrame
+	-- only inserts, and only for the frame already in hand), so the pairs
+	-- walk is safe - the same walk the out-of-combat handler does
+	for frame in pairs(marks) do pcall(MarkUpdate, frame) end
 end
 
 function RD.RefreshAll(force)
@@ -1411,7 +1502,11 @@ ev:SetScript("OnEvent", function(_, event, arg1)
 			Refresh(unit)
 		end
 		if unit:match("^nameplate") then
-			cacheStamp = cacheStamp + 1
+			-- one plate's name moved: forget that plate's cached rank
+			-- only. The old global stamp bump threw away EVERY cached
+			-- rank - portraits and ElvUI frames included - on each plate
+			-- rewrite, which is most of the churn in a busy fight; the
+			-- mark's own spot re-check catches a changed name text.
 			rankCache[unit] = nil
 		end
 		return

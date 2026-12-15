@@ -100,14 +100,24 @@ end
 -- the player's name is not available on the very first frames of a login, and
 -- UnitName can hand back a secret value on this client, so it is read through a
 -- pcall and the account-wide table is used until there is a name to key on
+-- the key never changes once it exists (the player's name and realm are fixed
+-- for the whole session), so it is cached and the SafeText pcalls below run only
+-- until the login frames have resolved it. A nil or name-only result is NOT
+-- cached: an early frame without a realm must still resolve to the full
+-- "realm-name" key once the realm name becomes readable.
+local charKeyCache
 local function CharKey()
+	if charKeyCache then return charKeyCache end
 	local name = SafeText(UnitName, "player")
 	if not name then return nil end
 	local realm = SafeText(GetRealmName)
 	if not realm then return name end
 	-- a secret value throws on any operation, concatenation included
 	local ok, key = pcall(function() return realm .. "-" .. name end)
-	if ok and type(key) == "string" and key ~= "" then return key end
+	if ok and type(key) == "string" and key ~= "" then
+		charKeyCache = key
+		return key
+	end
 	return nil
 end
 local dbCache
@@ -117,9 +127,16 @@ local function EnsureDB()
 	-- table is replaced by a fresh one so the addon can never crash on its own profile.
 	if type(OlympusRecruitDB) ~= "table" then OlympusRecruitDB = {} end
 	local g = OlympusRecruitDB
+	local key = CharKey()
+	local c = dbCache
+	if c and c.g == g and c.key == key then return c.proxy end
+
 	for k, v in pairs(DEFAULTS) do
 		-- a field of the wrong type is replaced by the default, so "custom = false" or
-		-- "chars = 42" from an ancient profile becomes a usable table
+		-- "chars = 42" from an ancient profile becomes a usable table. The check only
+		-- runs on a cache miss - the first call of the session and whenever the global
+		-- table is replaced - because whatever (g, key) pair is in the cache was
+		-- validated before it was cached.
 		if type(g[k]) ~= type(v) then
 			if type(v) == "table" then
 				local t = {}
@@ -130,10 +147,6 @@ local function EnsureDB()
 			end
 		end
 	end
-
-	local key = CharKey()
-	local c = dbCache
-	if c and c.g == g and c.key == key then return c.proxy end
 
 	local p
 	if key then
@@ -557,7 +570,7 @@ do
 			Say("invite " .. name .. ":   /ginvite " .. name)
 			return false
 		end
-		boxWho:SetText("to " .. tostring(OwnGuild() or "your guild"))
+		boxWho:SetText("to " .. tostring(OwnGuildCached() or "your guild"))
 		boxEdit:SetText(cmd)
 		boxEdit:HighlightText()
 		f:Show()
@@ -607,7 +620,7 @@ do
 			if type(rec.surname) == "string" and rec.surname ~= "" then
 				full = full .. " " .. rec.surname
 			end
-			StaticPopup_Show("OLYMPUS_DICKHEAD_INVITE", full, lvl, lvlName, tostring(rec.reason or rec.short or ""), tostring(OwnGuild() or "your guild"))
+			StaticPopup_Show("OLYMPUS_DICKHEAD_INVITE", full, lvl, lvlName, tostring(rec.reason or rec.short or ""), tostring(OwnGuildCached() or "your guild"))
 			return false
 		end
 		if rec then
