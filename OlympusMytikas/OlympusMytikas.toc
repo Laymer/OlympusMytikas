@@ -3,7 +3,7 @@
 ## Notes: One window, four tabs: Start here, Recruit, Kill on Sight and Dickheads. Recruit posts to /1 General and /2 Trade in one click. Kill on Sight tracks who killed a guild member, live 1g bounties, the hunter board and the permanent list, synced with the whole guild. Open it with /mytikas or the minimap button.
 ## Author: Beast
 ## IconTexture: Interface\AddOns\OlympusMytikas\Media\olympus-logo
-## Version: 2.1.14
+## Version: 2.1.15
 ## SavedVariables: OlympusRecruitDB, KillOnSightDB, OlympusMytikasDB, BigBookDB
 ## X-Category: Guild
 
