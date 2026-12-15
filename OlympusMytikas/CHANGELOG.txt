@@ -1,3 +1,26 @@
+Olympus Mytikas 2.1.18 for WoW Forever 1.60.1
+
+A UI-cleanliness release for the KoS tab.
+
+Fixed:
+- The Kill on Sight board rows no longer overlap or wrap into each other - one clean line per enemy, long names fit.
+- The confusing raw layer codes (like N41442) never show to players anymore.
+- The death feed title now names the realm instead of "?".
+
+Improved:
+- The Hunter Board and Ledger views show a proper centred message when empty (what the prize pool is / nothing owed) instead of a blank card.
+- The Permanent KoS view has a header explaining the list, a labelled add-name box, and a tidied layout.
+- The action buttons under the Kill on Sight tab are aligned in consistent rows.
+
+Also in this version (from 2.1.17): the OlympusLayer channel no longer takes chat slot 1 away from General - it joins behind the defaults and stays out of the chat tabs.
+
+Install.
+1. Extract the zip into your AddOns folder - it replaces the old Olympus Mytikas folder.
+2. Restart the game fully (not /reload) so the new art and fonts load.
+3. Open it with /mytikas, the minimap button or your keybinds.
+
+---
+
 Olympus Mytikas 2.1.16 for WoW Forever 1.60.1
 
 Fixed: stutter and lag spikes cleaned up across the addon. Board updates that used to rebuild the whole bounty board once per synced row now do it once per burst; the nameplate badge sweep probes each player's level far less often; the permanent-name lookup is cached; nameplate add/remove no longer rescans all 40 plates per plate; and the rank-dragon refresh no longer reruns on every guild-roster update storm.

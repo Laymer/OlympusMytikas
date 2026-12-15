@@ -241,9 +241,17 @@ local function Notice(fmt, ...)
 	if #ns.chatLog > ns.CHAT_LOG_MAX then table.remove(ns.chatLog, 1) end
 end
 
+local realmCache
 local function Realm()
-	local r = Ask(GetNormalizedRealmName) or Ask(GetRealmName) or "?"
+	local r = Ask(GetNormalizedRealmName) or Ask(GetRealmName)
+	if type(r) ~= "string" or r == "" then r = realmCache end
+	if type(r) ~= "string" or r == "" then
+		-- last resort: the realm part of our own unit name (nil on a single-realm client)
+		local _, ur = Ask(UnitName, "player")
+		if type(ur) == "string" and ur ~= "" then r = ur end
+	end
 	if type(r) ~= "string" or r == "" then return "?" end
+	realmCache = r
 	return (r:gsub("[%s%-]", ""))
 end
 
@@ -1844,10 +1852,18 @@ end
 -- Level and layer of the killer, read while the death is still on screen and shared on both the
 -- board row and the death row. The layer is LayerSwap's letter (P, Q, ...), never the raw server
 -- number; nil means "the client gave us nothing readable", never a guess.
+-- A raw layer fallback ("N41442" - a server number nobody ever named) is meaningless to a player:
+-- the display layer helpers drop it entirely instead of printing the code.
+ns.PlayerLayer = function(layer)
+	if type(layer) ~= "string" then return nil end
+	if layer:match("^[Nn]%d+$") then return nil end
+	return layer
+end
+
 ns.KillerLine = function(src)
 	if not src then return nil end
 	local level = Num(src.klevel, 1, 100)
-	local layer = ns.LayerFresh(src)
+	local layer = ns.PlayerLayer(ns.LayerFresh(src))
 	if not level and not layer then return nil end
 	if level and layer then return ("level %d, layer %s"):format(level, layer) end
 	if level then return ("level %d"):format(level) end
@@ -1857,7 +1873,7 @@ end
 -- Short form for the board row: the long KillerLine would not fit the state column.
 ns.KillerTag = function(src)
 	local level = Num(src and src.klevel, 1, 100)
-	local layer = ns.LayerFresh(src)
+	local layer = ns.PlayerLayer(ns.LayerFresh(src))
 	if not level and not layer then return nil end
 	if level and layer then return ("lvl%d layer %s"):format(level, layer) end
 	if level then return ("lvl%d"):format(level) end
@@ -5343,7 +5359,11 @@ OM.RegisterPage("kos", function(pf)
     local boardCard = OM.Card(pf, 24, -60, -24, -(60 + 300))
     views.board = boardCard
     local heads = { "ENEMY", "BOUNTY", "KILLS", "STATE" }
-    local hx = { 16, 220, 320, 390 }   -- card-relative, matching the row labels (row x=10 + 6/210/310)
+    -- one clean line per row: ENEMY is wide, BOUNTY only ever holds "-", "KILL"
+    -- or a short amount, KILLS a count, and the STATE text grows inward from
+    -- the right edge. Every label is no-wrap so a long value can never spill
+    -- into the next column or onto the row below.
+    local hx = { 16, 210, 300 }   -- card-relative, matching the row labels (row x=10 + 6/200/290)
     for i = 1, 4 do
         local h = OM.Label(boardCard, 11, heads[i], sub[1], sub[2], sub[3])
         if i == 4 then
@@ -5377,18 +5397,23 @@ OM.RegisterPage("kos", function(pf)
                 refresh()
             end
         end)
-        row.name = OM.Label(row, 12, "", 1, 1, 1)
-        row.name:SetPoint("LEFT", row, "LEFT", 6, 0)
-        row.reward = OM.Label(row, 12, "", 1, 1, 1)
-        row.reward:SetPoint("LEFT", row, "LEFT", 210, 0)
-        row.kills = OM.Label(row, 12, "", 1, 1, 1)
-        row.kills:SetPoint("LEFT", row, "LEFT", 310, 0)
+        local function cell(label, x, w)
+            label:SetPoint("LEFT", row, "LEFT", x, 0)
+            label:SetWidth(w)
+            label:SetJustifyH("LEFT")
+            label:SetWordWrap(false)   -- one line, never two
+            return label
+        end
+        row.name = cell(OM.Label(row, 12, "", 1, 1, 1), 6, 190)
+        row.reward = cell(OM.Label(row, 12, "", 1, 1, 1), 200, 84)
+        row.kills = cell(OM.Label(row, 12, "", 1, 1, 1), 290, 44)
+        -- right-anchored: long states ("in prize pool lvl60") can never touch
+        -- the card border - the text grows inward, still on a single line
         row.state = OM.Label(row, 10, "", 1, 1, 1)
-        -- right-anchored: long states ("KOS handed back lvl56") and long
-        -- names can never touch the card border - the text grows inward
         row.state:SetPoint("RIGHT", row, "RIGHT", -6, 0)
         row.state:SetJustifyH("RIGHT")
-        row.state:SetWidth(170)
+        row.state:SetWidth(190)
+        row.state:SetWordWrap(false)
         ui.rows[i] = row
     end
 
@@ -5436,12 +5461,16 @@ OM.RegisterPage("kos", function(pf)
         end)
         row.killer = OM.Label(row, 11, "", 1, 1, 1)
         row.killer:SetPoint("LEFT", row, "LEFT", 4, 0)
+        row.killer:SetWidth(180) row.killer:SetJustifyH("LEFT") row.killer:SetWordWrap(false)
         row.victim = OM.Label(row, 11, "", 1, 1, 1)
         row.victim:SetPoint("LEFT", row, "LEFT", 190, 0)
+        row.victim:SetWidth(84) row.victim:SetJustifyH("LEFT") row.victim:SetWordWrap(false)
         row.when = OM.Label(row, 11, "", 1, 1, 1)
         row.when:SetPoint("LEFT", row, "LEFT", 280, 0)
+        row.when:SetWidth(74) row.when:SetJustifyH("LEFT") row.when:SetWordWrap(false)
         row.bounty = OM.Label(row, 11, "", 1, 1, 1)
         row.bounty:SetPoint("LEFT", row, "LEFT", 360, 0)
+        row.bounty:SetWidth(126) row.bounty:SetJustifyH("LEFT") row.bounty:SetWordWrap(false)
         ui.deaths[i] = row
     end
 
@@ -5465,6 +5494,12 @@ OM.RegisterPage("kos", function(pf)
     ---------------------------------------------------------------- ledger view
     local ledgerCard = OM.Card(pf, 24, -60, -24, -(60 + 460))
     views.ledger = ledgerCard
+    -- empty state: a bare white card reads as broken, so say why it is empty
+    ui.ledgerEmpty = OM.Label(ledgerCard, 12, "Nothing owed - every bounty is settled.",
+        ink[1], ink[2], ink[3], "CENTER")
+    ui.ledgerEmpty:SetPoint("CENTER", ledgerCard, "CENTER", 0, 26)
+    ui.ledgerEmpty:SetWidth(440)
+    ui.ledgerEmpty:Hide()
     ui.ledgerRows = {}
     for i = 1, 14 do
         local row = CreateFrame("Button", nil, ledgerCard)
@@ -5515,6 +5550,19 @@ OM.RegisterPage("kos", function(pf)
     views.hunters = hunterCard
     ui.hunterTitle = OM.Label(hunterCard, 12, "", ink[1], ink[2], ink[3], "LEFT", nil, true)
     ui.hunterTitle:SetPoint("TOPLEFT", hunterCard, "TOPLEFT", 16, -8)
+    -- the empty month: a centred message plus a one-line explainer, instead of
+    -- one lonely label in the card's top-left corner
+    ui.hunterEmpty = OM.Label(hunterCard, 12, "the pool waits for the first kill",
+        ink[1], ink[2], ink[3], "CENTER")
+    ui.hunterEmpty:SetPoint("CENTER", hunterCard, "CENTER", 0, 12)
+    ui.hunterEmpty:SetWidth(440)
+    ui.hunterEmptySub = OM.Label(hunterCard, 10,
+        "Kill anyone with a live bounty this month - the hunter with the most kills takes the whole pool.",
+        sub[1], sub[2], sub[3], "CENTER")
+    ui.hunterEmptySub:SetPoint("TOP", ui.hunterEmpty, "BOTTOM", 0, -6)
+    ui.hunterEmptySub:SetWidth(440)
+    ui.hunterEmpty:Hide()
+    ui.hunterEmptySub:Hide()
     ui.hunterRows = {}
     for i = 1, 10 do
         local row = CreateFrame("Frame", nil, hunterCard)
@@ -5534,16 +5582,27 @@ OM.RegisterPage("kos", function(pf)
     ---------------------------------------------------------------- permanent view
     local permCard = OM.Card(pf, 24, -60, -24, -(60 + 460))
     views.perm = permCard
+    -- header: the raw name list needs one line of context
+    local permHead = OM.Label(permCard, 12, "Permanent kill orders", ink[1], ink[2], ink[3])
+    permHead:SetPoint("TOPLEFT", permCard, "TOPLEFT", 16, -8)
+    local permSub = OM.Label(permCard, 10, "These names stay on the board until a GM deletes them.",
+        sub[1], sub[2], sub[3])
+    permSub:SetPoint("TOPLEFT", permCard, "TOPLEFT", 16, -26)
     ui.kosRows = {}
     for i = 1, 10 do
         local row = CreateFrame("Frame", nil, permCard)
         row:SetSize(492, 16)
-        row:SetPoint("TOPLEFT", permCard, "TOPLEFT", 10, -(10 + (i - 1) * 16))
+        row:SetPoint("TOPLEFT", permCard, "TOPLEFT", 10, -(46 + (i - 1) * 16))
         row.name = OM.Label(row, 11, "", 1, 1, 1)
         row.name:SetPoint("LEFT", row, "LEFT", 4, 0)
+        row.name:SetWidth(200) row.name:SetJustifyH("LEFT") row.name:SetWordWrap(false)
         ui.kosRows[i] = row
     end
-    local addBox = OM.Card(permCard, 10, -(170), -10, -(170 + 34))
+    -- the input sits right under the list: a label, the box, the two buttons
+    local addLabel = OM.Label(permCard, 10, "Add a name (first and last name)",
+        sub[1], sub[2], sub[3])
+    addLabel:SetPoint("TOPLEFT", permCard, "TOPLEFT", 16, -(46 + 10 * 16 + 2))
+    local addBox = OM.Card(permCard, 10, -(46 + 10 * 16 + 20), -10, -(46 + 10 * 16 + 20 + 34))
     local eb = CreateFrame("EditBox", nil, addBox)
     eb:SetPoint("TOPLEFT", addBox, "TOPLEFT", 14, -8)
     eb:SetPoint("BOTTOMRIGHT", addBox, "BOTTOMRIGHT", -14, 8)
@@ -5551,8 +5610,9 @@ OM.RegisterPage("kos", function(pf)
     eb:SetTextColor(ink[1], ink[2], ink[3])
     eb:SetJustifyH("LEFT")
     eb:SetAutoFocus(false)
-    local addBtn = OM.Button(permCard, "Add name", 100, 26, "primary")
-    addBtn:SetPoint("TOPLEFT", permCard, "TOPLEFT", 10, -(214))
+    local addBtn = OM.Button(permCard, "Add name", 140, 26, "primary")
+    addBtn:SetPoint("TOPLEFT", permCard, "TOPLEFT", 10, -(46 + 10 * 16 + 62))
+    addBtn:SetWidth(140) addBtn:SetHeight(26)
     addBtn:SetScript("OnClick", function()
         local name = eb:GetText()
         if name ~= "" then
@@ -5561,8 +5621,9 @@ OM.RegisterPage("kos", function(pf)
             refresh()
         end
     end)
-    local postBtn = OM.Button(permCard, "Post list to guild", 150, 26, "ghost")
-    postBtn:SetPoint("TOPRIGHT", permCard, "TOPRIGHT", -10, -214)
+    local postBtn = OM.Button(permCard, "Post list to guild", 140, 26, "ghost")
+    postBtn:SetPoint("TOPLEFT", addBtn, "TOPRIGHT", 8, 0)
+    postBtn:SetWidth(140) postBtn:SetHeight(26)
     postBtn:SetScript("OnClick", function() if ns.PostPermanent then ns.PostPermanent() end end)
     OM.Tip(postBtn, "Post list", "Posts the whole permanent list into guild chat in one line.")
 
@@ -5579,6 +5640,7 @@ OM.RegisterPage("kos", function(pf)
         local key = chipDefs[i][1]
         local c = OM.Button(pf, chipDefs[i][2], 122, 26, key == ui.tab and "chip-on" or "chip")
         c:SetPoint("TOPLEFT", pf, "TOPLEFT", cx, -22)
+        c:SetWidth(122) c:SetHeight(26)
         c:SetScript("OnClick", function()
             ui.tab = key
             for k2, cc in pairs(ui.chips) do
@@ -5658,16 +5720,25 @@ OM.RegisterPage("kos", function(pf)
           end,
           "Removes the selected name for everyone. Guild master or Valar only - a delete is final.", 62 },
     }
+    -- the action row: two tidy rows, every button the same height, both rows
+    -- starting at the same left margin and both ending flush with the cards.
+    -- Row 1 carries four buttons, row 2 the remaining three stretched to the
+    -- same span, so there is no ragged edge under the card edge.
     local ax, ay = 24, 34
     for i = 1, #actions do
         local a = actions[i]
-        local btn = OM.Button(pf, a[1], 122, 30, i == 1 and "primary" or "ghost")
+        local firstRow = i <= 4
+        local w = firstRow and 122 or ((512 - 16) / 3)
+        local pitch = firstRow and 130 or (w + 8)
+        local btn = OM.Button(pf, a[1], w, 30, i == 1 and "primary" or "ghost")
         btn:SetPoint("BOTTOMLEFT", pf, "BOTTOMLEFT", ax, ay)
+        -- this client sometimes drops SetSize: the width is pinned explicitly
+        btn:SetWidth(w) btn:SetHeight(30)
         btn:SetScript("OnClick", a[2])
         OM.Tip(btn, a[1], a[3])
         ui.actionBtns = ui.actionBtns or {}
         ui.actionBtns[i] = btn
-        if i == 4 then ax, ay = 24, 68 else ax = ax + 130 end   -- 4 x 122 + 3x8 gaps = flush 24..536 like the cards
+        if i == 4 then ax, ay = 24, 68 else ax = ax + pitch end
     end
     -- footer strip: hairline, then totals and owed lines both
     -- left-aligned at the same margin so they read as one tidy summary
@@ -5731,7 +5802,7 @@ OM.RegisterPage("kos", function(pf)
                 -- the row has ~110px of state space: drop the word "layer"
                 -- from the tag here; the detail card keeps the full wording
                 if tag then tag = tag:gsub("layer ", "") end
-                row.state:SetText((e.kos and "KOS  " or "") .. StateText(e)
+                row.state:SetText((e.kos and "KOS " or "") .. StateText(e)
                     .. (tag and (" " .. tag) or ""))
                 local st = StateOf(e)
                 if st == "live" then
@@ -5832,6 +5903,9 @@ OM.RegisterPage("kos", function(pf)
             end
         end
         ui.ledgerTotal:SetText("outstanding  " .. Money(open) .. "   -   settled  " .. Money(closed))
+        if ui.ledgerEmpty then
+            if #rows == 0 then ui.ledgerEmpty:Show() else ui.ledgerEmpty:Hide() end
+        end
         if ui.actionBtns and ui.actionBtns[3] then
             local ae = nil
             if ui.ledgerSel then ae = Store().entries[ui.ledgerSel] end
@@ -5891,25 +5965,29 @@ OM.RegisterPage("kos", function(pf)
                     livePool = livePool + PayoutOf(tonumber(e.funded) or 0)
                 end
             end
+            if ui.hunterEmpty then
+                ui.hunterEmpty:SetText(livePool > 0
+                    and ("the pool waits for the first kill - " .. Money(livePool) .. " waiting")
+                    or "the pool waits for the first kill")
+                ui.hunterEmpty:Show()
+                ui.hunterEmptySub:Show()
+            end
             for i = 1, 10 do
                 local row = ui.hunterRows[i]
-                if i == 1 then
-                    row.rank:SetText("") row.who:SetText("the pool waits for the first kill")
-                    row.count:SetText(livePool > 0 and Money(livePool) or "") row.credit:SetText("")
-                    row.who:SetTextColor(ink[1], ink[2], ink[3])
-                    row.count:SetTextColor(ink[1], ink[2], ink[3])
-                    row.rank:SetTextColor(sub[1], sub[2], sub[3])
-                    row.credit:SetTextColor(ink[1], ink[2], ink[3])
-                else
-                    row.rank:SetText("") row.who:SetText("") row.count:SetText("") row.credit:SetText("")
-                end
+                row.rank:SetText("") row.who:SetText("") row.count:SetText("") row.credit:SetText("")
+                row:Hide()
             end
             return
+        end
+        if ui.hunterEmpty then
+            ui.hunterEmpty:Hide()
+            ui.hunterEmptySub:Hide()
         end
         for i = 1, 10 do
             local row = ui.hunterRows[i]
             local r = ranks[i]
             if r then
+                row:Show()
                 local winner = (i == 1)
                 row.rank:SetText(winner and "1st" or tostring(i))
                 row.who:SetText(ns.ShortName(r.who))
