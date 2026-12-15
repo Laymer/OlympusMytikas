@@ -1917,59 +1917,123 @@ ns.LayerChannelId = function()
 	if ok and type(id) == "number" and id > 0 then return id end
 	return nil
 end
-ns.JoinLayerChannel = function(attempt)
-	attempt = tonumber(attempt) or 0
-	-- The client hands out the first free slot at join time: joining
-	-- before the defaults exist steals slot 1 from General, which nobody
-	-- will forgive. Wait until General is joined, then take a slot
-	-- behind it.
-	if ns.LayerChannelId() then
-		local mine = ns.LayerChannelId()
-		local genId = 0
-		if type(GetChannelName) == "function" then
-			local okG, gen = pcall(GetChannelName, "General")
-			genId = okG and type(gen) == "number" and gen or 0
-		end
-		if genId > 0 and mine < genId then
-			-- this session grabbed an early slot: leave and rejoin so it
-			-- lands behind the defaults, then hide it from the chat tabs
-			local leave = LeaveChannelByName
-			if type(leave) == "function" and type(C_Timer) == "table" and type(C_Timer.After) == "function" then
-				pcall(leave, ns.LAYER_CHANNEL)
-				C_Timer.After(2, function()
-					pcall(ns.JoinLayerChannel, 0)
-					if ns.HideLayerChannel then pcall(ns.HideLayerChannel) end
-				end)
-				return true
-			end
-		end
-		if ns.HideLayerChannel then pcall(ns.HideLayerChannel) end
-		return true
-	end
-	local join = JoinPermanentChannel or JoinChannelByName
-	if type(join) ~= "function" then return false end
-	local genId = 0
+-- Current slot of our channel and of General, as numbers (0 = General not
+-- seen yet, nil = our channel not joined).
+ns.LayerSlots = function()
+	local genId, mine = 0, nil
 	if type(GetChannelName) == "function" then
 		local okG, gen = pcall(GetChannelName, "General")
 		genId = okG and type(gen) == "number" and gen or 0
+		local okM, m = pcall(GetChannelName, ns.LAYER_CHANNEL)
+		mine = okM and type(m) == "number" and m > 0 and m or nil
 	end
-	if genId == 0 and attempt < 8 then
-		-- the client has not joined its defaults yet - try again shortly
-		-- instead of taking slot 1
+	return genId, mine
+end
+-- Release every temporary slot-holder the join machine parked.
+ns.ReleaseLayerHolds = function()
+	local leave = LeaveChannelByName
+	if type(leave) ~= "function" then return end
+	for i = 1, 20 do
+		pcall(leave, "OlympusHold" .. i)
+	end
+end
+-- The join machine. The client always hands a rejoining channel the
+-- LOWEST free slot, so a plain leave-and-rejoin lands right back where
+-- it was (slot 1). LayerSwap's trick, copied: leave the channel, park
+-- temporary placeholder channels in the low slots until the first free
+-- slot is BEHIND General, rejoin there, then release the placeholders.
+-- One action per beat, driven by C_Timer, so the client settles between
+-- steps. Runs at login on its own, so clients stuck at slot 1 by an
+-- older release repair themselves without the player doing anything.
+ns.LayerJoinBeat = function()
+	local st = ns.LayerJoinState
+	if not st then return end
+	local genId, mine = ns.LayerSlots()
+	local beat = function(mode, k)
+		st.mode, st.k = mode, k
 		if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
-			C_Timer.After(2, function() pcall(ns.JoinLayerChannel, attempt + 1) end)
+			C_Timer.After(0.35, function() pcall(ns.LayerJoinBeat) end)
 		end
-		return false
 	end
-	pcall(join, ns.LAYER_CHANNEL, ns.LAYER_CHANNEL_PASSWORD)
-	if ns.LayerChannelId() then
+	-- Success: joined behind General. Release the holds, hide the channel.
+	if mine and genId > 0 and mine > genId then
+		ns.LayerJoinState = nil
+		ns.ReleaseLayerHolds()
+		if ns.HideLayerChannel then pcall(ns.HideLayerChannel) end
+		return
+	end
+	-- General not seen yet: the client has not joined its defaults. Wait
+	-- (a few beats) instead of stealing slot 1.
+	if genId == 0 then
+		if st.k < 8 then beat(st.mode or "start", st.k + 1)
+		else
+			ns.LayerJoinState = nil
+			ns.ReleaseLayerHolds()
+		end
+		return
+	end
+	if st.mode == nil or st.mode == "start" then
+		if mine then
+			-- joined at a bad slot: leave it first
+			pcall(LeaveChannelByName, ns.LAYER_CHANNEL)
+		end
+		beat("hold", 1)
+		return
+	end
+	if st.mode == "hold" then
+		if st.k > 12 then
+			-- Too many placeholders: accept the plain join (it lands behind
+			-- all the holds anyway) and clean up.
+			pcall(JoinPermanentChannel or JoinChannelByName, ns.LAYER_CHANNEL, ns.LAYER_CHANNEL_PASSWORD)
+			ns.LayerJoinState = nil
+			ns.ReleaseLayerHolds()
+			if ns.HideLayerChannel then pcall(ns.HideLayerChannel) end
+			return
+		end
+		if mine then
+			-- Our channel is joined but still at/below General: leave it
+			-- and park another placeholder in the low slots.
+			pcall(LeaveChannelByName, ns.LAYER_CHANNEL)
+			pcall(JoinTemporaryChannel or JoinChannelByName, "OlympusHold" .. tostring(st.k + 1))
+			beat("rejoin", st.k + 1)
+			return
+		end
+		-- Not joined: park a placeholder in the lowest free slot, then
+		-- try our channel on the next beat.
+		pcall(JoinTemporaryChannel or JoinChannelByName, "OlympusHold" .. tostring(st.k))
+		beat("rejoin", st.k)
+		return
+	end
+	if st.mode == "rejoin" then
+		if not mine then
+			pcall(JoinPermanentChannel or JoinChannelByName, ns.LAYER_CHANNEL, ns.LAYER_CHANNEL_PASSWORD)
+		end
+		-- Joined: the next beat's success check takes it (or another leave
+		-- if it somehow landed below General again).
+		beat("hold", st.k)
+		return
+	end
+	beat("start", st.k)
+end
+ns.JoinLayerChannel = function()
+	local genId, mine = ns.LayerSlots()
+	-- Already joined behind General: just keep it out of the chat tabs.
+	if mine and genId > 0 and mine > genId then
 		if ns.HideLayerChannel then pcall(ns.HideLayerChannel) end
 		return true
 	end
-	if attempt < 8 and type(C_Timer) == "table" and type(C_Timer.After) == "function" then
-		C_Timer.After(2, function() pcall(ns.JoinLayerChannel, attempt + 1) end)
+	-- Otherwise run the join machine: it waits for the defaults, leaves a
+	-- badly-placed channel, holds the low slots with placeholders, rejoins
+	-- behind General and releases the holds - all on its own.
+	ns.LayerJoinState = { mode = "start", k = 0 }
+	if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+		C_Timer.After(0.35, function() pcall(ns.LayerJoinBeat) end)
+		return true
 	end
-	return false
+	-- No timers on this client: plain join as a fallback.
+	local join = JoinPermanentChannel or JoinChannelByName
+	if type(join) == "function" then pcall(join, ns.LAYER_CHANNEL, ns.LAYER_CHANNEL_PASSWORD) end
+	return ns.LayerChannelId() ~= nil
 end
 
 ns.SwapToLayer = function(entry)

@@ -1,3 +1,14 @@
+Olympus Mytikas 2.1.19 for WoW Forever 1.60.1
+
+Fixed: the OlympusLayer channel repairs its own chat-slot number on login. Clients where an older release had grabbed slot 1 (ahead of General) leave the channel, hold the low slots with temporary placeholders, rejoin behind General at a high out-of-the-way number, and release the placeholders - all on their own, with the password carried across. The channel also stays hidden from the chat tabs.
+
+Install.
+1. Extract the zip into your AddOns folder - it replaces the old Olympus Mytikas folder.
+2. Restart the game fully (not /reload) so the new art and fonts load.
+3. Open it with /mytikas, the minimap button or your keybinds.
+
+---
+
 Olympus Mytikas 2.1.18 for WoW Forever 1.60.1
 
 A UI-cleanliness release for the KoS tab.
