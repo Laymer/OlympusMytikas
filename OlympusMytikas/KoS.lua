@@ -1883,18 +1883,77 @@ ns.LAYER_CHANNEL_NAME = "olympuslayer"
 -- the channel is passworded so nobody can wander in by hand; the addon
 -- knows the password and joins with it at login (one line to change)
 ns.LAYER_CHANNEL_PASSWORD = "OlympusLayer7741"
+-- The addon listens to the channel's events itself, so its traffic never
+-- needs to show in a chat tab: remove it from every frame's display and
+-- the channel stays out of the players' way completely.
+ns.HideLayerChannel = function()
+	if type(NUM_CHAT_WINDOWS) ~= "number" then return end
+	local remove = ChatFrame_RemoveChannel
+	if type(remove) ~= "function" then return end
+	for i = 1, NUM_CHAT_WINDOWS do
+		local frame = rawget(_G, "ChatFrame" .. i)
+		if type(frame) == "table" then pcall(remove, frame, ns.LAYER_CHANNEL) end
+	end
+end
 ns.LayerChannelId = function()
 	if type(GetChannelName) ~= "function" then return nil end
 	local ok, id = pcall(GetChannelName, ns.LAYER_CHANNEL)
 	if ok and type(id) == "number" and id > 0 then return id end
 	return nil
 end
-ns.JoinLayerChannel = function()
-	if ns.LayerChannelId() then return true end
+ns.JoinLayerChannel = function(attempt)
+	attempt = tonumber(attempt) or 0
+	-- The client hands out the first free slot at join time: joining
+	-- before the defaults exist steals slot 1 from General, which nobody
+	-- will forgive. Wait until General is joined, then take a slot
+	-- behind it.
+	if ns.LayerChannelId() then
+		local mine = ns.LayerChannelId()
+		local genId = 0
+		if type(GetChannelName) == "function" then
+			local okG, gen = pcall(GetChannelName, "General")
+			genId = okG and type(gen) == "number" and gen or 0
+		end
+		if genId > 0 and mine < genId then
+			-- this session grabbed an early slot: leave and rejoin so it
+			-- lands behind the defaults, then hide it from the chat tabs
+			local leave = LeaveChannelByName
+			if type(leave) == "function" and type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+				pcall(leave, ns.LAYER_CHANNEL)
+				C_Timer.After(2, function()
+					pcall(ns.JoinLayerChannel, 0)
+					if ns.HideLayerChannel then pcall(ns.HideLayerChannel) end
+				end)
+				return true
+			end
+		end
+		if ns.HideLayerChannel then pcall(ns.HideLayerChannel) end
+		return true
+	end
 	local join = JoinPermanentChannel or JoinChannelByName
 	if type(join) ~= "function" then return false end
+	local genId = 0
+	if type(GetChannelName) == "function" then
+		local okG, gen = pcall(GetChannelName, "General")
+		genId = okG and type(gen) == "number" and gen or 0
+	end
+	if genId == 0 and attempt < 8 then
+		-- the client has not joined its defaults yet - try again shortly
+		-- instead of taking slot 1
+		if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+			C_Timer.After(2, function() pcall(ns.JoinLayerChannel, attempt + 1) end)
+		end
+		return false
+	end
 	pcall(join, ns.LAYER_CHANNEL, ns.LAYER_CHANNEL_PASSWORD)
-	return ns.LayerChannelId() ~= nil
+	if ns.LayerChannelId() then
+		if ns.HideLayerChannel then pcall(ns.HideLayerChannel) end
+		return true
+	end
+	if attempt < 8 and type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+		C_Timer.After(2, function() pcall(ns.JoinLayerChannel, attempt + 1) end)
+	end
+	return false
 end
 
 ns.SwapToLayer = function(entry)
