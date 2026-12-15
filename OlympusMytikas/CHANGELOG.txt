@@ -1,8 +1,23 @@
+Olympus Mytikas 2.1.23 for WoW Forever 1.60.1
+
+Fixed: the gquit /spit no longer prints a confirmation line into your own chat - the guild sees the spit, your log says nothing about it.
+
+Fixed: the layer channel is rebuilt from scratch under a new name. OlympusLayer2 is passwordless and fresh - no stored channel entries anywhere, no password anywhere, so the password dialog at login is gone for good. The old passworded OlympusLayer is left automatically at login, which erases the stale entries that kept triggering the prompt. The channel stays hidden from the chat tabs, and the roster check is what keeps strangers from using it.
+
+Fixed: the rank dragon on ElvUI unit frames could sit hidden behind the frame for some frames (target/focus) - a rig hidden once could never show again even when a guildmate with a rank became the target. The dragon now keeps itself parked above ElvUI's own elements at all times, and the target/focus dragon updates the moment you change target. /mytikas dragons now shows the state of every dressed ElvUI frame (unit, shown, rank, level) so a problem report names the failing frame in one line.
+
+Install.
+1. Extract the zip into your AddOns folder - it replaces the old Olympus Mytikas folder.
+2. Restart the game fully (not /reload) so the new art and fonts load.
+3. Open it with /mytikas, the minimap button or your keybinds.
+
+---
+
 Olympus Mytikas 2.1.22 for WoW Forever 1.60.1
 
 Fixed: the OlympusLayer chat channel no longer pops a password box at login for players the game still remembered it from before it had one. The addon now leaves and rejoins the channel with the password, so the game stores it and stops asking.
 
-New: when someone leaves the guild, your client posts /spit into guild chat straight away - the addon reads the leave message the moment the game posts it, and only the guild master's client sends it.
+New: when someone leaves the guild, every client running the addon posts ' /spit' into guild chat straight away - the whole guild spits in chorus. The addon reads the leave message the moment the game posts it; players without the addon are on their own.
 
 Changed: a performance pass across the addon. The bounty board's permanent-name lookup no longer sorts the whole board twice a second; map pins only rebuild when they actually change; the sighted-player level sweep runs at half the rate; the guild book's sync pump no longer stacks parallel timer chains during bursts; recruiting caches its repeated lookups; the leadership track pins only redraw when something actually changed; and the rank dragons cache their pet and ElvUI dressing so steady refreshes cost near nothing.
 

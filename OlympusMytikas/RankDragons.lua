@@ -766,6 +766,18 @@ local function ElvDress(entry)
 		rig.dressed = true
 	end
 	rig.unit = entry.unit
+	-- ElvUI raises its own children (health bar, portrait, backdrops) and
+	-- even this frame's own level AFTER login - the holder was parked at
+	-- the login-time level, so it could end up BELOW ElvUI's late-raised
+	-- children and the dragon drew behind the frame's background. Re-read
+	-- the level fresh on every dress (each refresh, each target/focus
+	-- redress) and re-park the holder 100 over it.
+	if type(f.GetFrameLevel) == "function" and type(rig.holder.SetFrameLevel) == "function" then
+		local okL, vL = pcall(f.GetFrameLevel, f)
+		if okL and type(vL) == "number" and vL >= 0 then
+			pcall(rig.holder.SetFrameLevel, rig.holder, vL + 100)
+		end
+	end
 	-- ElvUI resizes frames on profile and scale changes: keep current.
 	-- The point is the frame's own bottom-left corner, so it only needs
 	-- setting when the size changed (or once, on the first dress) - the
@@ -784,8 +796,11 @@ local function ElvDress(entry)
 	-- resolves late must still land). Without this, every refresh asks
 	-- TierOf again for every ElvUI frame - a guild-info call plus a
 	-- roster walk, once a second per frame.
-	local guid = type(UnitGUID) == "function" and UnitGUID(entry.unit) or nil
-	if Secret(guid) then guid = nil end
+	local guid = nil
+	if type(UnitGUID) == "function" then
+		local okG, vG = pcall(UnitGUID, entry.unit)
+		guid = okG and type(vG) == "string" and (not Secret(vG)) and vG or nil
+	end
 	local tier
 	if rig.tier ~= nil and rig.tunit == entry.unit and rig.tguid == guid and rig.tstamp == cacheStamp then
 		tier = rig.tier
@@ -795,16 +810,22 @@ local function ElvDress(entry)
 	end
 	local tint = tier and ELV_TINT[tier] or nil
 	-- shownTier is false when the dragon is known hidden, the tier string
-	-- when it is shown in that colour, and nil before the first touch
-	-- (so the first dress always settles the texture's real state)
-	if rig.shownTier ~= false then
-		if tint then
-			if rig.shownTier ~= tier then
-				pcall(rig.tex.SetVertexColor, rig.tex, tint[1], tint[2], tint[3])
-				pcall(rig.tex.Show, rig.tex)
-				rig.shownTier = tier
-			end
-		else
+	-- when it is shown in that colour, and nil before the first touch.
+	-- BOTH branches must be reachable from every state: the old copy put
+	-- the whole block behind "shownTier ~= false", which made a hidden
+	-- rig terminal - a rig dressed first with no target (login) or with a
+	-- non-guild target could never show again when a guildmate arrived,
+	-- which is exactly the ElvUI target-frame bug report. Now the state
+	-- only moves when it genuinely changes, so a steady refresh costs
+	-- nothing, but hidden -> shown always lands.
+	if tint then
+		if rig.shownTier ~= tier then
+			pcall(rig.tex.SetVertexColor, rig.tex, tint[1], tint[2], tint[3])
+			pcall(rig.tex.Show, rig.tex)
+			rig.shownTier = tier
+		end
+	else
+		if rig.shownTier ~= false then
 			pcall(rig.tex.Hide, rig.tex)
 			rig.shownTier = false
 		end
@@ -1320,9 +1341,35 @@ function RD.Report()
 	local chat = api and ((chatHooked or elvuiChatHooked) and "hooked" or "not hooked yet") or "no name filter on this client"
 	OM.Say("  chat marks " .. chat .. " - guild roster knows " .. RD.RosterCount() .. " member(s)")
 	local _, elvN = RD.ElvFrames()
-	local elvDressed = 0
-	for _ in pairs(elvRigs) do elvDressed = elvDressed + 1 end
-	OM.Say("  ElvUI frames found: " .. tostring(elvN) .. " - box dragons dressed: " .. tostring(elvDressed))
+	-- what every dressed ElvUI rig is doing right now: its unit, shown or
+	-- hidden (and in which tier), the tier the cache holds, and the
+	-- holder's frame level against the frame's own - a dragon that slid
+	-- behind the frame's background shows up here as a holder level at or
+	-- below the frame level
+	local elvRows = {}
+	for frame, rig in pairs(elvRigs) do
+		local shown = "?"
+		if rig.shownTier == false then shown = "hidden"
+		elseif rig.shownTier == nil then shown = "never shown"
+		else shown = tostring(rig.shownTier) end
+		local fl, hl = "?", "?"
+		if type(frame.GetFrameLevel) == "function" then
+			local okF, vF = pcall(frame.GetFrameLevel, frame)
+			if okF and type(vF) == "number" then fl = tostring(math.floor(vF)) end
+		end
+		if type(rig.holder) == "table" and type(rig.holder.GetFrameLevel) == "function" then
+			local okH, vH = pcall(rig.holder.GetFrameLevel, rig.holder)
+			if okH and type(vH) == "number" then hl = tostring(math.floor(vH)) end
+		end
+		elvRows[#elvRows + 1] = tostring(rig.unit or "?") .. " " .. shown
+			.. " tier=" .. tostring(rig.tier or "none")
+			.. " holder=" .. hl .. " frame=" .. fl
+	end
+	table.sort(elvRows)
+	OM.Say("  ElvUI frames found: " .. tostring(elvN) .. " - box dragons dressed: " .. tostring(#elvRows))
+	for i = 1, #elvRows do
+		OM.Say("    ElvUI " .. elvRows[i])
+	end
 	local seen, rlist = {}, {}
 	for _, row in pairs(roster) do
 		local rn = row.rank
