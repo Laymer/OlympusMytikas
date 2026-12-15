@@ -1878,6 +1878,21 @@ ns.SwapToLayer = function(entry)
 		return false
 	end
 	local killer = (type(e.name) == "string" and e.name ~= "") and e.name or "that killer"
+	do
+		-- the client refuses a whisper to someone who is not playing, so
+		-- check the guild roster's online flag first
+		local total = Ask(GetNumGuildMembers) or 0
+		for i = 1, total do
+			local okR, rn, _, _, _, _, _, _, _, rOnline = pcall(GetGuildRosterInfo, i)
+			if okR and type(rn) == "string" and SameName(rn, who) then
+				if rOnline ~= true then
+					Say("%s is offline - ask another guild member to invite you.", ns.ShortName(who))
+					return false
+				end
+				break
+			end
+		end
+	end
 	-- Instant routes first. WoW's own request to join their group (the
 	-- right-click action) needs a real unit token - passing a spaced
 	-- full name makes the client look up just the first word and fail -
@@ -1916,27 +1931,34 @@ ns.SwapToLayer = function(entry)
 		end
 		if token then sent = pcall(request, token) or sent end
 	end
-	if CanSend() then
-		local send = SendFn()
-		if send then
-			local ok, res = pcall(send, PREFIX, "I~" .. who .. "~" .. killer, "WHISPER", who)
-			sent = (ok and (res == nil or res == true or res == 0)) or sent
-		end
-	end
 	if sent then
 		Say("asked %s for an invite onto their layer.", who)
 		return true
 	end
-	local line = ("A bounty on %s waits - can you invite me so I can hop to your layer and claim it?"):format(killer)
-	local text = (SLASH_WHISPER1 or "/w") .. " " .. who .. " " .. line
-	local open = (type(ChatFrameUtil) == "table" and ChatFrameUtil.OpenChat) or ChatFrame_OpenChat
-	if type(open) == "function" then
-		pcall(open, text)
-		Say("press Enter to ask %s for an invite to their layer.", who)
-	else
-		Say("whisper %s: %s", who, line)
-	end
+	ns.SendLayerAsk(who, killer, 1)
 	return true
+end
+
+-- LayerSwap's contract: a hidden addon whisper to the person, checked on
+-- the way out. 0 = sent; 3 = throttled, so try again shortly (LayerSwap
+-- does the same in Who.send); anything else is reported with its code.
+ns.SendLayerAsk = function(who, killer, attempt)
+	local send = SendFn()
+	if not send then
+		Say("this client cannot send addon messages - no invite was asked for.")
+		return false
+	end
+	local ok, res = pcall(send, PREFIX, "I~" .. who .. "~" .. killer, "WHISPER", who)
+	if ok and res == 0 then
+		Say("asked %s for an invite onto their layer.", who)
+		return true
+	end
+	if ok and res == 3 and attempt < 3 and type(C_Timer) == "table" then
+		C_Timer.After(1.5, function() ns.SendLayerAsk(who, killer, attempt + 1) end)
+		return false
+	end
+	Say("the request to %s did not go out (%s).", who, ok and tostring(res) or "error")
+	return false
 end
 
 -- An instant invite request from a guildmate who wants onto our layer for
@@ -1986,7 +2008,8 @@ ns.HandleInviteAsk = function(text, sender)
 	local leader = Ask(UnitIsGroupLeader, "player") == true or Ask(UnitIsPartyLeader, "player") == true
 	if grouped and not leader then
 		Say("%s asked for a bounty layer invite, but you are not the group leader - invite them yourself.", who)
-		if CanSend() then QueueParts("N~" .. who .. "~" .. MyName() .. "~" .. killer, false) end
+		local nsend = SendFn()
+		if nsend then pcall(nsend, PREFIX, "N~" .. who .. "~" .. MyName() .. "~" .. killer, "WHISPER", who) end
 		return
 	end
 	local invite = (type(C_PartyInfo) == "table" and C_PartyInfo.InviteUnit) or InviteUnit
@@ -2710,6 +2733,13 @@ local function OnAddonMessage(prefix, text, dist, sender)
 	if type(text) ~= "string" or text == "" then return end
 	if dist == "WHISPER" and text:sub(1, 2) == "I~" then
 		if ns.HandleInviteAsk then pcall(ns.HandleInviteAsk, text, sender) end
+		return
+	end
+	if dist == "WHISPER" and text:sub(1, 2) == "N~" then
+		local nf = Fields(text)
+		if nf and nf[2] and SameName(nf[2], MyName()) then
+			Say("%s is not their group leader, so no invite came - ask their leader to invite you.", ns.ShortName(nf[3] or "they"))
+		end
 		return
 	end
 	if dist ~= "GUILD" then return end

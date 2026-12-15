@@ -3,6 +3,8 @@
 -- The guild's rank dragons, the same idea the main Olympus addon uses:
 --   * the game's own elite-dragon art round the portrait on the target,
 --     focus, player and party frames,
+--   * a beast wreath (hunter) or fel flame ring (warlock) round the pet
+--     portrait on the pet frame,
 --   * the game's small elite-dragon mark before the name on nameplates, and
 --   * the same mark before a guildmate's name in the game's chat.
 -- The rank decides the dragon:
@@ -370,6 +372,7 @@ local function Show(rig, key)
 end
 
 local function Refresh(unit)
+	if unit == "target" and RD.RefreshPetBorder then pcall(RD.RefreshPetBorder) end
 	local rig = rigs[unit]
 	if not rig then return end
 	if not RD.Enabled() then return Show(rig, nil) end
@@ -417,8 +420,141 @@ local function Install()
 			end
 		end
 	end
+	pcall(RD.InstallPetBorder)
 	if made > 0 then installed = true end
 	return installed
+end
+
+-- ---------------------------------------------------------------- pet portrait border
+-- Hunters only for now (warlock later): one wreath round the pet portrait
+-- on the pet frame (and on the target frame when your pet is the target),
+-- chosen by the player's class (no species matching, no dragons).
+-- Centred on the portrait texture itself when it can be found, so the
+-- border hugs the pet portrait and never sprawls over neighbouring
+-- frames; the frame corner is only the fallback anchor. The own-pet
+-- copy is mirrored (its portrait sits on the left, like your own
+-- frame); the target-of-pet copy keeps the original facing.
+RD.PetBorderKey = function()
+	if not RD.Enabled() then return nil end
+	-- pet present? (UnitExists through Ask() comes back secret-filtered
+	-- on this client, so read the pet GUID/name directly instead)
+	local petHere = false
+	if type(UnitGUID) == "function" then
+		local okG, pg = pcall(UnitGUID, "pet")
+		petHere = petHere or (okG and type(pg) == "string")
+	end
+	if not petHere and type(UnitName) == "function" then
+		local okN, pn = pcall(UnitName, "pet")
+		petHere = okN and type(pn) == "string"
+	end
+	if not petHere then return nil end
+	if type(UnitClass) ~= "function" then return nil end
+	local ok, className, classFile = pcall(UnitClass, "player")
+	if not ok then return nil end
+	if classFile == "HUNTER" or className == "Hunter" then return "hunter" end
+	-- warlock pet border comes later
+	return nil
+end
+
+RD.RefreshPetBorder = function()
+	-- the pet frame may not exist yet at login (it appears with the
+	-- first summon): retry the install whenever we are asked to refresh
+	if type(RD.petTex) ~= "table" and not RD.petInstalling then pcall(RD.InstallPetBorder) end
+	if type(RD.petTex) ~= "table" and type(RD.petTargetTex) ~= "table" then return end
+	local key = RD.PetBorderKey()
+	RD.petShown = key
+	if type(RD.petTex) == "table" then
+		for k, tex in pairs(RD.petTex) do
+			if k == key then tex:Show() else tex:Hide() end
+		end
+	end
+	if type(RD.petTargetTex) == "table" then
+		local tkey = nil
+		if key then
+			local okU, isPet = pcall(UnitIsUnit, "target", "pet")
+			if okU and isPet == true then
+				tkey = key
+			elseif type(UnitGUID) == "function" then
+				local ok1, g1 = pcall(UnitGUID, "target")
+				local ok2, g2 = pcall(UnitGUID, "pet")
+				if ok1 and ok2 and type(g1) == "string" and type(g2) == "string" and g1 == g2 then
+					tkey = key
+				end
+			end
+		end
+		for k, tex in pairs(RD.petTargetTex) do
+			if k == tkey then tex:Show() else tex:Hide() end
+		end
+	end
+end
+
+RD.InstallPetBorder = function()
+	RD.petInstalling = true
+	local made = false
+	-- centre the border on a portrait texture, sized from it (the pet
+	-- portrait is much smaller than the player/target portraits, so a
+	-- fixed 128px slab anchored to a frame corner would sprawl)
+	local function place(tex, pk, el, defSize, mirrored)
+		local pw, ph = defSize, defSize
+		if type(el) == "table" and type(el.GetSize) == "function" then
+			local ok, w, h = pcall(el.GetSize, el)
+			if ok and type(w) == "number" and w >= 24 and w <= 80 then pw = w end
+			if ok and type(h) == "number" and h >= 24 and h <= 80 then ph = h end
+		end
+		local size = math.max(pw, ph) * 2.21
+		tex:SetSize(size, size)
+		if type(el) == "table" and type(el.SetPoint) == "function" then
+			if pk == "warlock" then
+				tex:SetPoint("CENTER", el, "CENTER", 0, 0)
+			else
+				local holeX = mirrored and 0.58 or 0.42
+				tex:SetPoint("TOPLEFT", el, "CENTER", -holeX * size, 0.36 * size)
+			end
+			return true
+		end
+		return false
+	end
+	local frame = _G.PetFrame
+	if type(frame) == "table" and type(frame.CreateTexture) == "function" and type(RD.petTex) ~= "table" then
+		local pel = frame.Portrait or frame.portrait or frame.PortraitTexture
+		if type(pel) ~= "table" then pel = rawget(_G, "PetFramePortraitTexture") or rawget(_G, "PetFramePortrait") end
+		if type(pel) ~= "table" then pel = nil end
+		for _, pk in ipairs({ "hunter", "warlock" }) do
+			local ok, tex = pcall(frame.CreateTexture, frame, nil, "ARTWORK", nil, 7)
+			if ok and tex and pcall(tex.SetTexture, tex, "Interface\\AddOns\\OlympusMytikas\\Media\\pet-" .. pk .. "-r") then
+				tex:Hide()
+				if not place(tex, pk, pel, 32, true) then
+					tex:SetSize(128, 128)
+					tex:SetPoint("TOPLEFT", frame, "TOPLEFT", -13, -4)
+				end
+				RD.petTex = RD.petTex or {}
+				RD.petTex[pk] = tex
+				made = true
+			end
+		end
+	end
+	local tf = _G.TargetFrame
+	local tcont = type(tf) == "table" and tf.TargetFrameContainer or nil
+	if type(tcont) == "table" and type(tcont.CreateTexture) == "function" and type(RD.petTargetTex) ~= "table" then
+		local pel = tf.Portrait or tf.portrait
+		if type(pel) ~= "table" then pel = nil end
+		for _, pk in ipairs({ "hunter", "warlock" }) do
+			local ok, tex = pcall(tcont.CreateTexture, tcont, nil, "ARTWORK", nil, 7)
+			if ok and tex and pcall(tex.SetTexture, tex, "Interface\\AddOns\\OlympusMytikas\\Media\\pet-" .. pk) then
+				tex:Hide()
+				if not place(tex, pk, pel, 58, false) then
+					tex:SetSize(128, 128)
+					tex:SetPoint("TOPRIGHT", tcont, "TOPRIGHT", 11, -4)
+				end
+				RD.petTargetTex = RD.petTargetTex or {}
+				RD.petTargetTex[pk] = tex
+				made = true
+			end
+		end
+	end
+	RD.petInstalling = nil
+	if RD.RefreshPetBorder then pcall(RD.RefreshPetBorder) end
+	return made
 end
 
 -- Which member frame shows which party member now. Forever hands its frames
@@ -791,6 +927,7 @@ function RD.RefreshAll()
 	pcall(MapParty)
 	pcall(InstallNameplates)
 	pcall(InstallChat)
+	pcall(RD.RefreshPetBorder)
 	for i = 1, #RIGS do Refresh(RIGS[i].unit) end
 	for i = 1, 4 do Refresh("party" .. i) end
 	local list = {}
@@ -811,6 +948,7 @@ function RD.Report()
 		" - gold Eru Iluvatar, silver Valar, bronze Maiar, red Eonwe")
 	OM.Say("  round the portrait on target, focus, your own frame and the party,")
 	OM.Say("  before the name on nameplates and before the speaker in guild chat")
+	OM.Say("  and a wreath round your pet's portrait (hunters and warlocks)")
 	-- what a bug report needs: is the chat hook there, and does the roster
 	-- hold our guild yet
 	local CFU = rawget(_G, "ChatFrameUtil")
@@ -827,6 +965,33 @@ function RD.Report()
 	end
 	table.sort(rlist)
 	OM.Say("  ranks in roster: " .. (rlist[1] and table.concat(rlist, ", ") or "none"))
+	local petKey = nil
+	if RD.PetBorderKey then
+		local okP, k = pcall(RD.PetBorderKey)
+		if okP then petKey = k end
+	end
+	local function safeStr(v)
+		local okS, s = pcall(tostring, v)
+		return okS and s or "?"
+	end
+	local petEx, clsName, clsFile, clsBase = "?", "?", "?", "?"
+	if type(UnitExists) == "function" then
+		local okE, vE = pcall(UnitExists, "pet")
+		petEx = okE and safeStr(vE) or "err"
+	end
+	if type(UnitClass) == "function" then
+		local okC, n1, n2 = pcall(UnitClass, "player")
+		if okC then clsName, clsFile = safeStr(n1), safeStr(n2) end
+	end
+	if type(UnitClassBase) == "function" then
+		local okB, vB = pcall(UnitClassBase, "player")
+		if okB then clsBase = safeStr(vB) end
+	end
+	OM.Say("  pet border: key=" .. tostring(petKey)
+		.. " petEx=" .. petEx .. " class=" .. clsName .. "/" .. clsFile .. "/" .. clsBase
+		.. " petTex=" .. tostring(type(RD.petTex) == "table")
+		.. " targetTex=" .. tostring(type(RD.petTargetTex) == "table")
+		.. " PetFrame=" .. tostring(rawget(_G, "PetFrame") ~= nil))
 	OM.Say("  /mytikas dragons on|off")
 end
 
@@ -855,6 +1020,7 @@ Reg("UNIT_NAME_UPDATE")
 Reg("UNIT_PORTRAIT_UPDATE")
 Reg("PLAYER_TARGET_CHANGED")
 Reg("PLAYER_FOCUS_CHANGED")
+Reg("UNIT_PET")
 Reg("NAME_PLATE_UNIT_ADDED")
 Reg("NAME_PLATE_UNIT_REMOVED")
 
@@ -900,6 +1066,10 @@ ev:SetScript("OnEvent", function(_, event, arg1)
 		if unit == "player" or unit == "target" or unit == "focus" or unit:match("^party%d+$") then
 			Refresh(unit)
 		end
+		return
+	end
+	if event == "UNIT_PET" then
+		if RD.RefreshPetBorder then pcall(RD.RefreshPetBorder) end
 		return
 	end
 	if event == "UNIT_NAME_UPDATE" then
