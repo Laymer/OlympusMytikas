@@ -1,3 +1,14 @@
+Olympus Mytikas 2.1.21 for WoW Forever 1.60.1
+
+New: the rank dragons now work on ElvUI. ElvUI replaces the Blizzard frames the dragons were dressed on, so its users saw nothing - the new box dragon is drawn to the shape of an ElvUI unit frame (a solid scale-patterned line across the top, the stamped scales down the sides, nothing along the bottom) and hangs on the frame box itself: your player frame, target, focus and the party buttons, tinted to your rank from one file. The pet frame is never dressed and nothing is drawn below the box, so the cat box underneath is never covered. It follows the dragons on/off setting and ElvUI moving or resizing frames.
+
+Install.
+1. Extract the zip into your AddOns folder - it replaces the old Olympus Mytikas folder.
+2. Restart the game fully (not /reload) so the new art and fonts load.
+3. Open it with /mytikas, the minimap button or your keybinds.
+
+---
+
 Olympus Mytikas 2.1.20 for WoW Forever 1.60.1
 
 Fixed: the rank dragons now show on the target, focus and party frames for guildmates you are not standing next to. Two gaps stacked up: the client reports other players by their first name only, so the roster (keyed by full names) missed them, and an unreadable guild answer for a far-away groupmate blocked the roster fallback entirely. The roster now carries a first-name index - exact when one guildmate holds the name, shared when several hold the same rank, and nothing when it is genuinely ambiguous - and empty guild answers fall through to the roster like unreadable ones always did. Target and party data that lands a beat late is re-probed a few times. The /mytikas dragons report now shows the exact resolution steps for your target and focus.

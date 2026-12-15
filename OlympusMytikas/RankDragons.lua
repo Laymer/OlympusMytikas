@@ -661,6 +661,99 @@ local function MapParty()
 	end
 end
 
+-- ---------------------------------------------------------------- ElvUI unit frames
+-- ElvUI replaces the Blizzard frames, so the portrait rigs above never show
+-- for its users. The box dragon (Media\\box-dragon, drawn to the shape of a
+-- unit frame: solid patterned top, scaled sides, open bottom) is anchored to
+-- the ElvUI frame box itself - one texture per frame, tinted to the rank.
+-- The pet frame is never dressed (pets hold no guild rank) and nothing is
+-- drawn below the box, so a pet frame under it is never covered.
+local ELV_ART = "Interface\\AddOns\\OlympusMytikas\\Media\\box-dragon"
+local ELV_TINT = {
+	gold = { 1.0, 0.82, 0.35 },
+	silver = { 1.0, 1.0, 1.0 },
+	bronze = { 0.80, 0.62, 0.38 },
+	red = { 0.95, 0.34, 0.28 },
+}
+local elvRigs = {}
+
+function RD.ElvFrames()
+	local names = { "ElvUF_Player", "ElvUF_Target", "ElvUF_Focus",
+		"ElvUF_PartyUnitButton1", "ElvUF_PartyUnitButton2", "ElvUF_PartyUnitButton3",
+		"ElvUF_PartyUnitButton4", "ElvUF_PartyUnitButton5" }
+	local out, n = {}, 0
+	for i = 1, #names do
+		local f = rawget(_G, names[i])
+		if type(f) == "table" and type(f.CreateTexture) == "function" then
+			n = n + 1
+			local unit = (names[i] == "ElvUF_Player" and "player")
+				or (names[i] == "ElvUF_Target" and "target")
+				or (names[i] == "ElvUF_Focus" and "focus")
+			if not unit then
+				local idx = names[i]:match("PartyUnitButton(%d)")
+				unit = idx and ("party" .. idx) or nil
+			end
+			out[n] = { frame = f, unit = unit }
+		end
+	end
+	return out, n
+end
+
+local function ElvDress(entry)
+	local f = entry.frame
+	local w, h = 0, 0
+	if type(f.GetWidth) == "function" then
+		local okW, vW = pcall(f.GetWidth, f)
+		if okW and type(vW) == "number" then w = vW end
+	end
+	if type(f.GetHeight) == "function" then
+		local okH, vH = pcall(f.GetHeight, f)
+		if okH and type(vH) == "number" then h = vH end
+	end
+	if w < 20 or h < 10 or w > 800 or h > 400 then return nil end
+	local rig = elvRigs[f]
+	if not rig then
+		local okT, tex = pcall(f.CreateTexture, f, nil, "OVERLAY", nil, 7)
+		if not okT or type(tex) ~= "table" then return nil end
+		pcall(tex.SetDrawLayer, tex, "OVERLAY", 7)
+		rig = { tex = tex }
+		elvRigs[f] = rig
+	end
+	if not rig.dressed then
+		local okS = pcall(rig.tex.SetTexture, rig.tex, ELV_ART)
+		if not okS then return nil end
+		rig.dressed = true
+	end
+	-- ElvUI resizes frames on profile and scale changes: keep current
+	if rig.fw ~= w or rig.fh ~= h then
+		local okW2 = pcall(rig.tex.SetWidth, rig.tex, w + 30)
+		pcall(rig.tex.SetHeight, rig.tex, h + 16)
+		if okW2 ~= false then rig.fw, rig.fh = w, h end
+	end
+	pcall(rig.tex.ClearAllPoints, rig.tex)
+	pcall(rig.tex.SetPoint, rig.tex, "BOTTOMLEFT", f, "BOTTOMLEFT", -15, 2)
+	local tier = RD.TierOf(entry.unit)
+	local tint = tier and ELV_TINT[tier] or nil
+	if tint then
+		pcall(rig.tex.SetVertexColor, rig.tex, tint[1], tint[2], tint[3])
+		pcall(rig.tex.Show, rig.tex)
+	else
+		pcall(rig.tex.Hide, rig.tex)
+	end
+	return tier
+end
+
+function RD.InstallElv()
+	if rawget(_G, "ElvUI") == nil then return false end
+	local list, n = RD.ElvFrames()
+	if not n or n == 0 then return false end
+	for i = 1, #list do
+		pcall(ElvDress, list[i])
+	end
+	return true
+end
+RD.InstallElv = RD.InstallElv
+
 -- ---------------------------------------------------------------- nameplates
 local function Scale()
 	local opt = NamePlateSetupOptions
@@ -1039,6 +1132,10 @@ RD.InstallChat = InstallChat
 local function HideAll()
 	for _, rig in pairs(rigs) do Show(rig, nil) end
 	for frame in pairs(marks) do MarkHide(frame) end
+	-- the ElvUI box dragons hide with everything else
+	for _, rig in pairs(elvRigs) do
+		if type(rig.tex.Hide) == "function" then pcall(rig.tex.Hide, rig.tex) end
+	end
 end
 
 -- The full refresh walks every portrait, party frame and nameplate mark.
@@ -1054,6 +1151,7 @@ local function DoRefreshAll()
 	pcall(MapParty)
 	pcall(InstallNameplates)
 	pcall(InstallChat)
+	pcall(RD.InstallElv)
 	pcall(RD.RefreshPetBorder)
 	for i = 1, #RIGS do Refresh(RIGS[i].unit) end
 	for i = 1, 4 do Refresh("party" .. i) end
@@ -1106,6 +1204,10 @@ function RD.Report()
 	local api = type(CFU) == "table" and (type(CFU.AddSenderNameFilter) == "function" or type(CFU.AddMessageEventFilter) == "function")
 	local chat = api and ((chatHooked or elvuiChatHooked) and "hooked" or "not hooked yet") or "no name filter on this client"
 	OM.Say("  chat marks " .. chat .. " - guild roster knows " .. RD.RosterCount() .. " member(s)")
+	local _, elvN = RD.ElvFrames()
+	local elvDressed = 0
+	for _ in pairs(elvRigs) do elvDressed = elvDressed + 1 end
+	OM.Say("  ElvUI frames found: " .. tostring(elvN) .. " - box dragons dressed: " .. tostring(elvDressed))
 	local seen, rlist = {}, {}
 	for _, row in pairs(roster) do
 		local rn = row.rank
@@ -1222,6 +1324,13 @@ ev:SetScript("OnEvent", function(_, event, arg1)
 		end
 		if not installed and type(C_Timer) == "table" and type(C_Timer.After) == "function" then
 			C_Timer.After(3, function() pcall(RD.RefreshAll) end)
+		end
+		-- ElvUI builds its unit frames after both of us: dress them when
+		-- they appear (guarded no-ops until ElvUF_Player exists)
+		if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+			C_Timer.After(2, function() pcall(RD.InstallElv) end)
+			C_Timer.After(6, function() pcall(RD.InstallElv) end)
+			C_Timer.After(12, function() pcall(RD.InstallElv) end)
 		end
 		return
 	end
