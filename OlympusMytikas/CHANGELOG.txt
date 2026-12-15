@@ -1,3 +1,17 @@
+Olympus Mytikas 2.1.14 for WoW Forever 1.60.1
+
+Changed: Ask layer invite now mirrors LayerSwap's method, guild-only. It sends WoW's built-in request to join the group of the person who set the bounty when they resolve to a unit, plus a hidden addon whisper that their client answers with an automatic invite onto their layer. It checks the setter's online status first and reports the real send result. Both clients need this version for the hidden route.
+Changed: the Leadership install check now shows each guildmate's addon version and flags outdated ones.
+Changed: hunter pets get a beast-wreath border round the pet portrait (and round the target frame when your pet is targeted), following the rank-dragons on/off setting.
+Fixed: the Kill on Sight footer summary no longer overlaps - totals and owed lines are stacked, shortened and left-aligned.
+
+Install.
+1. Extract the zip into your AddOns folder - it replaces the old Olympus Mytikas folder.
+2. Restart the game fully (not /reload) so the new art and fonts load.
+3. Open it with /mytikas, the minimap button or your keybinds.
+
+---
+
 Olympus Mytikas 2.1.13 for WoW Forever 1.60.1
 
 Changed: Ask layer invite now mirrors LayerSwap's method, guild-only. It sends WoW's built-in request to join the group of the person who set the bounty when they resolve to a unit, plus a hidden addon whisper that their client answers with an automatic invite onto their layer. It checks the setter's online status first and reports the real send result. Both clients need this version for the hidden route.

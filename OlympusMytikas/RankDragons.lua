@@ -491,6 +491,14 @@ end
 RD.InstallPetBorder = function()
 	RD.petInstalling = true
 	local made = false
+	local ownPath = {
+		hunter = "Interface\\AddOns\\OlympusMytikas\\Media\\pet-hunter-r",
+		warlock = "Interface\\AddOns\\OlympusMytikas\\Media\\pet-warlock-r",
+	}
+	local tgtPath = {
+		hunter = "Interface\\AddOns\\OlympusMytikas\\Media\\pet-hunter",
+		warlock = "Interface\\AddOns\\OlympusMytikas\\Media\\pet-warlock",
+	}
 	-- centre the border on a portrait texture, sized from it (the pet
 	-- portrait is much smaller than the player/target portraits, so a
 	-- fixed 128px slab anchored to a frame corner would sprawl)
@@ -521,7 +529,7 @@ RD.InstallPetBorder = function()
 		if type(pel) ~= "table" then pel = nil end
 		for _, pk in ipairs({ "hunter", "warlock" }) do
 			local ok, tex = pcall(frame.CreateTexture, frame, nil, "ARTWORK", nil, 7)
-			if ok and tex and pcall(tex.SetTexture, tex, "Interface\\AddOns\\OlympusMytikas\\Media\\pet-" .. pk .. "-r") then
+			if ok and tex and pcall(tex.SetTexture, tex, ownPath[pk]) then
 				tex:Hide()
 				if not place(tex, pk, pel, 32, true) then
 					tex:SetSize(128, 128)
@@ -540,7 +548,7 @@ RD.InstallPetBorder = function()
 		if type(pel) ~= "table" then pel = nil end
 		for _, pk in ipairs({ "hunter", "warlock" }) do
 			local ok, tex = pcall(tcont.CreateTexture, tcont, nil, "ARTWORK", nil, 7)
-			if ok and tex and pcall(tex.SetTexture, tex, "Interface\\AddOns\\OlympusMytikas\\Media\\pet-" .. pk) then
+			if ok and tex and pcall(tex.SetTexture, tex, tgtPath[pk]) then
 				tex:Hide()
 				if not place(tex, pk, pel, 58, false) then
 					tex:SetSize(128, 128)
