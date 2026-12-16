@@ -1,3 +1,16 @@
+Olympus Mytikas 2.2.1 for WoW Forever 1.60.1
+
+New: the member list gains a Date Joined column - it reads the date written at the start of a member's note (like 12/15) and shows it cleanly. Click the heading to sort everyone by that date, oldest first; click again for newest first. Members without a dated note sit at the bottom either way.
+
+New: Hall of Fame stats now collect themselves quietly. When your target or mouseover guildmate's read is dropped by the pacing rules (the 10 second gap, combat, another read in flight) the addon remembers them and retries at the next valid moment, so a city full of guildmates fills in by itself.
+
+Install.
+1. Extract the zip into your AddOns folder - it replaces the old Olympus Mytikas folder.
+2. Restart the game fully (not /reload) so the new art and fonts load.
+3. Open it with /mytikas, the minimap button or your keybinds.
+
+---
+
 Olympus Mytikas 2.2.0 for WoW Forever 1.60.1
 
 New: GuildY is built in and renamed for the guild. The modern guild window by conoar ships

@@ -108,6 +108,29 @@ local function LastOnlineValue(m)
   return type(m.daysOffline) == "number" and m.daysOffline or math.huge
 end
 
+-- The date a guild note starts with ("12/15 - Eng/Min", optionally "12/15/2026 - ...") as one
+-- sortable number, or nil when the note carries no leading date. Skill counts like "(200/254)"
+-- sit mid-note, so only a date at the very start counts.
+local function NoteDateKey(note)
+  if type(note) ~= "string" then return nil end
+  local mo, dy, yr = note:match("^%s*(%d+)%s*/%s*(%d+)%s*/%s*(%d+)")
+  if not mo then mo, dy = note:match("^%s*(%d+)%s*/%s*(%d+)") end
+  mo, dy = tonumber(mo), tonumber(dy)
+  if not mo or not dy or mo < 1 or mo > 12 or dy < 1 or dy > 31 then return nil end
+  return (tonumber(yr) or 0) * 10000 + mo * 100 + dy
+end
+
+-- The leading note date as display text ("12/15", with the year when the note carries one)
+function Search.NoteDateText(note)
+  local k = NoteDateKey(note)
+  if not k then return "" end
+  local yr = math.floor(k / 10000)
+  local mo = math.floor(k / 100) % 100
+  local dy = k % 100
+  if yr > 0 then return string.format("%d/%d/%04d", mo, dy, yr) end
+  return string.format("%d/%d", mo, dy)
+end
+
 local GETTERS = {
   level = function(m) return tonumber(m.level) or 0 end,
   name = function(m) return ns.Names.Lower(m.name or "") end,
@@ -123,6 +146,9 @@ local GETTERS = {
   score = function(m) return m.score or -1 end,
   -- the day the member joined (Core/Tenure.lua), members without one after everyone
   joined = function(m) return m.joinedDay or math.huge end,
+  -- Olympus Guild: the date a note starts with ("12/15 - ...") for the Date joined column;
+  -- undated notes keep last in both directions (see SortMembers)
+  noteDate = function(m) return NoteDateKey(m.note) or math.huge end,
 }
 
 -- Browsing the character pages (UI/CharacterPage.lua): order is the member keys as the members list
@@ -158,6 +184,20 @@ function Search.SortMembers(list, field, desc)
   for _, m in ipairs(list) do
     value[m] = get(m)
     name[m] = ns.Names.Lower(m.name or "")
+  end
+  if field == "noteDate" then
+    -- Olympus Guild: dated notes first in the chosen direction, undated ones last either way
+    table.sort(list, function(a, b)
+      local x, y = value[a], value[b]
+      local xd, yd = x < math.huge, y < math.huge
+      if xd ~= yd then return xd end
+      if xd and x ~= y then
+        if desc then return x > y end
+        return x < y
+      end
+      return name[a] < name[b]
+    end)
+    return list
   end
   table.sort(list, function(a, b)
     local x, y = value[a], value[b]

@@ -311,6 +311,45 @@ local function Clear()
   WakeBlizzard()
 end
 
+-- Olympus Guild: the quiet retry queue. A member whose read was dropped by a pacing
+-- gate (the 10 s gap, another read in flight, combat, Blizzard's windows open) is
+-- remembered here and retried when they next become the target or mouseover at a
+-- valid moment - a slow self-stopping tick plus the next TryUnit call do the
+-- retrying. Only the proven target/mouseover tokens are ever used, and every gate
+-- in TryUnit still applies on a retry, so the safety limits are untouched. The
+-- tick body is pcall-wrapped and always re-evaluates the queue afterwards, so a
+-- single error can never kill the chain (or leave retryTimerOn stuck true).
+local retryQueue = {}
+local retryTimerOn = false
+local function QueueRetry(key)
+  if not key or retryQueue[key] then return end
+  retryQueue[key] = true
+  if retryTimerOn or type(C_Timer) ~= "table" or type(C_Timer.After) ~= "function" then return end
+  retryTimerOn = true
+  local function tick()
+    pcall(function()
+      for _, token in ipairs({ "target", "mouseover" }) do
+        if UnitExists(token) and UnitIsPlayer(token) and not UnitIsUnit(token, "player") then
+          local nm = ns.Names.FromUnit(UnitName(token))
+          local mm = nm ~= "" and ns.Roster.Find(nm) or nil
+          if mm and retryQueue[mm.key] then pcall(GameStats.TryUnit, token) end
+        end
+      end
+    end)
+    local queued = 0
+    for _ in pairs(retryQueue) do queued = queued + 1 end
+    if queued > 0 and type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+      C_Timer.After(11, tick)
+    else
+      retryTimerOn = false
+    end
+  end
+  C_Timer.After(11, tick)
+end
+local function QueueDone(key)
+  if key then retryQueue[key] = nil end
+end
+
 -- Tries to read unit's statistics (a guild member in range)
 local function MarkProbe(text)
   local db = ns.DB()
@@ -348,13 +387,15 @@ function GameStats.TryUnit(unit)
   if rec and type(rec.v) == "table" and not S.HasGear(rec.v) then complete = false end
   local fresh = rec and rec.ts and rec.ts >= resetAt and ns.Now() - rec.ts < MEMBER_GAP
   if fresh and complete then
+    QueueDone(m.key)
     return Log(("%s: values are %d min old, read again after 60 min"):format(m.name, math.floor((ns.Now() - rec.ts) / 60)))
   end
-  if pending then return Log(m.name .. ": waiting for the answer about " .. pending.name) end
-  if inspecting then return Log(m.name .. ": waiting for the equipment of " .. inspecting.request.name) end
-  if InCombatLockdown() then return Log(m.name .. ": combat") end
-  if BlizzardBusy() then return Log(m.name .. ": Blizzard window open") end
+  if pending then QueueRetry(m.key) return Log(m.name .. ": waiting for the answer about " .. pending.name) end
+  if inspecting then QueueRetry(m.key) return Log(m.name .. ": waiting for the equipment of " .. inspecting.request.name) end
+  if InCombatLockdown() then QueueRetry(m.key) return Log(m.name .. ": combat") end
+  if BlizzardBusy() then QueueRetry(m.key) return Log(m.name .. ": Blizzard window open") end
   if now - lastRequest < REQUEST_GAP then
+    QueueRetry(m.key)
     return Log(("%s: last request %d s ago, at most one every %d s"):format(m.name, math.floor(now - lastRequest), REQUEST_GAP))
   end
   if not ns.Try(rawget(_G, "UnitIsConnected"), unit) then return Log(m.name .. ": offline") end
@@ -369,6 +410,7 @@ function GameStats.TryUnit(unit)
   local range = near and "within 28 yd" or "beyond 28 yd"
   lastRequest = now
   tried[m.key] = now + RETRY
+  QueueDone(m.key)
   pending = { key = m.key, name = m.name, guid = ns.Try(rawget(_G, "UnitGUID"), unit), unit = unit, at = now }
   if unit == "mouseover" then MarkProbe(m.name) end
   QuietBlizzard()
@@ -388,6 +430,7 @@ function GameStats.TryUnit(unit)
     if pending and pending.at == now and not pending.reading then
       GameStats.DropInspect(pending.job)
       Log(pending.name .. ": no answer, retry in " .. RETRY .. " s")
+      QueueRetry(pending.key)
       pending = nil
       MarkProbe(nil)
       Clear()

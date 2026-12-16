@@ -142,4 +142,4 @@ NOTES
   who have the addon (pins on the world map and minimap, expires after
   90 seconds). Off by default.
 
-- Olympus Mytikas 2.2.0
+- Olympus Mytikas 2.2.1

@@ -166,6 +166,7 @@ local COLUMNS = {
   { key = "guildy", width = 46, desc = true },
   { key = "mytikas", width = 56, desc = true }, -- Olympus Mytikas: the version our install sweep saw
   { key = "note", width = 210 },
+  { key = "noteDate", width = 72 }, -- Olympus Guild: the date the note starts with
   { key = "officerNote", width = 200 }, -- only for those who may read officer notes
   { key = "myNote", width = 200 }, -- the player's own notes (Core/MyNotes.lua); hidden until the player adds it
 }
@@ -173,13 +174,16 @@ local UNSORTED = { note = true, officerNote = true, myNote = true, mytikas = tru
 local X_FROM = 60 -- a heading at least this wide has room for its x while customizing
 -- The columns the player can hide (settings.memberColumns[key] = false); level and name always stay.
 -- The last column that shows reaches to the right edge, whatever its width.
-UI.MEMBER_COLUMNS = { "class", "rank", "ilvl", "score", "zone", "lastOnline", "joined", "guildy", "mytikas", "note", "officerNote", "myNote" }
+UI.MEMBER_COLUMNS = { "class", "rank", "ilvl", "score", "zone", "lastOnline", "joined", "guildy", "mytikas", "note", "noteDate", "officerNote", "myNote" }
 -- The columns that only show once the player adds them (settings.memberColumns[key] = true)
 local OPTIONAL = { joined = true, class = true, myNote = true, mytikas = true }
 -- Olympus Mytikas: the header text and hint of our column (added to Guildy's locale table)
 ns.L.COL_MYTIKAS = ns.L.COL_MYTIKAS or "Mytikas"
 ns.L.COL_MYTIKAS_HINT = ns.L.COL_MYTIKAS_HINT
   or "What version of our addon this member runs - what OUR client has seen of their OMVER replies, so it knows only what this character heard."
+ns.L.COL_NOTEDATE = ns.L.COL_NOTEDATE or "Date Joined"
+ns.L.COL_NOTEDATE_HINT = ns.L.COL_NOTEDATE_HINT
+  or "The date at the start of the member's note (like 12/15 - ...), read from the Note column. Click the heading to sort by it."
 local function ColumnOff(key)
   local chosen = ns.Settings().memberColumns
   if OPTIONAL[key] then return not (type(chosen) == "table" and chosen[key] == true) end
@@ -571,6 +575,7 @@ local function Build(panel)
       end)
     end
     if column.key == "joined" then W.Tooltip(button, L.MEMBER_SINCE, L.JOINED_TIP) end
+    if column.key == "noteDate" then W.Tooltip(button, L.COL_NOTEDATE, L.COL_NOTEDATE_HINT) end -- Olympus Guild: the note's date
     if column.key == "mytikas" then W.Tooltip(button, L.COL_MYTIKAS or "Mytikas", L.COL_MYTIKAS_HINT or "") end
     x = x + column.width + 6
     view.Headers[column.key] = button
@@ -944,6 +949,7 @@ local function Build(panel)
     c.joined:SetText(ns.Roster.TenureText(m) or "")
     c.guildy:SetText(UI.GuildyVersionText(m) or "")
     c.mytikas:SetText(UI.MytikasVersionText(m) or "") -- Olympus Mytikas: our install sweep
+    c.noteDate:SetText((ns.Search and ns.Search.NoteDateText and ns.Search.NoteDateText(m.note)) or "") -- Olympus Guild: the date the note starts with
     -- an empty note says so in orange, unless the options switched that off (settings.memberNoNote)
     local empty = ns.Settings().memberNoNote == false and "" or ("|cffff9a5a" .. L.NO_NOTE_CELL .. "|r")
     c.note:SetText((m.note and m.note ~= "") and m.note or empty)
