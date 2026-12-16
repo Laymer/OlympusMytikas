@@ -74,6 +74,22 @@ STATS (LEADERSHIP TAB)
   alt surnames, danger zones, killer classes and layers, level gains,
   online peaks by hour block, retention cohorts and monthly pool history.
 
+OLYMPUS GUILD (GUILDY BUILT IN)
+-------------------------------
+- Olympus Guild is GuildY by conoar (GPL-3.0-or-later,
+  https://github.com/svengabr/Guildy), rebuilt in our colours and fonts and
+  shipped with Olympus Mytikas, its license text kept in the folder with it.
+- The whole guild window is reskinned to our look - flat ink panels and
+  thin hairlines, no brown or bronze chrome anywhere.
+- Press J, or open the Guild tab in our window: it opens inside Blizzard's
+  own guild window - guild chat with times and what you missed, members
+  with search and sortable columns, a census, professions with recipe
+  search, the Hall of Fame, ranks, the guild bank and the guild log.
+- The Blacklist tab IS the Big Book of Dickheads - same pages, same
+  strikes, same sync as the Dickheads tab in our window.
+- /guildy still works. If the separate GuildY addon is installed too,
+  delete that folder: Olympus Guild replaces it (same GuildyDB data).
+
 RANK DRAGONS
 ------------
 Guildmates wear their rank's dragon round the portrait, on nameplates and
@@ -126,4 +142,4 @@ NOTES
   who have the addon (pins on the world map and minimap, expires after
   90 seconds). Off by default.
 
-- Olympus Mytikas 2.1.23
+- Olympus Mytikas 2.2.0

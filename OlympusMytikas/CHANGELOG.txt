@@ -1,3 +1,27 @@
+Olympus Mytikas 2.2.0 for WoW Forever 1.60.1
+
+New: GuildY is built in and renamed for the guild. The modern guild window by conoar ships
+inside Olympus Mytikas as Olympus Guild: press J for the guild chat with times and what is
+new since your last login, members with search and sortable columns, a census, professions
+with recipe search, the Hall of Fame from the character statistics, ranks, the guild bank
+for everyone and the guild log. It runs inside Blizzard's own guild window and keeps its
+look, recoloured to ours. GuildY is GPL-3.0-or-later by conoar -
+https://github.com/svengabr/Guildy - and is bundled rebuilt for the guild, with its license
+and readme kept in the folder.
+
+New: the guild window is fully reskinned to our look - flat ink panels and thin hairlines,
+no brown or bronze chrome anywhere.
+
+New: the guild window's Blacklist tab is now the Big Book of Dickheads - same pages, same
+strikes, same sync as the tab in our window.
+
+Install.
+1. Extract the zip into your AddOns folder - it replaces the old Olympus Mytikas folder.
+2. Restart the game fully (not /reload) so the new art and fonts load.
+3. Open it with /mytikas, the minimap button or your keybinds.
+
+---
+
 Olympus Mytikas 2.1.23 for WoW Forever 1.60.1
 
 Fixed: the gquit /spit no longer prints a confirmation line into your own chat - the guild sees the spit, your log says nothing about it.

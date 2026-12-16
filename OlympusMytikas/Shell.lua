@@ -1,7 +1,8 @@
 -- ===========================================================================
 -- Olympus Mytikas 2.0 - Shell.lua
--- The one window. Header, three tabs with the ink underline, the textured
--- KoS pill, and the page container. Pages register themselves and are built
+-- The one window. Header, the tab strip with the ink underline (the Guild
+-- tab is a launcher: it opens the guild window), the textured KoS pill, and
+-- the page container. Pages register themselves and are built
 -- lazily on first view, exactly like the approved mockup.
 -- ===========================================================================
 
@@ -30,15 +31,18 @@ local function OfficersRefreshSoon()
 end
 
 -- ---------------------------------------------------------------- tabs
--- Order, left to right: Start here, Recruit, Kill on Sight - and the KoS
--- pill sits at the end of the bar as a button, not a fourth tab.
--- Fixed slots so the third tab can never run into the KoS pill:
---   Start here 24-120 · Recruit 126-200 · Kill on Sight 206-324 · Dickheads 330-422 · pill 432-536
+-- Order, left to right: Start here, Recruit, Kill on Sight, Dickheads - and
+-- the KoS pill sits at the end of the bar as a button, not a tab. Guild is
+-- NOT an OM.Show page: it is the door to the guild window, so its click
+-- closes our window and opens the frame the client ships (OpenGuildFrame).
+-- Fixed slots so nothing can ever run into the KoS pill:
+--   Start here 24-110 · Recruit 114-178 · Kill on Sight 182-282 · Dickheads 286-366 · Guild 370-426 · pill 432-536
 local TABS = {
-	{ key = "guide",   label = "Start here",     x = 24,  w = 96 },
-	{ key = "recruit", label = "Recruit",        x = 126, w = 74 },
-	{ key = "kos",     label = "Kill on Sight",  x = 206, w = 118 },
-	{ key = "book",    label = "Dickheads",      x = 330, w = 92 },
+	{ key = "guide",   label = "Start here",    x = 24,  w = 86 },
+	{ key = "recruit", label = "Recruit",       x = 114, w = 64 },
+	{ key = "kos",     label = "Kill on Sight", x = 182, w = 100 },
+	{ key = "book",    label = "Dickheads",     x = 286, w = 80 },
+	{ key = "guild",   label = "Guild",         x = 370, w = 56 },
 }
 
 local function KosEnabled()
@@ -62,6 +66,57 @@ local function SetKosEnabled(on)
 	OM.Say("Kill on Sight is now " .. (on and "ON" or "OFF") .. ".")
 end
 OM.SetKosEnabled = SetKosEnabled
+
+-- ---------------------------------------------------------------- guild
+-- The Guild tab is a door, not a page: the rebranded Guild window replaces
+-- Blizzard's own guild UI, so the tab closes OUR window and toggles the
+-- guild frame the client ships - the folded Guild window lives there, and
+-- the J keybind lands on the same frame. Every step is pcall-wrapped: a
+-- client that hides the function or the frame must never error a tab click.
+local function GuildFrameUp()
+	local gf = rawget(_G, "GuildFrame")
+	if type(gf) == "table" and type(gf.IsShown) == "function" then
+		local ok, up = pcall(gf.IsShown, gf)
+		return ok and up == true
+	end
+	return false
+end
+
+local function OpenGuildFrame()
+	if GuildFrameUp() then
+		-- already on screen: the second click closes it again
+		if type(ToggleGuildFrame) == "function" then
+			pcall(ToggleGuildFrame)
+		elseif type(GuildFrame_Toggle) == "function" then
+			pcall(GuildFrame_Toggle)
+		else
+			local gf = rawget(_G, "GuildFrame")
+			if type(gf) == "table" and type(gf.Hide) == "function" then pcall(gf.Hide, gf) end
+		end
+		return
+	end
+	local opened = false
+	if type(ToggleGuildFrame) == "function" then
+		opened = pcall(ToggleGuildFrame) and true or false
+	end
+	if not opened and type(GuildFrame_Toggle) == "function" then
+		opened = pcall(GuildFrame_Toggle) and true or false
+	end
+	if not opened then
+		local gf = rawget(_G, "GuildFrame")
+		if type(gf) == "table" and type(gf.Show) == "function" then
+			pcall(gf.Show, gf)
+			opened = GuildFrameUp()
+		end
+	end
+	if opened then
+		-- launcher chip pattern: our window steps aside for the guild frame
+		-- (the minimap badge or /mytikas brings ours back)
+		if shell then shell:Hide() end
+	else
+		OM.Say("The guild frame is not available on this client right now.")
+	end
+end
 
 -- The guild master (rank 0, whatever it is called) and the Valar officers:
 -- the only ranks who ever see the officers' install check.
@@ -105,12 +160,18 @@ local function BuildShell()
 		b.tabLine:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 1)
 		b.tabLine:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 1)
 		b.tabLine:Hide()
-		b:SetScript("OnClick", function() OM.Show(t.key) end)
-		OM.Tip(b, t.label, t.key == "guide" and "How the guild works, in plain words."
-			or t.key == "recruit" and "Choose an ad and post it to /1 General and /2 Trade."
-			or t.key == "book" and "The Big Book of Dickheads: outsiders the guild will not group with."
-			or t.key == "stats" and "Guild numbers at a glance: roster levels and classes, kill board and top hunters."
-			or "Enemies who killed guild members, and the bounties on them.")
+		if t.key == "guild" then
+			-- the door, not a page: close our window, open the guild frame
+			b:SetScript("OnClick", function() OpenGuildFrame() end)
+			OM.Tip(b, t.label, "Olympus Guild - our guild window (also keybind J).")
+		else
+			b:SetScript("OnClick", function() OM.Show(t.key) end)
+			OM.Tip(b, t.label, t.key == "guide" and "How the guild works, in plain words."
+				or t.key == "recruit" and "Choose an ad and post it to /1 General and /2 Trade."
+				or t.key == "book" and "The Big Book of Dickheads: outsiders the guild will not group with."
+				or t.key == "stats" and "Guild numbers at a glance: roster levels and classes, kill board and top hunters."
+				or "Enemies who killed guild members, and the bounties on them.")
+		end
 		tabButtons[t.key] = b
 	end
 
@@ -392,6 +453,7 @@ OM.RegisterPage("guide", function(p)
 		"Post list to guild - posts the whole permanent list at once",
 		"Leadership - top-right button: who has installed, and on what version",
 		"Dickheads - the Big Book of outsiders; /bog add <name> <1-5> <reason>",
+		"Guild - the tab opens the guild window itself (keybind J does too)",
 		"Guild statistics & bank - Leadership tab: numbers, tenure, bank items",
 	}) + 3
 	y = y + Section(y, 4, "THE BOTTOM BUTTONS - what they do", {
@@ -658,7 +720,7 @@ local function MyVersion()
 	if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
 		v = GetAddOnMetadata("OlympusMytikas", "Version")
 	end
-	if type(v) ~= "string" or v == "" then v = "2.1.23" end
+	if type(v) ~= "string" or v == "" then v = "2.2.0" end
 	return v
 end
 
@@ -802,6 +864,18 @@ local function RecordSweepReply(sender, v)
 	for key in pairs(SweepKeys(sender)) do memberVersion[key] = v end
 	if not sweepActive then return end
 	for key in pairs(SweepKeys(sender)) do sweepSeen[key] = v end
+end
+
+-- Exported for the Guild window (Guild\Core and Guild\UI): the version a member was last
+-- seen running, from this client's OMVER sweep. nil when we have heard nothing from them.
+OM.MemberVersionOf = function(name)
+	local full = type(name) == "string" and name ~= "" and SweepKey(name) or nil
+	if not full then return nil end
+	local v = sweepSeen[full] or memberVersion[full]
+	if v then return v end
+	local first = full:match("^(%S+)")
+	if first then return sweepSeen[first] or memberVersion[first] end
+	return nil
 end
 
 local function RequestRoster()
