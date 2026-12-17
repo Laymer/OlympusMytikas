@@ -1,3 +1,7 @@
+Olympus Mytikas 2.2.4 for WoW Forever 1.60.1
+
+- The addon author is now listed as Blessington. No addon behavior changed.
+
 Olympus Mytikas 2.2.3 for WoW Forever 1.60.1
 
 - Gold, bronze and red round portrait dragons now have clearer scales,

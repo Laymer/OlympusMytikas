@@ -1,9 +1,9 @@
 ## Interface: 11509, 16001, 20506
 ## Title: |cffca9455Olympus|r Mytikas
 ## Notes: Press J for the guild window. Olympus contains Start here, Recruit, Kill on Sight and Leadership. Bank, Dickheads and Stats have their own tabs.
-## Author: Beast
+## Author: Blessington
 ## IconTexture: Interface\AddOns\OlympusMytikas\Media\olympus-logo
-## Version: 2.2.3
+## Version: 2.2.4
 ## SavedVariables: OlympusRecruitDB, KillOnSightDB, OlympusMytikasDB, BigBookDB, GuildyDB
 ## X-Category: Guild
 
