@@ -1,3 +1,9 @@
+Olympus Mytikas 2.2.3 for WoW Forever 1.60.1
+
+- Gold, bronze and red round portrait dragons now have clearer scales,
+  wings and claws on both sides, with shading based on the silver dragon.
+- Fully restart the game after updating to reload the portrait textures.
+
 Olympus Mytikas 2.2.2 for WoW Forever 1.60.1
 
 - Press J for one resizable dark guild window. Use Olympus for Start here,
