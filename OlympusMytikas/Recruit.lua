@@ -825,12 +825,12 @@ OM.RegisterPage("recruit", function(p)
 	local ink, sub, soft = OM.INK, OM.SUB, OM.SOFT
 
 	local title = OM.Label(p, 18, "Today's ad", ink[1], ink[2], ink[3], "LEFT", nil, true)
-	title:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -36)
+	title:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -16)
 	ui.counter = OM.Label(p, 10, "", sub[1], sub[2], sub[3])
-	ui.counter:SetPoint("TOPRIGHT", p, "TOPRIGHT", -24, -40)
+	ui.counter:SetPoint("TOPRIGHT", p, "TOPRIGHT", -560, -20)
 
 	-- the ad card: click it to see the next ad
-	local card = OM.CardButton(p, 24, -74, -24, -(74 + 150))
+	local card = OM.CardButton(p, 16, -54, -560, -204)
 	local strip = card:CreateTexture(nil, "OVERLAY", nil, 2)
 	strip:SetColorTexture(ink[1], ink[2], ink[3])
 	strip:SetPoint("TOPLEFT", card, "TOPLEFT", 0, 0)
@@ -851,7 +851,7 @@ OM.RegisterPage("recruit", function(p)
 	OM.Tip(card, "The ad that will post", "Click to look at the next ad. Post this ad sends exactly what you see here.")
 
 	-- the channel strip: the two slots, no detection anywhere
-	local chan = OM.Card(p, 24, -240, -24, -(240 + 44))
+	local chan = OM.Card(p, 16, -220, -560, -264)
 	local c1 = OM.Label(chan, 13, "1  General", ink[1], ink[2], ink[3])
 	c1:SetPoint("TOPLEFT", chan, "TOPLEFT", 16, -13)
 	local plus = OM.Label(chan, 13, "+", sub[1], sub[2], sub[3])
@@ -863,7 +863,7 @@ OM.RegisterPage("recruit", function(p)
 
 	-- the serious raid ad, on its own toggle
 	ui.raid = OM.Button(p, "Raid ad: ON", 110, 30, "ghost")
-	ui.raid:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -296)
+	ui.raid:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -280)
 	ui.raid:SetScript("OnClick", function()
 		SetRaidAd(not RaidAdOn())
 		RefreshPage()
@@ -873,15 +873,15 @@ OM.RegisterPage("recruit", function(p)
 		"The sincere raid recruitment ad ships as ad 1. This toggle only takes that one ad out of the pool.",
 		"Nothing else changes: your own ads and the other 60 stay.")
 	local rnote = OM.Label(p, 10, "serious raid ad on its own toggle", sub[1], sub[2], sub[3])
-	rnote:SetPoint("TOPLEFT", p, "TOPLEFT", 144, -304)
+	rnote:SetPoint("TOPLEFT", p, "TOPLEFT", 136, -288)
 
 	-- your own ad
-	local ytitle = OM.Label(p, 13, "Your own ad", ink[1], ink[2], ink[3], "LEFT", nil, true)
-	ytitle:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -338)
+	local ytitle = OM.Label(p, 18, "Your own ad", ink[1], ink[2], ink[3], "LEFT", nil, true)
+	ytitle:SetPoint("TOPLEFT", p, "TOPLEFT", 560, -16)
 	local ynote = OM.Label(p, 9, "saved with the character", soft[1], soft[2], soft[3])
-	ynote:SetPoint("TOPRIGHT", p, "TOPRIGHT", -24, -342)
+	ynote:SetPoint("TOPRIGHT", p, "TOPRIGHT", -16, -20)
 
-	local box = OM.Card(p, 24, -360, -24, -(360 + 48))
+	local box = OM.Card(p, 560, -54, -16, -102)
 	local bstrip = box:CreateTexture(nil, "OVERLAY", nil, 2)
 	bstrip:SetColorTexture(ink[1], ink[2], ink[3])
 	bstrip:SetPoint("TOPLEFT", box, "TOPLEFT", 0, 0)
@@ -933,12 +933,12 @@ OM.RegisterPage("recruit", function(p)
 	Hint()
 
 	local addBtn = OM.Button(p, "Add ad", 110, 34, "primary")
-	addBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -420)
+	addBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 560, -118)
 	addBtn:SetScript("OnClick", SaveTyped)
 	OM.Tip(addBtn, "Add ad", "Saves the text you typed into the ad list. It does not post anything.")
 
 	local delBtn = OM.Button(p, "Del", 64, 34, "ghost")
-	delBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 142, -420)
+	delBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 678, -118)
 	delBtn:SetScript("OnClick", function()
 		local ok, why = DelAd(uiPage)
 		if not ok then
@@ -949,25 +949,25 @@ OM.RegisterPage("recruit", function(p)
 		if uiPage > #Pool() then uiPage = #Pool() end
 		RefreshPage()
 	end)
-	OM.Tip(delBtn, "Del", "Deletes the ad shown above if it is yours. The built-in ads cannot be deleted.",
+	OM.Tip(delBtn, "Del", "Deletes the ad shown on the left if it is yours. The built-in ads cannot be deleted.",
 		"Click the ad card until the ad you want to remove is showing.")
 
 	-- the post buttons
 	local postBtn = OM.Button(p, "Post this ad", 248, 42, "primary")
-	postBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -560)
+	postBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -332)
 	postBtn:SetScript("OnClick", function() PostAll(uiPage) end)
 	OM.Tip(postBtn, "Post this ad", "Sends the ad shown above once to /1 General and /2 Trade. Nothing posts by itself.")
 
 	local randBtn = OM.Button(p, "Post a random ad", 248, 42, "ghost")
-	randBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 288, -560)   -- 248 + 16 gap: row spans 24..536 flush with the cards
+	randBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 280, -332)   -- 248 + 16 gap: row spans 16..528 flush with the cards
 	randBtn:SetScript("OnClick", function() PostAll() end)
 	OM.Tip(randBtn, "Post a random ad", "Picks a different ad from the pool and posts it the same way.")
 
 	local note = OM.Label(p, 9, "no auto-post - the click above is the post", soft[1], soft[2], soft[3])
-	note:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -612)
+	note:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -388)
 
 	local footer = OM.Label(p, 9, "Olympus Mytikas", soft[1], soft[2], soft[3])
-	footer:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 24, 22)
+	footer:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -16, 22)
 
 	RefreshPage()
 end)

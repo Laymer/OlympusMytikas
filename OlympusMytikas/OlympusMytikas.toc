@@ -1,9 +1,9 @@
 ## Interface: 11509, 16001, 20506
 ## Title: |cffca9455Olympus|r Mytikas
-## Notes: One window, four tabs: Start here, Recruit, Kill on Sight and Dickheads. Recruit posts to /1 General and /2 Trade in one click. Kill on Sight tracks who killed a guild member, live 1g bounties, the hunter board and the permanent list, synced with the whole guild. Open it with /mytikas or the minimap button.
+## Notes: Press J for the guild window. Olympus contains Start here, Recruit, Kill on Sight and Leadership. Bank, Dickheads and Stats have their own tabs.
 ## Author: Beast
 ## IconTexture: Interface\AddOns\OlympusMytikas\Media\olympus-logo
-## Version: 2.2.1
+## Version: 2.2.2
 ## SavedVariables: OlympusRecruitDB, KillOnSightDB, OlympusMytikasDB, BigBookDB, GuildyDB
 ## X-Category: Guild
 

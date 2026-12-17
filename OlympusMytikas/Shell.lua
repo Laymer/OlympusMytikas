@@ -1,10 +1,6 @@
 -- ===========================================================================
 -- Olympus Mytikas 2.0 - Shell.lua
--- The one window. Header, the tab strip with the ink underline (the Guild
--- tab is a launcher: it opens the guild window), the textured KoS pill, and
--- the page container. Pages register themselves and are built
--- lazily on first view, exactly like the approved mockup.
--- ===========================================================================
+-- Olympus pages live in the guild window. All commands share the same router.
 
 local ADDON, OM = ...
 local shell, content, active
@@ -31,24 +27,18 @@ local function OfficersRefreshSoon()
 end
 
 -- ---------------------------------------------------------------- tabs
--- Order, left to right: Start here, Recruit, Kill on Sight, Dickheads - and
--- the KoS pill sits at the end of the bar as a button, not a tab. Guild is
--- NOT an OM.Show page: it is the door to the guild window, so its click
--- closes our window and opens the frame the client ships (OpenGuildFrame).
--- Fixed slots so nothing can ever run into the KoS pill:
---   Start here 24-110 · Recruit 114-178 · Kill on Sight 182-282 · Dickheads 286-366 · Guild 370-426 · pill 432-536
 local TABS = {
-	{ key = "guide",   label = "Start here",    x = 24,  w = 86 },
-	{ key = "recruit", label = "Recruit",       x = 114, w = 64 },
-	{ key = "kos",     label = "Kill on Sight", x = 182, w = 100 },
-	{ key = "book",    label = "Dickheads",     x = 286, w = 80 },
-	{ key = "guild",   label = "Guild",         x = 370, w = 56 },
+	{ "guide", "Start here", 94 },
+	{ "recruit", "Recruit", 86 },
+	{ "kos", "Kill on Sight", 112 },
+	{ "officers", "Leadership", 108 },
 }
 
 local function KosEnabled()
 	return OlympusMytikasDB ~= nil and OlympusMytikasDB.kosEnabled ~= false
 end
 
+local Navigation
 local function SetKosEnabled(on)
 	on = on and true or false
 	OlympusMytikasDB = OlympusMytikasDB or {}
@@ -60,63 +50,15 @@ local function SetKosEnabled(on)
 		shell.kosPill:SetStyle(on and "pill-on" or "pill-off")
 	end
 	if shell and shell.tabButtons and shell.tabButtons.kos then
-		if on then shell.tabButtons.kos:Show() else shell.tabButtons.kos:Hide() end
+		Navigation(active)
 	end
-	if not on and active == "kos" then OM.Show("recruit") end
+	if not on and active == "kos" then
+		if shell and (not shell.IsVisible or shell:IsVisible()) then OM.Show("recruit")
+		else active, OlympusMytikasDB.lastTab = "recruit", "recruit" end
+	end
 	OM.Say("Kill on Sight is now " .. (on and "ON" or "OFF") .. ".")
 end
 OM.SetKosEnabled = SetKosEnabled
-
--- ---------------------------------------------------------------- guild
--- The Guild tab is a door, not a page: the rebranded Guild window replaces
--- Blizzard's own guild UI, so the tab closes OUR window and toggles the
--- guild frame the client ships - the folded Guild window lives there, and
--- the J keybind lands on the same frame. Every step is pcall-wrapped: a
--- client that hides the function or the frame must never error a tab click.
-local function GuildFrameUp()
-	local gf = rawget(_G, "GuildFrame")
-	if type(gf) == "table" and type(gf.IsShown) == "function" then
-		local ok, up = pcall(gf.IsShown, gf)
-		return ok and up == true
-	end
-	return false
-end
-
-local function OpenGuildFrame()
-	if GuildFrameUp() then
-		-- already on screen: the second click closes it again
-		if type(ToggleGuildFrame) == "function" then
-			pcall(ToggleGuildFrame)
-		elseif type(GuildFrame_Toggle) == "function" then
-			pcall(GuildFrame_Toggle)
-		else
-			local gf = rawget(_G, "GuildFrame")
-			if type(gf) == "table" and type(gf.Hide) == "function" then pcall(gf.Hide, gf) end
-		end
-		return
-	end
-	local opened = false
-	if type(ToggleGuildFrame) == "function" then
-		opened = pcall(ToggleGuildFrame) and true or false
-	end
-	if not opened and type(GuildFrame_Toggle) == "function" then
-		opened = pcall(GuildFrame_Toggle) and true or false
-	end
-	if not opened then
-		local gf = rawget(_G, "GuildFrame")
-		if type(gf) == "table" and type(gf.Show) == "function" then
-			pcall(gf.Show, gf)
-			opened = GuildFrameUp()
-		end
-	end
-	if opened then
-		-- launcher chip pattern: our window steps aside for the guild frame
-		-- (the minimap badge or /mytikas brings ours back)
-		if shell then shell:Hide() end
-	else
-		OM.Say("The guild frame is not available on this client right now.")
-	end
-end
 
 -- The guild master (rank 0, whatever it is called) and the Valar officers:
 -- the only ranks who ever see the officers' install check.
@@ -137,134 +79,62 @@ local function IsOfficer()
 	return ok and res == true
 end
 
-local function BuildShell()
-	if shell then return shell end
-	local okS, errS = pcall(function()
-		local f = OM.Window("OlympusMytikasFrame", 560, 920, "DIALOG")
-		OM.Header(f, "Olympus Mytikas", "GUILD OPERATIONS", OM.LOGO_ART, OM.DARK and OM.WORDMARK_ART_DARK or OM.WORDMARK_ART)
-
-	-- the tab bar: text tabs + the textured KoS pill, exactly like the mockup
-	local bar = CreateFrame("Frame", nil, f)
-	bar:SetSize(560, 34)
-	bar:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -92)
-
-	f.tabButtons = {}
-	tabButtons = f.tabButtons
-	for i = 1, #TABS do
-		local t = TABS[i]
-		local b = OM.Button(bar, t.label, t.w, 24, "tab")
-		b:SetPoint("TOPLEFT", bar, "TOPLEFT", t.x, -4)
-		b.tabLine = b:CreateTexture(nil, "OVERLAY", nil, 2)
-		b.tabLine:SetColorTexture(OM.INK[1], OM.INK[2], OM.INK[3])
-		b.tabLine:SetHeight(3)
-		b.tabLine:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 1)
-		b.tabLine:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 1)
-		b.tabLine:Hide()
-		if t.key == "guild" then
-			-- the door, not a page: close our window, open the guild frame
-			b:SetScript("OnClick", function() OpenGuildFrame() end)
-			OM.Tip(b, t.label, "Olympus Guild - our guild window (also keybind J).")
+Navigation = function(key)
+	local x = 240
+	for _, spec in ipairs(TABS) do
+		local id, width = spec[1], spec[3]
+		local b = tabButtons[id]
+		local visible = (id ~= "officers" or IsOfficer()) and (id ~= "kos" or KosEnabled())
+		if visible then
+			b:ClearAllPoints()
+			b:SetPoint("TOPLEFT", shell, "TOPLEFT", x, -6)
+			b:SetStyle(id == key and "chip-on" or "chip")
+			b:Show()
+			x = x + width + 6
 		else
-			b:SetScript("OnClick", function() OM.Show(t.key) end)
-			OM.Tip(b, t.label, t.key == "guide" and "How the guild works, in plain words."
-				or t.key == "recruit" and "Choose an ad and post it to /1 General and /2 Trade."
-				or t.key == "book" and "The Big Book of Dickheads: outsiders the guild will not group with."
-				or t.key == "stats" and "Guild numbers at a glance: roster levels and classes, kill board and top hunters."
-				or "Enemies who killed guild members, and the bounties on them.")
+			b:Hide()
 		end
-		tabButtons[t.key] = b
 	end
+end
 
-	local pill = OM.Button(bar, KosEnabled() and "KoS ON" or "KoS OFF", 104, 28,
+local function BuildShell(panel)
+	if shell then return end
+	local f = CreateFrame("Frame", "OlympusMytikasFrame", panel)
+	f:SetSize(1088, 486)
+	f:SetPoint("TOP", panel, "TOP", 0, 0)
+	f.tabButtons = tabButtons
+	local logo = f:CreateTexture(nil, "ARTWORK")
+	logo:SetSize(216, 54)
+	logo:SetPoint("TOPLEFT", f, "TOPLEFT", 10, 7)
+	logo:SetTexture(OM.WORDMARK_ART)
+	f.omLogo = logo
+	for _, spec in ipairs(TABS) do
+		local id = spec[1]
+		local b = OM.Button(f, spec[2], spec[3], 26, "chip")
+		b:SetScript("OnClick", function() OM.Show(id) end)
+		tabButtons[id] = b
+	end
+	local pill = OM.Button(f, KosEnabled() and "KoS ON" or "KoS OFF", 104, 28,
 		KosEnabled() and "pill-on" or "pill-off")
-	pill:SetPoint("TOPRIGHT", bar, "TOPRIGHT", -24, -3)
+	pill:SetPoint("TOPRIGHT", f, "TOPRIGHT", -16, -5)
 	pill:SetScript("OnClick", function() SetKosEnabled(not KosEnabled()) end)
-	OM.Tip(pill, "Kill on Sight: " .. (KosEnabled() and "ON" or "OFF"),
-		"Click to turn it " .. (KosEnabled() and "off" or "on") .. ".",
-		"Off = no kill notices, no board sync, no badges or pins. Recruit keeps working.")
+	OM.Tip(pill, "Kill on Sight", "Toggle kill notices, board sync, badges and pins.")
 	f.kosPill = pill
-
-	-- Leadership only (guild master and Valar): the install-check page
-	if IsOfficer() then
-	local ob = OM.Button(f, "Leadership Only", 130, 24, "tab")
-	ob:SetPoint("TOPRIGHT", f, "TOPRIGHT", -24, -58)
-	ob.tabLine = ob:CreateTexture(nil, "OVERLAY", nil, 2)
-	ob.tabLine:SetColorTexture(OM.INK[1], OM.INK[2], OM.INK[3])
-	ob.tabLine:SetHeight(3)
-	ob.tabLine:SetPoint("BOTTOMLEFT", ob, "BOTTOMLEFT", 0, 1)
-	ob.tabLine:SetPoint("BOTTOMRIGHT", ob, "BOTTOMRIGHT", 0, 1)
-	ob.tabLine:Hide()
-	ob:SetScript("OnClick", function() OM.Show("officers") end)
-	OM.Tip(ob, "Leadership", "Who has and hasn't installed the addon. Guild master and Valar.")
-	tabButtons.officers = ob
-	end
-
-	-- the page container
 	content = CreateFrame("Frame", nil, f)
-	content:SetSize(560, 770)
-	content:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -135)
+	content:SetSize(1088, 444)
+	content:SetPoint("TOP", f, "TOP", 0, -42)
 	f.content = content
-
-	-- dark mode toggle: owned by the shell (not a page), so it is on every
-	-- tab. Top-right, just left of the close X (which spans -46..-20 from
-	-- the right edge at y -24..-46); above the page content, never covered.
-	local darkBtn = OM.Button(f, "Dark mode: " .. (OM.DARK and "ON" or "OFF"), 124, 20, "ghost")
-	darkBtn:SetPoint("TOPRIGHT", f, "TOPRIGHT", -54, -25)
-	darkBtn:SetScript("OnClick", function() OM.ToggleDarkMode() end)
-	OM.Tip(darkBtn, "Dark mode", "Dark window, cards and text. Applies instantly everywhere, no reload.")
-	f.darkBtn = darkBtn
-
 	shell = f
-	end)
-	if not okS then
-		OM.Say("|cffff3333window error: " .. tostring(errS) .. "|r")
-		return nil
-	end
-	if not shell then return shell end
-	return shell
 end
 
--- Live theme switch: repaint the window/header from the (already flipped)
--- theme tables and rebuild every page frame, so dark mode applies
--- instantly with no /reload. Registered for OM.ToggleDarkMode to call.
-local function RebuildForTheme()
-	if not shell then return end
-	if shell.koFill then
-		pcall(shell.koFill.SetColorTexture, shell.koFill, OM.PAPER[1], OM.PAPER[2], OM.PAPER[3])
-	end
-	if shell.koPage then
-		pcall(shell.koPage.SetTexture, shell.koPage,
-			OM.DARK and OM.PAPER_ART_DARK or OM.PAPER_ART)
-	end
-	if shell.omTitle then
-		pcall(shell.omTitle.SetTextColor, shell.omTitle, OM.INK[1], OM.INK[2], OM.INK[3])
-	end
-	if shell.omSubtitle then
-		pcall(shell.omSubtitle.SetTextColor, shell.omSubtitle, OM.SUB[1], OM.SUB[2], OM.SUB[3])
-	end
-	if shell.omLogo then
-		pcall(shell.omLogo.SetTexture, shell.omLogo,
-			OM.DARK and OM.WORDMARK_ART_DARK or OM.WORDMARK_ART)
-	end
-	if shell.CloseButton and shell.CloseButton.Paint then
-		pcall(shell.CloseButton.Paint, false)
-	end
-	for _, b in pairs(tabButtons) do
-		if b.Paint then pcall(b.Paint, false) end
-		if b.tabLine then
-			pcall(b.tabLine.SetColorTexture, b.tabLine, OM.INK[1], OM.INK[2], OM.INK[3])
-		end
-	end
-	if shell.darkBtn then
-		if shell.darkBtn.Paint then pcall(shell.darkBtn.Paint, false) end
-		pcall(shell.darkBtn.SetText, shell.darkBtn, "Dark mode: " .. (OM.DARK and "ON" or "OFF"))
-	end
-	for _, p in pairs(pages) do
-		if p.frame then p.frame:Hide() p.frame:SetParent(nil) p.frame = nil end
-	end
-	OM.Show(active or (OlympusMytikasDB and OlympusMytikasDB.lastTab) or "guide")
+local function Resize(panel)
+	local w, h = panel:GetWidth(), panel:GetHeight()
+	if w <= 0 or h <= 0 then return end
+	local scale = math.min(1.35, w / 1088, h / 486)
+	shell:SetScale(scale)
+	shell:SetHeight(h / scale)
+	content:SetHeight(h / scale - 42)
 end
-OM.OnThemeChanged = RebuildForTheme
 
 -- ---------------------------------------------------------------- pages
 -- A page registers a builder; the builder fills the page frame once and the
@@ -281,15 +151,9 @@ function OM.RegisterPage(key, builder)
 	pages[key] = { build = builder }
 end
 
-function OM.Show(key)
-	if key == "officers" and not IsOfficer() then key = "guide" end
-	if key == "stats" and not IsOfficer() then key = "guide" end
-	if key == "bank" and not IsOfficer() then key = "guide" end
-	if key ~= "guide" and key ~= "recruit" and key ~= "kos" and key ~= "officers" and key ~= "book" and key ~= "stats" and key ~= "bank" then
-		key = "guide"
-	end
+local function Render(key)
+	if not pages[key] or (key == "officers" and not IsOfficer()) then key = "guide" end
 	if key == "kos" and not KosEnabled() then key = "recruit" end
-	BuildShell()
 	local p = pages[key]
 	if not p then return shell end
 	if p.frame and p.builtFor ~= p.build then
@@ -300,6 +164,7 @@ function OM.Show(key)
 	end
 	if not p.frame then
 		local pf = CreateFrame("Frame", nil, content)
+		pf:Hide()
 		pf:SetAllPoints(content)
 		p.builtFor = p.build
 		local ok, err = pcall(p.build, pf)
@@ -338,15 +203,7 @@ function OM.Show(key)
 	for _, child in ipairs({ content:GetChildren() }) do
 		if child ~= pages[key].frame and child.Hide then child:Hide() end
 	end
-	if tabButtons.guide then
-		if key == "guide" then tabButtons.guide.tabLine:Show() else tabButtons.guide.tabLine:Hide() end
-		if key == "recruit" then tabButtons.recruit.tabLine:Show() else tabButtons.recruit.tabLine:Hide() end
-		if key == "kos" then tabButtons.kos.tabLine:Show() else tabButtons.kos.tabLine:Hide() end
-		if key == "book" then tabButtons.book.tabLine:Show() else tabButtons.book.tabLine:Hide() end
-		if tabButtons.officers then
-			if key == "officers" then tabButtons.officers.tabLine:Show() else tabButtons.officers.tabLine:Hide() end
-		end
-	end
+	Navigation(key)
 	active = key
 	if OlympusMytikasDB == nil then OlympusMytikasDB = {} end
 	OlympusMytikasDB.lastTab = key
@@ -354,7 +211,44 @@ function OM.Show(key)
 	shell:Show()
 	return shell
 end
-OM.Show = OM.Show
+-- Old shortcuts and saved page keys now select the canonical guild tabs.
+local guildTabs = { book = "blacklist", bank = "bank", stats = "stats" }
+local requested
+function OM.Show(key)
+	if guildTabs[key] then
+		if OM.UI and OM.UI.OpenGuildTab then return OM.UI.OpenGuildTab(guildTabs[key]) end
+		return
+	end
+	if OM.UI and OM.UI.OpenGuildTab then
+		requested = key or "guide"
+		local ok, err = pcall(OM.UI.OpenGuildTab, "olympus")
+		requested = nil
+		if not ok then error(err, 0) end
+		return shell
+	end
+	-- Isolated page hosts (the page test harness loads only the Olympus modules).
+	BuildShell(UIParent)
+	return Render(key)
+end
+
+function OM.BuildOlympusView(panel)
+	BuildShell(panel)
+	local function Show()
+		Resize(panel)
+		Render(requested or active or (OlympusMytikasDB and OlympusMytikasDB.lastTab) or "guide")
+	end
+	return {
+		GamepadEntry = tabButtons.guide,
+		OnShow = Show,
+		OnResize = function() Resize(panel) end,
+		Refresh = function(_, event)
+			if event == "ROSTER" or event == "GUILD" then
+				if active == "officers" and not IsOfficer() then Render("guide")
+				else Navigation(active) end
+			end
+		end,
+	}
+end
 
 -- ---------------------------------------------------------------- guide page
 -- A real guide: every tab, every button, one short line each, plain words.
@@ -362,13 +256,10 @@ OM.Show = OM.Show
 OM.RegisterPage("guide", function(p)
 	local ink, sub = OM.INK, OM.SUB
 
-	local title = OM.Label(p, 16, "Start here - what every button does", ink[1], ink[2], ink[3], "LEFT", nil, true)
-	title:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -30)
-	-- the dark mode button now lives on the shell itself (bottom-right,
-	-- every tab); see BuildShell.
-
+	local title = OM.Label(p, 16, "Start here", ink[1], ink[2], ink[3], "LEFT", nil, true)
+	title:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -16)
 	-- live numbers + the money rules, so nobody has to ask
-	local dataCard = OM.Card(p, 24, -48, -24, -(48 + 62))
+	local dataCard = OM.Card(p, 16, -48, -560, -130)
 	local dataLine = OM.Label(dataCard, 12, "", ink[1], ink[2], ink[3])
 	dataLine:SetPoint("TOPLEFT", dataCard, "TOPLEFT", 16, -8)
 	dataLine:SetWidth(480)
@@ -376,6 +267,7 @@ OM.RegisterPage("guide", function(p)
 	local dataNote = OM.Label(dataCard, 9, "", sub[1], sub[2], sub[3])
 	dataNote:SetPoint("TOPLEFT", dataCard, "TOPLEFT", 16, -30)
 	dataNote:SetWidth(470)
+	dataNote:SetWordWrap(true)
 	local function UpdateData()
 		local total, live, perm = 0, 0, 0
 		local db = rawget(_G, "KillOnSightDB")
@@ -402,7 +294,7 @@ OM.RegisterPage("guide", function(p)
 			total, live, perm))
 		dataNote:SetText("A 1g bounty goes LIVE the moment you ask. On a kill the bank keeps 30%, the hunter's 70% joins the pool, and the top hunter wins it at month end.")
 	end
-	local okData = pcall(UpdateData)
+	pcall(UpdateData)
 	p:SetScript("OnShow", function()
 		pcall(UpdateData)
 	end)
@@ -410,7 +302,8 @@ OM.RegisterPage("guide", function(p)
 	-- one numbered card per section; every line = one button, name first
 	local function Section(top, num, heading, lines)
 		local rh = 26 + #lines * 14 + 4
-		local card = OM.Card(p, 24, -top, -24, -(top + rh))
+		local x = num <= 2 and 16 or 560
+		local card = OM.Card(p, x, -top, x - 576, -(top + rh))
 		local sq = card:CreateTexture(nil, "BACKGROUND", nil, 2)
 		sq:SetColorTexture(OM.BADGE[1], OM.BADGE[2], OM.BADGE[3])
 		sq:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -10)
@@ -429,7 +322,7 @@ OM.RegisterPage("guide", function(p)
 		return rh
 	end
 
-	local y = 114
+	local y = 146
 	y = y + Section(y, 1, "RECRUIT - the ads", {
 		"Today's ad - click the card to flip through the ads",
 		"Post this ad - sends it to /1 General and /2 Trade",
@@ -437,26 +330,27 @@ OM.RegisterPage("guide", function(p)
 		"Raid ad ON/OFF - the serious raid ad has its own switch",
 		"Your own ad - type it, press Add ad; Del removes the one shown",
 		"Nothing posts by itself - only a click by you posts",
-	}) + 3
+	}) + 16
 	y = y + Section(y, 2, "THE BOARD - kill on sight", {
-		"Left-click a name - select him; his info shows underneath",
+		"Left-click a name - see their details on the right",
 		"Right-click a name - a 1g bounty goes LIVE at once",
 		"Shift + right-click - put him on the Permanent list instead",
 		"< and > - page through the names",
 		"LAST KNOWN LOCATION - where he was last seen; pins fade in 30 min",
-		"Ask layer invite - hidden-requests an invite from the person who set the bounty onto their layer",
-	}) + 3
-	y = y + Section(y, 3, "THE OTHER TABS", {
+		"Ask layer invite - privately ask the bounty requester for a layer invite",
+	})
+	y = 16
+	y = y + Section(y, 3, "FIND YOUR WAY AROUND", {
 		"Hunter Board - this month's prize pool and the top hunters",
 		"Ledger - who owes the bank; paid-up rows stay listed",
 		"Permanent KoS - standing kill orders; type a name, Add name",
 		"Post list to guild - posts the whole permanent list at once",
-		"Leadership - top-right button: who has installed, and on what version",
+		"Leadership - install checks and recruiter credits (guild master and Valar)",
 		"Dickheads - the Big Book of outsiders; /bog add <name> <1-5> <reason>",
-		"Guild - the tab opens the guild window itself (keybind J does too)",
-		"Guild statistics & bank - Leadership tab: numbers, tenure, bank items",
+		"Guild tools - use the top row. Press J for Blizzard guild actions.",
+		"Stats - hunters and guild trends. Bank - items, gold and transactions.",
 	}) + 3
-	y = y + Section(y, 4, "THE BOTTOM BUTTONS - what they do", {
+	y = y + Section(y, 4, "KILL ON SIGHT - BOARD ACTIONS", {
 		"Put up 1g - the selected enemy gets a live bounty",
 		"Announce - posts him to guild chat: level, layer, place",
 		"Mark paid - the requester handed the gold; GM or Valar clears it",
@@ -465,14 +359,14 @@ OM.RegisterPage("guide", function(p)
 		"Sync - pulls every guildmate's board into one list",
 		"Delete - gone for everyone; GM or Valar only, never undo",
 	}) + 3
-	y = y + Section(y, 5, "SMALL PRINT", {
+	y = y + Section(y, 5, "SHORTCUTS AND SETTINGS", {
 		"Commands: /kos opens the board · /om recruitment · /kos owed who owes",
 		"Minimap badge: left click opens · right click posts an ad · drag moves it",
 		"The KoS ON pill top-right turns the whole kill-on-sight half off",
 		"Rank dragons: gold Eru Iluvatar, silver Valar, bronze Maiar, red Eonwe",
 		"Chode wears none. Chat, nameplates, portraits - /mytikas dragons on|off",
 		"Live locations - /mytikas track on shares your pin (off by default)",
-		"Dark mode: button top-right next to the X, on every tab, or /mytikas dark on|off",
+		"Overview - roster breakdown. Members - search names, notes and professions.",
 		"Recruiters - guild-log invites credited on the Install check page, monthly",
 	})
 end)
@@ -720,7 +614,7 @@ local function MyVersion()
 	if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
 		v = GetAddOnMetadata("OlympusMytikas", "Version")
 	end
-	if type(v) ~= "string" or v == "" then v = "2.2.1" end
+	if type(v) ~= "string" or v == "" then v = "2.2.2" end
 	return v
 end
 
@@ -1060,7 +954,7 @@ end
 -- Guild tenure/activity banking for the Stats tab. The roster/log APIs only
 -- give snapshots (the log reaches back ~2 days), so first-seen/left dates
 -- are banked whenever an officer client reads the roster (log scans run
--- every 30s while an officer is online, plus Stats tab opens). Timestamps
+-- every 30s while an officer is online, plus leadership checks). Timestamps
 -- are epoch seconds so they survive relogs; tenure before banking began
 -- shows as "not tracked yet" until the member is first banked.
 local function EpochNow()
@@ -1083,6 +977,7 @@ local rosterBankActive = false
 local rosterBankPending = false
 local rosterBankQueued = false
 
+local previousRoster, previousHistory
 local function BankGuildRoster()
 	if type(GetNumGuildMembers) ~= "function" or type(GetGuildRosterInfo) ~= "function" then return false end
 	if rosterBankActive then
@@ -1113,23 +1008,33 @@ local function BankGuildRoster()
 	local now = now0
 	local present = {}
 	local onlineNow = 0
-	local idx = 1
+	local idx, unique = 1, 0
 	local function FinishRosterBank()
-		if type(gs.hours) ~= "table" then gs.hours = {} end
-		local hv = nil
-		if type(date) == "function" then
-			local okH, vH = pcall(date, "%H", now)
-			hv = tonumber(vH)
-		end
-		if hv and hv >= 0 and hv <= 23 then
-			local b = math.floor(hv / 3)
-			local hb = gs.hours[b]
-			if type(hb) ~= "table" then hb = { sum = 0, n = 0 } gs.hours[b] = hb end
-			hb.sum = (hb.sum or 0) + onlineNow
-			hb.n = (hb.n or 0) + 1
-		end
-		for k, m in pairs(gs.members) do
-			if not present[k] and not m.leftAt then m.leftAt = now end
+		local okCount, count = pcall(GetNumGuildMembers)
+		local complete = okCount and count == total and unique == total
+		if complete then
+			if type(gs.hours) ~= "table" then gs.hours = {} end
+			local hv = nil
+			if type(date) == "function" then
+				local okH, vH = pcall(date, "%H", now)
+				hv = tonumber(vH)
+			end
+			if hv and hv >= 0 and hv <= 23 then
+				local b = math.floor(hv / 3)
+				local hb = gs.hours[b]
+				if type(hb) ~= "table" then hb = { sum = 0, n = 0 } gs.hours[b] = hb end
+				hb.sum = (hb.sum or 0) + onlineNow
+				hb.n = (hb.n or 0) + 1
+			end
+			-- A single truncated roster is not proof that someone left.
+			if previousHistory == gs and previousRoster then
+				for k, m in pairs(gs.members) do
+					if not present[k] and not previousRoster[k] and not m.leftAt then m.leftAt = now end
+				end
+			end
+			previousHistory, previousRoster = gs, present
+		else
+			previousRoster = nil
 		end
 		rosterBankActive = false
 		if rosterBankPending then
@@ -1149,6 +1054,7 @@ local function BankGuildRoster()
 			end)
 			local k = nm and SweepKey(nm) or nil
 			if k then
+				if not present[k] then unique = unique + 1 end
 				present[k] = true
 				local m = gs.members[k]
 				if type(m) ~= "table" then
@@ -1182,520 +1088,6 @@ local function BankGuildRoster()
 		FinishRosterBank()
 	end
 	Step()
-	return true
-end
-
--- Guild bank snapshot + sync (officers only, shown on the bank page):
--- gold is one small OMVER "B" message; item snapshots travel as chunked
--- "J" messages when an officer opens the bank and contents changed.
--- Receivers keep the newest snapshot and can view it without the bank.
-local function GStats()
-	OlympusMytikasDB = OlympusMytikasDB or {}
-	local gs = OlympusMytikasDB.guildStats
-	if type(gs) ~= "table" then gs = { members = {} } OlympusMytikasDB.guildStats = gs end
-	if type(gs.members) ~= "table" then gs.members = {} end
-	return gs
-end
-
-local function BankMoneyNow()
-	if type(GetGuildBankMoney) ~= "function" then return nil end
-	local ok, v = pcall(GetGuildBankMoney)
-	local n = tonumber(v)
-	if ok and n then return math.floor(n) end
-	return nil
-end
-
-local function BankTabCount()
-	if type(GetNumGuildBankTabs) ~= "function" then return 0 end
-	local ok, v = pcall(GetNumGuildBankTabs)
-	local n = tonumber(v)
-	if ok and n then return math.floor(n) end
-	return 0
-end
-
-local lastBankSent = -1
-local bankOpen = false
-local bankVisit = 0
-local bankQueried = {}
-local bankSettlePending = false
-local bankFirstChange, bankLastChange = 0, 0
-local bankOpenedAt = -math.huge
-local BankSettle
-
--- Capture model (the proven Olympus Bank.lua pattern, working on this
--- client): on bank open, query every viewable tab once; read 1.5s after
--- the last slot change (6s max); keep ONLY rows whose item link gives an
--- item ID (icon/name/quality are resolved from the ID at display time);
--- an off-screen tab reading empty keeps its old rows this visit.
-local function BankQueryAll()
-	bankQueried = {}
-	local n = BankTabCount()
-	for tab = 1, n do
-		local viewable = false
-		if type(GetGuildBankTabInfo) == "function" then
-			local okT, _nm, _ic, v3 = pcall(GetGuildBankTabInfo, tab)
-			if okT then viewable = (v3 == true) or (type(v3) == "number" and v3 > 0) end
-		else
-			viewable = true
-		end
-		if viewable then
-			bankQueried[tab] = true
-			if type(QueryGuildBankTab) == "function" then pcall(QueryGuildBankTab, tab) end
-		end
-	end
-end
-
-local function BankShownTab()
-	local shown = 0
-	if type(GetCurrentGuildBankTab) == "function" then
-		local okC, vC = pcall(GetCurrentGuildBankTab)
-		if okC then shown = tonumber(vC) or 0 end
-	end
-	if shown == 0 and GuildBankFrame ~= nil then
-		local okS, vS = pcall(function() return GuildBankFrame.selectedTab end)
-		if okS then shown = tonumber(vS) or 0 end
-	end
-	return shown
-end
-
--- One shared per-slot reader: the capture used to build a fresh pcall
--- closure for every one of the 98 slots on every queried tab of every
--- settle pass (and every RefreshBank while an officer sat at the bank).
-local function BankSlotRaw(tab, slot)
-	local a = { GetGuildBankItemInfo(tab, slot) }
-	return a[1], a[2], a[5]
-end
-local function ReadBankSlot(tab, slot)
-	local ok, texture, count, quality = pcall(BankSlotRaw, tab, slot)
-	if not ok then return nil, nil, nil end
-	return texture, count, quality
-end
-
-local function BankSnapshotNow(fromSettle)
-	-- anyone at the bank may snapshot+send; only leadership stores/views
-	-- (receivers and the bank page gate on IsOfficer)
-	local gs = GStats()
-	local nowE = EpochNow()
-	local myName = "officer"
-	if type(UnitName) == "function" then
-		local okN, vN = pcall(UnitName, "player")
-		if okN and type(vN) == "string" and vN ~= "" then myName = vN:gsub("%-.*$", "") end
-	end
-	local tabs = BankTabCount()
-	local dbg = { at = nowE, tabs = tabs, frame = bankOpen, stage = "capture" }
-	-- gold: readable only via the bank APIs; sync when it changes
-	local money = BankMoneyNow()
-	if money ~= nil and tabs > 0 then
-		local cur = type(gs.bankMoney) == "table" and gs.bankMoney.amount or nil
-		gs.bankMoney = { amount = money, at = nowE, by = myName }
-		if money ~= lastBankSent and money ~= cur then
-			lastBankSent = money
-			SendVersion("B\t" .. nowE .. "\t" .. money, "GUILD")
-		end
-	end
-	if tabs <= 0 or type(GetGuildBankItemInfo) ~= "function" then return money ~= nil end
-	if not next(bankQueried) then
-		if bankOpen then
-			BankQueryAll()
-			BankSettle()
-		end
-		return true
-	end
-	gs.bankDebug = dbg
-	local shown = BankShownTab()
-	dbg.current = shown
-	if type(gs.bankKept) ~= "table" then gs.bankKept = {} end
-	local oldByTab = {}
-	if type(gs.bankItems) == "table" and type(gs.bankItems.items) == "table" then
-		for _, it in ipairs(gs.bankItems.items) do
-			if it.tab then
-				oldByTab[it.tab] = oldByTab[it.tab] or {}
-				oldByTab[it.tab][#oldByTab[it.tab] + 1] = it
-			end
-		end
-	end
-	local foundItems, capturedTabs = {}, {}
-	for tab = 1, tabs do
-		if bankQueried[tab] then
-			local tabItems = {}
-			for slot = 1, 98 do
-				local texture, count, quality = ReadBankSlot(tab, slot)
-				count = tonumber(count) or 0
-				if texture and count > 0 then
-					local link = nil
-					if type(GetGuildBankItemLink) == "function" then
-						local okL, vL = pcall(GetGuildBankItemLink, tab, slot)
-						if okL and vL then link = vL end
-					end
-					local iid = type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil
-					-- rows without an item ID can never be drawn remotely:
-					-- dropped, exactly like the proven addon does
-					if iid and iid > 0 then
-						tabItems[#tabItems + 1] = {
-							tab = tab, slot = slot, count = count,
-							quality = tonumber(quality) or 0,
-							itemId = iid, tex = texture, link = link,
-						}
-					end
-				end
-			end
-			if #tabItems > 0 or tab == shown then
-				capturedTabs[tab] = true
-				gs.bankKept[tab] = nil
-				for _, it in ipairs(tabItems) do foundItems[#foundItems + 1] = it end
-			elseif oldByTab[tab] and #oldByTab[tab] > 0 then
-				if gs.bankKept[tab] and gs.bankKept[tab] < bankVisit then
-					-- empty read off-screen again in a later visit: it is empty
-					capturedTabs[tab] = true
-					gs.bankKept[tab] = nil
-				else
-					-- first empty off-screen read this visit: keep its items
-					gs.bankKept[tab] = bankVisit
-				end
-			end
-			-- (no earlier rows and read empty off-screen: unread, left out)
-		end
-	end
-	dbg.found = #foundItems
-	dbg.ids = 0
-	for _, fit in ipairs(foundItems) do
-		if (tonumber(fit.itemId) or 0) > 0 then dbg.ids = dbg.ids + 1 end
-	end
-	if not next(capturedTabs) then return money ~= nil end
-	local items = {}
-	for _, it in ipairs(foundItems) do items[#items + 1] = it end
-	for t, list in pairs(oldByTab) do
-		if not capturedTabs[t] then
-			for _, it in ipairs(list) do items[#items + 1] = it end
-		end
-	end
-	-- sync compactly: tab.slot:count:quality:itemId (receivers resolve
-	-- icon/name from the ID; the old full form is still parsed)
-	local enc = {}
-	for _, it in ipairs(items) do
-		if (tonumber(it.itemId) or 0) > 0 then
-			enc[#enc + 1] = it.tab .. "." .. it.slot .. ":" .. it.count .. ":"
-				.. (it.quality or 0) .. ":" .. (tonumber(it.itemId) or 0)
-		end
-	end
-	local joined = table.concat(enc, ";")
-	local hashSum = 0
-	for i = 1, #joined do hashSum = (hashSum + joined:byte(i)) % 100000000 end
-	local hash = #joined .. ":" .. hashSum
-	local caps = {}
-	for tab = 1, tabs do if capturedTabs[tab] then caps[#caps + 1] = tab end end
-	dbg.captured = table.concat(caps, ",")
-	dbg.items = #items
-	-- unchanged contents still re-push when the bank is opened again
-	-- (someone may have missed the earlier pushes), but not more often
-	-- than every two minutes from this client
-	if gs.bankHash == hash and nowE - (tonumber(gs.bankSentAt) or 0) < 120 then return true end
-	gs.bankHash = hash
-	gs.bankSentAt = nowE
-	gs.bankItems = { at = nowE, by = myName, items = items }
-	if type(OM.OnBankUpdated) == "function" then pcall(OM.OnBankUpdated) end
-	-- one snapshot per tab (a big tab cannot block a small one), chunks
-	-- staggered, one repeat pass so dropped chunks fill in
-	local canTimer = type(C_Timer) == "table" and type(C_Timer.After) == "function"
-	local snapAt = nowE
-	local SendTabSnapshot
-	SendTabSnapshot = function(tabNo, pass)
-		local tEnc = {}
-		for _, s in ipairs(enc) do
-			if tonumber(s:match("^(%d+)%.")) == tabNo then tEnc[#tEnc + 1] = s end
-		end
-		if #tEnc == 0 then return end
-		local chunks, cur = {}, ""
-		for _, s in ipairs(tEnc) do
-			if #cur + #s + 1 > 190 and #cur > 0 then
-				chunks[#chunks + 1] = cur
-				cur = s
-			else
-				cur = (#cur > 0 and (cur .. ";" .. s) or s)
-			end
-		end
-		if #cur > 0 then chunks[#chunks + 1] = cur end
-		local snapId = tostring(snapAt) .. "-" .. tabNo
-		for idx, ch in ipairs(chunks) do
-			local m = "J\t" .. snapId .. "\t" .. idx .. "\t" .. #chunks .. "\t"
-				.. snapAt .. "\t" .. tabNo .. "\t" .. ch
-			if idx > 1 and canTimer then
-				local mm = m
-				C_Timer.After((idx - 1) * 0.4, function() SendVersion(mm, "GUILD") end)
-			else
-				SendVersion(m, "GUILD")
-			end
-		end
-		if pass < 2 and canTimer then
-			C_Timer.After(12, function() SendTabSnapshot(tabNo, pass + 1) end)
-		end
-	end
-	for _, t in ipairs(caps) do SendTabSnapshot(t, 1) end
-	local sayFn = OM.SayDirect or OM.Say
-	if sayFn then
-		pcall(sayFn, string.format("bank snapshot synced: %d items", #items))
-	end
-	return true
-end
-
--- Settle: read 1.5s after the last slot change (6s after the first at
--- most), so a burst of tab queries has landed before anything is read.
-BankSettle = function()
-	bankLastChange = GetTime and GetTime() or 0
-	if bankSettlePending then return end
-	bankSettlePending = true
-	local firstChange = bankLastChange
-	local function Check()
-		local wait = math.min(bankLastChange + 1.5, firstChange + 6) - (GetTime and GetTime() or 0)
-		if wait > 0.05 then
-			C_Timer.After(wait, Check)
-		else
-			bankSettlePending = false
-			BankSnapshotNow(true)
-		end
-	end
-	if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
-		C_Timer.After(1.5, Check)
-	else
-		bankSettlePending = false
-		BankSnapshotNow(true)
-	end
-end
-
-local function BankOpened()
-	if BankTabCount() <= 0 then return end
-	bankOpen = true
-	bankVisit = math.max(EpochNow(), bankVisit + 1)
-	BankQueryAll()
-	BankSettle()
-end
-
-local function BankOpenedOnce()
-	local now = GetTime and GetTime() or 0
-	if bankOpen and now - bankOpenedAt < 1 then return end
-	bankOpenedAt = now
-	BankOpened()
-end
-
-local function BankChanged()
-	if bankOpen then BankSettle() end
-end
-
-local function BankClosed()
-	if not bankOpen then return end
-	BankSettle()
-	bankOpen = false
-end
-
-local guildBankerType = 10
-if type(Enum) == "table" and type(Enum.PlayerInteractionType) == "table" then
-	guildBankerType = tonumber(Enum.PlayerInteractionType.GuildBanker) or 10
-end
-
-local function ReceiveBankGold(rest, sender)
-	if not IsOfficer() then return end
-	local atS, amtS = rest:match("^([^\t]+)\t([^\t]+)")
-	local at, amt = tonumber(atS), tonumber(amtS)
-	if not at or not amt then return end
-	local gs = GStats()
-	local cur = gs.bankMoney
-	if type(cur) ~= "table" or at >= (cur.at or 0) then
-		gs.bankMoney = { amount = amt, at = at,
-			by = tostring(sender or "?"):gsub("%-.*$", "") }
-	end
-end
-
-local function ReceiveBankItems(rest, sender)
-	if not IsOfficer() then return end
-	local idS, partS, totalS, atS, tabsS, chunk =
-		rest:match("^([^\t]+)\t([^\t]+)\t([^\t]+)\t([^\t]+)\t([^\t]*)\t(.*)$")
-	local part, total, at = tonumber(partS), tonumber(totalS), tonumber(atS)
-	if not idS or not part or not total or not at or total < 1 or total > 500 then return end
-	local gs = GStats()
-	-- drop half-finished snapshots older than 3 minutes (their sender's
-	-- repeat passes have long stopped, so they will never complete)
-	if type(gs.bankIn) == "table" then
-		for k, v in pairs(gs.bankIn) do
-			if type(v) ~= "table" or at - (tonumber(v.at) or 0) > 180 then
-				gs.bankIn[k] = nil
-			end
-		end
-	end
-	if type(gs.bankIn) ~= "table" then gs.bankIn = {} end
-	local by = tostring(sender or "?"):gsub("%-.*$", "")
-	local key = (SweepKey(sender) or by:lower()) .. "|" .. idS
-	local inc = gs.bankIn[key]
-	if type(inc) ~= "table" or inc.at ~= at then
-		inc = { at = at, by = by, total = total, parts = {}, tabs = tabsS }
-		gs.bankIn[key] = inc
-	end
-	inc.parts[part] = chunk
-	local got = 0
-	for _ in pairs(inc.parts) do got = got + 1 end
-	if got < total then return end
-	local ordered = {}
-	for i = 1, total do ordered[#ordered + 1] = inc.parts[i] or "" end
-	gs.bankIn[key] = nil
-	local full = table.concat(ordered, ";")
-	local items = {}
-	for entry in full:gmatch("[^;]+") do
-		local tabS, slotS, cntS, qS, iidS =
-			entry:match("^(%d+)%.(%d+):(%d+):(%d+):(%d+)$")
-		if tabS then
-			-- compact form: icon/name/quality resolve from the item ID
-			items[#items + 1] = {
-				tab = tonumber(tabS), slot = tonumber(slotS),
-				count = tonumber(cntS) or 1, quality = tonumber(qS) or 0,
-				itemId = tonumber(iidS) or 0, tex = "", name = "",
-			}
-		else
-			-- old full form (still sent by clients not yet updated)
-			local t2, s2, c2, q2, i2, texB, nmE =
-				entry:match("^(%d+)%.(%d+):(%d+):(%d+):(%d+):([^:]+):(.+)$")
-			if t2 then
-				items[#items + 1] = {
-					tab = tonumber(t2), slot = tonumber(s2),
-					count = tonumber(c2) or 1, quality = tonumber(q2) or 0,
-					itemId = tonumber(i2) or 0,
-					tex = texB, name = nmE:gsub("_", " "),
-				}
-			end
-		end
-	end
-	local cur = gs.bankItems
-	-- per-tab merge: tabs this snapshot did not carry keep their items
-	local presentTabs = {}
-	for tn in tostring(inc.tabs or ""):gmatch("%d+") do presentTabs[tonumber(tn)] = true end
-	-- a weak incoming tab (no item IDs at all: an old capture whose links
-	-- never loaded) must not replace a tab that holds resolvable rows
-	if type(cur) == "table" and type(cur.items) == "table" then
-		local storedOk, incomingOk = {}, {}
-		for _, it in ipairs(cur.items) do
-			if it.tab and (tonumber(it.itemId) or 0) > 0 then storedOk[it.tab] = true end
-		end
-		for _, it in ipairs(items) do
-			if it.tab and (tonumber(it.itemId) or 0) > 0 then incomingOk[it.tab] = true end
-		end
-		local drop = {}
-		for t in pairs(presentTabs) do
-			if storedOk[t] and not incomingOk[t] then drop[t] = true end
-		end
-		if next(drop) then
-			local kept = {}
-			for _, it in ipairs(items) do
-				if not drop[it.tab] then kept[#kept + 1] = it end
-			end
-			items = kept
-			for t in pairs(drop) do presentTabs[t] = nil end
-		end
-	end
-	if type(cur) == "table" and type(cur.items) == "table" then
-		local merged = {}
-		for _, it in ipairs(cur.items) do
-			if it.tab and not presentTabs[it.tab] then merged[#merged + 1] = it end
-		end
-		for _, it in ipairs(items) do merged[#merged + 1] = it end
-		items = merged
-	end
-	if #items == 0 and type(cur) == "table" and type(cur.items) == "table"
-		and #cur.items > 0 then
-		return -- an empty capture never wipes a good snapshot
-	end
-	-- a stored EMPTY snapshot (e.g. stamped ahead by a skewed clock) must
-	-- not block a real one arriving with an earlier timestamp
-	local curEmpty = not (type(cur) == "table" and type(cur.items) == "table" and #cur.items > 0)
-	if type(cur) ~= "table" or curEmpty or at >= (cur.at or 0) then
-		gs.bankItems = { at = at, by = inc.by, items = items }
-		if type(OM.OnBankUpdated) == "function" then pcall(OM.OnBankUpdated) end
-	end
-end
-
--- Re-send the stored snapshot (late logins pull it with an "R" ask, so a
--- capture broadcast missed while offline still reaches everyone).
-local lastBankAnswerAt = -9999
-local SendStoredBankSnapshot
-local bankPushStarted = false
-local function StartBankPushTicker()
-	if bankPushStarted then return end
-	bankPushStarted = true
-	if type(C_Timer) ~= "table" or type(C_Timer.NewTicker) ~= "function" then return end
-	-- keep refreshing: holders re-push their stored snapshot every 5
-	-- minutes (staggered per character so the guild channel is not hit
-	-- all at once), so anyone who was offline catches up automatically
-	C_Timer.NewTicker(300, function()
-		if not IsOfficer() then return end
-		local gs = GStats()
-		local snap = gs.bankItems
-		if type(snap) ~= "table" or type(snap.items) ~= "table" or #snap.items == 0 then return end
-		local me = "officer"
-		if type(UnitName) == "function" then
-			local okN, vN = pcall(UnitName, "player")
-			if okN and type(vN) == "string" and vN ~= "" then me = vN:gsub("%-.*$", "") end
-		end
-		local h = 0
-		for i = 1, #me do h = (h + me:byte(i)) % 120 end
-		C_Timer.After(h, function()
-			if IsOfficer() then SendStoredBankSnapshot(true) end
-		end)
-	end)
-end
-SendStoredBankSnapshot = function(singlePass)
-	local gs = GStats()
-	local snap = gs.bankItems
-	if type(snap) ~= "table" or type(snap.items) ~= "table" or #snap.items == 0 then
-		return false
-	end
-	local at = math.floor(tonumber(snap.at) or EpochNow())
-	if type(gs.bankMoney) == "table" and type(gs.bankMoney.amount) == "number" then
-		SendVersion("B\t" .. at .. "\t" .. gs.bankMoney.amount, "GUILD")
-	end
-	local caps, present = {}, {}
-	for _, it in ipairs(snap.items) do
-		local tabN = tonumber(it.tab) or 1
-		if not present[tabN] then
-			present[tabN] = true
-			caps[#caps + 1] = tabN
-		end
-	end
-	table.sort(caps)
-	local canTimer = type(C_Timer) == "table" and type(C_Timer.After) == "function"
-	local SendStoredTab
-	SendStoredTab = function(tabNo, pass)
-		local enc = {}
-		for _, it in ipairs(snap.items) do
-			if (tonumber(it.tab) or 1) == tabNo and (tonumber(it.itemId) or 0) > 0 then
-				enc[#enc + 1] = tabNo .. "." .. (tonumber(it.slot) or 1) .. ":"
-					.. (tonumber(it.count) or 1) .. ":" .. (tonumber(it.quality) or 0)
-					.. ":" .. (tonumber(it.itemId) or 0)
-			end
-		end
-		if #enc == 0 then return end
-		local chunks, cur = {}, ""
-		for _, s in ipairs(enc) do
-			if #cur + #s + 1 > 190 and #cur > 0 then
-				chunks[#chunks + 1] = cur
-				cur = s
-			else
-				cur = (#cur > 0 and (cur .. ";" .. s) or s)
-			end
-		end
-		if #cur > 0 then chunks[#chunks + 1] = cur end
-		local snapId = tostring(at) .. "-" .. tabNo
-		for idx, ch in ipairs(chunks) do
-			local m = "J\t" .. snapId .. "\t" .. idx .. "\t" .. #chunks .. "\t"
-				.. at .. "\t" .. tabNo .. "\t" .. ch
-			if idx > 1 and canTimer then
-				local mm = m
-				C_Timer.After((idx - 1) * 0.4, function() SendVersion(mm, "GUILD") end)
-			else
-				SendVersion(m, "GUILD")
-			end
-		end
-		if pass < (singlePass and 1 or 2) and canTimer then
-			C_Timer.After(12, function() SendStoredTab(tabNo, pass + 1) end)
-		end
-	end
-	for _, t in ipairs(caps) do SendStoredTab(t, 1) end
 	return true
 end
 
@@ -2118,7 +1510,7 @@ local function OnVersionMessage(prefix, msg, dist, sender)
 	local rest = msg:sub(3)
 	local v = rest:match("^([^\t]+)") or ""
 	local sweepAsk = rest:sub(-2) == "\tS"
-	if kind ~= "Q" and kind ~= "V" and kind ~= "I" and kind ~= "P" and kind ~= "B" and kind ~= "J" and kind ~= "R" then return end
+	if kind ~= "Q" and kind ~= "V" and kind ~= "I" and kind ~= "P" then return end
 	if kind == "I" then
 		-- a recruit credit from another officer: v is the member key, the
 		-- rest after the tab is who invited them
@@ -2129,24 +1521,6 @@ local function OnVersionMessage(prefix, msg, dist, sender)
 	end
 	if kind == "P" then
 		RecordPosition(sender, rest)
-		return
-	end
-	if kind == "B" then
-		ReceiveBankGold(rest, sender)
-		return
-	end
-	if kind == "J" then
-		ReceiveBankItems(rest, sender)
-		return
-	end
-	if kind == "R" then
-		-- a late login pulling the stored snapshot: answer at most
-		-- once a minute per client so a guild of askers cannot stampede
-		local nowS = VerNow()
-		if nowS - lastBankAnswerAt >= 60 then
-			lastBankAnswerAt = nowS
-			SendStoredBankSnapshot()
-		end
 		return
 	end
 	OnVersionReport(v, sender, dist)
@@ -2230,37 +1604,24 @@ OlympusMytikasVersion = {
 OM.RegisterPage("officers", function(p)
 	local ink, sub = OM.INK, OM.SUB
 
-	local title = OM.Label(p, 16, "Leadership - who has the addon", ink[1], ink[2], ink[3], "LEFT", nil, true)
-	title:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -30)
+	local title = OM.Label(p, 16, "Leadership", ink[1], ink[2], ink[3], "LEFT", nil, true)
+	title:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -16)
 
 	local intro = OM.Label(p, 11,
-		"Run the check: online guildmates who do not answer within 10 seconds are listed here. " ..
-		"That means no addon, the addon off, not updated yet, or just loading - check with them before disciplining.",
+		"The check lists online guildmates who haven’t replied after 10 seconds. " ..
+		"They may still be loading or have the addon disabled.",
 		sub[1], sub[2], sub[3], "LEFT")
-	intro:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -56)
-	intro:SetPoint("TOPRIGHT", p, "TOPRIGHT", -24, -56)
+	intro:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -44)
+	intro:SetWidth(512)
 	intro:SetWordWrap(true)
 
-	local runBtn = OM.Button(p, "Run install check", 180, 28, "primary")
-	runBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -104)
+	local runBtn = OM.Button(p, "Run install check", 196, 28, "primary")
+	runBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -100)
 	runBtn:SetScript("OnClick", function() StartSweep() end)
 	OM.Tip(runBtn, "Run install check", "Pings every online guildmate's addon. The list only ever shows on this screen.")
 
-	local statsBtn = OM.Button(p, "Guild statistics", 150, 28, "ghost")
-	statsBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 212, -104)
-	statsBtn:SetScript("OnClick", function() OM.Show("stats") end)
-	OM.Tip(statsBtn, "Guild statistics", "Leadership only: roster levels, classes and last-online activity, banked tenure and movement, and kill-board numbers as graphs.")
-
-	local bankBtn = OM.Button(p, "Guild bank", 150, 28, "ghost")
-	bankBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 370, -104)
-	bankBtn:SetScript("OnClick", function() OM.Show("bank") end)
-	OM.Tip(bankBtn, "Guild bank", "Leadership only: the latest bank snapshot synced from an officer who opened the guild bank - gold and items, viewable from anywhere.")
-
-
-
-
 	local status = OM.Label(p, 11, "", ink[1], ink[2], ink[3])
-	status:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -146)
+	status:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -140)
 
 
 	-- like the Recruit poster: a small pool of ready-made guild messages;
@@ -2277,9 +1638,9 @@ OM.RegisterPage("officers", function(p)
 	}
 	local msgIndex = 1
 	local msgLabel = OM.Label(p, 11, "", sub[1], sub[2], sub[3])
-	msgLabel:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -168)
+	msgLabel:SetPoint("TOPLEFT", p, "TOPLEFT", 560, -16)
 
-	local msgCard = OM.CardButton(p, 24, -188, -24, -244)
+	local msgCard = OM.CardButton(p, 560, -40, -16, -120)
 	local msgCardLabel = OM.Label(msgCard, 11, MSG_POOL[1], ink[1], ink[2], ink[3], "LEFT")
 	msgCardLabel:SetPoint("TOPLEFT", msgCard, "TOPLEFT", 10, -8)
 	msgCardLabel:SetPoint("TOPRIGHT", msgCard, "TOPRIGHT", -10, -8)
@@ -2292,25 +1653,24 @@ OM.RegisterPage("officers", function(p)
 	OM.Tip(msgCard, "Guild messages", "Click to look at the next message. Post to guild chat sends the one showing.")
 
 	local prevBtn = OM.Button(p, "Previous", 90, 24, "ghost")
-	prevBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -252)
+	prevBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 560, -132)
 	prevBtn:SetScript("OnClick", function() msgIndex = (msgIndex - 2) % #MSG_POOL + 1 refreshMsg() end)
 
 	local nextBtn = OM.Button(p, "Next message", 110, 24, "ghost")
-	nextBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 122, -252)
+	nextBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 658, -132)
 	nextBtn:SetScript("OnClick", function() msgIndex = msgIndex % #MSG_POOL + 1 refreshMsg() end)
 
 	local postBtn = OM.Button(p, "Post to guild chat", 170, 24, "primary")
-	postBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 240, -252)
+	postBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 776, -132)
 	postBtn:SetScript("OnClick", function()
 		local msg = MSG_POOL[msgIndex]
 		if type(SendChatMessage) == "function" then pcall(SendChatMessage, msg, "GUILD") end
 	end)
 	OM.Tip(postBtn, "Post to guild chat", "Sends the message above to /g.")
 
-	-- 118 wide so the row ends at x=536: flush with the poster card's and
-	-- the scroll boxes' right edge (24..536 on the 560-wide page)
+	-- Align the last button with the poster's right edge.
 	local recPostBtn = OM.Button(p, "Post recruiters", 118, 24, "ghost")
-	recPostBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 418, -252)
+	recPostBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 954, -132)
 	recPostBtn:SetScript("OnClick", function()
 		local rdb = RecruitDB()
 		local counts, board = {}, {}
@@ -2346,12 +1706,12 @@ OM.RegisterPage("officers", function(p)
 	refreshMsg()
 
 	local missHeader = OM.Label(p, 11, "Install check (scroll for more):", sub[1], sub[2], sub[3])
-	missHeader:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -288)
+	missHeader:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -164)
 
-	local function MakeScrollBox(topY, bottomOff)
+	local function MakeScrollBox(x)
 		local back = CreateFrame("Frame", nil, p)
-		back:SetPoint("TOPLEFT", p, "TOPLEFT", 24, topY)
-		back:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -24, bottomOff)
+		back:SetPoint("TOPLEFT", p, "TOPLEFT", x, -184)
+		back:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", x - 576, 16)
 		local fill = back:CreateTexture(nil, "BACKGROUND", nil, 0)
 		fill:SetAllPoints(back)
 		fill:SetColorTexture(OM.CARD[1], OM.CARD[2], OM.CARD[3], 1)
@@ -2359,6 +1719,7 @@ OM.RegisterPage("officers", function(p)
 		local sf = CreateFrame("ScrollFrame", nil, back)
 		sf:SetPoint("TOPLEFT", back, "TOPLEFT", 6, -6)
 		sf:SetPoint("BOTTOMRIGHT", back, "BOTTOMRIGHT", -6, 6)
+		if sf.EnableMouseWheel then sf:EnableMouseWheel(true) end
 		if sf.EnableMouse then pcall(sf.EnableMouse, sf, true) end
 		local child = CreateFrame("Frame", nil, sf)
 		if child.SetWidth then pcall(child.SetWidth, child, 480) end
@@ -2374,14 +1735,17 @@ OM.RegisterPage("officers", function(p)
 		return sf, child
 	end
 
-	local missScroll, missChild = MakeScrollBox(-306, 206)
-	local recScroll, recChild = MakeScrollBox(-574, 104)
+	local recruiterTitle = OM.Label(p, 11, "Recruiter credits this month", sub[1], sub[2], sub[3])
+	recruiterTitle:SetPoint("TOPLEFT", p, "TOPLEFT", 560, -164)
+	local missScroll, missChild = MakeScrollBox(16)
+	local recScroll, recChild = MakeScrollBox(560)
 	local listFrame = missChild
 	local rows = {}
 	local recRows = {}
 
 
 	officersRefresh = function()
+		if not IsOfficer() or (p.IsVisible and not p:IsVisible()) then return end
 		pcall(ReadGuildLog)
 		for _, r in ipairs(rows) do r:Hide() r:SetParent(nil) end
 		rows = {}
@@ -2425,7 +1789,6 @@ OM.RegisterPage("officers", function(p)
 			recRows[#recRows + 1] = line
 			recY = recY + 18
 		end
-		addRecRow("Top recruiters:", sub)
 		if #board == 0 then
 			addRecRow("none credited yet - run a check to read the guild log", sub)
 		else
@@ -2494,880 +1857,6 @@ OM.RegisterPage("officers", function(p)
 	end
 end)
 
--- ---- guild statistics page --------------------------------------------------
--- Roster snapshot (WoW guild APIs) and kill-board totals (already banked in
--- KillOnSightDB), drawn as theme-aware bars: label | track+fill | value.
--- Invite/install numbers stay on the Leadership tab; this page is for all.
-OM.RegisterPage("stats", function(p)
-	local ink, sub = OM.INK, OM.SUB
-	local sf = CreateFrame("ScrollFrame", nil, p)
-	sf:SetPoint("TOPLEFT", p, "TOPLEFT", 0, 0)
-	sf:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", 0, 0)
-	local child = CreateFrame("Frame", nil, sf)
-	child:SetSize(560, 3260)
-	child:SetPoint("TOPLEFT", sf, "TOPLEFT", 0, 0)
-
-	local title = OM.Label(child, 16, "Guild statistics", ink[1], ink[2], ink[3], "LEFT", nil, true)
-	title:SetPoint("TOPLEFT", child, "TOPLEFT", 24, -30)
-	local note = OM.Label(child, 10, "scroll for more - snapshot refreshes when you reopen (at most every 15s)", sub[1], sub[2], sub[3])
-	note:SetPoint("TOPLEFT", child, "TOPLEFT", 24, -52)
-	if sf.SetScrollChild then pcall(sf.SetScrollChild, sf, child) end
-	sf:SetScript("OnMouseWheel", function(self, delta)
-		local hh = (child.GetHeight and child:GetHeight()) or 3260
-		local fh = (self.GetHeight and self:GetHeight()) or 700
-		local maxScroll = math.max(0, hh - fh)
-		local cur = (self.GetVerticalScroll and self:GetVerticalScroll()) or 0
-		if self.SetVerticalScroll then
-			pcall(self.SetVerticalScroll, self, math.max(0, math.min(maxScroll, cur - delta * 30)))
-		end
-	end)
-
-	local function Bar(card, y, labelText)
-		local lab = OM.Label(card, 11, labelText, ink[1], ink[2], ink[3], "LEFT")
-		lab:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -y)
-		lab:SetWidth(150)
-		local track = card:CreateTexture(nil, "BORDER", nil, 1)
-		if OM.DARK then
-			track:SetColorTexture(OM.BADGE[1], OM.BADGE[2], OM.BADGE[3])
-		else
-			track:SetColorTexture(OM.HAIR[1], OM.HAIR[2], OM.HAIR[3])
-		end
-		track:SetPoint("TOPLEFT", card, "TOPLEFT", 176, -y - 2)
-		track:SetSize(210, 10)
-		local fill = card:CreateTexture(nil, "ARTWORK", nil, 2)
-		fill:SetColorTexture(OM.BARFILL[1], OM.BARFILL[2], OM.BARFILL[3])
-		fill:SetPoint("TOPLEFT", card, "TOPLEFT", 176, -y - 2)
-		fill:SetSize(1, 10)
-		local val = OM.Label(card, 11, "", ink[1], ink[2], ink[3], "RIGHT")
-		val:SetPoint("TOPRIGHT", card, "TOPRIGHT", -16, -y)
-		val:SetWidth(110)
-		return { lab = lab, fill = fill, val = val }
-	end
-	local function SetBar(b, value, max, text)
-		local frac = 0
-		if max and max > 0 then frac = math.min(1, (value or 0) / max) end
-		if b.fill then
-			if frac <= 0 then
-				pcall(b.fill.Hide, b.fill)
-			else
-				pcall(b.fill.Show, b.fill)
-				pcall(b.fill.SetWidth, b.fill, math.max(1, math.floor(210 * frac)))
-			end
-		end
-		if b.val then b.val:SetText(text or "") end
-	end
-
-	local rosterCard = OM.Card(child, 24, -72, -24, -(72 + 196))
-	local rosterTitle = OM.Label(rosterCard, 12, "Roster", ink[1], ink[2], ink[3], "LEFT", nil, true)
-	rosterTitle:SetPoint("TOPLEFT", rosterCard, "TOPLEFT", 16, -10)
-	local rosterTotal = OM.Label(rosterCard, 11, "", sub[1], sub[2], sub[3])
-	rosterTotal:SetPoint("TOPLEFT", rosterCard, "TOPLEFT", 92, -11)
-	local levelBars = {}
-	for i, bname in ipairs({ "1-9", "10-19", "20-29", "30-39", "40-49", "50-59", "60" }) do
-		levelBars[i] = Bar(rosterCard, 34 + (i - 1) * 22, "Level " .. bname)
-	end
-
-	local classCard = OM.Card(child, 24, -496, -24, -(496 + 196))
-	local classTitle = OM.Label(classCard, 12, "Classes", ink[1], ink[2], ink[3], "LEFT", nil, true)
-	classTitle:SetPoint("TOPLEFT", classCard, "TOPLEFT", 16, -10)
-	local classHint = OM.Label(classCard, 11, "online of total per class", sub[1], sub[2], sub[3])
-	classHint:SetPoint("TOPLEFT", classCard, "TOPLEFT", 92, -11)
-	local classBars = {}
-	for i = 1, 7 do classBars[i] = Bar(classCard, 34 + (i - 1) * 22, "") end
-
-	local actCard = OM.Card(child, 24, -284, -24, -(284 + 196))
-	local actTitle = OM.Label(actCard, 12, "Activity (last online)", ink[1], ink[2], ink[3], "LEFT", nil, true)
-	actTitle:SetPoint("TOPLEFT", actCard, "TOPLEFT", 16, -10)
-	local actTotal = OM.Label(actCard, 11, "", sub[1], sub[2], sub[3])
-	actTotal:SetPoint("TOPLEFT", actCard, "TOPLEFT", 206, -11)
-	local actBars = {}
-	for i, bname in ipairs({ "Online now", "< 1 day ago", "1-7 days ago", "7-30 days ago", "30+ days ago" }) do
-		actBars[i] = Bar(actCard, 40 + (i - 1) * 22, bname)
-	end
-	local actHint = OM.Label(actCard, 10, "bars show online share of each group", sub[1], sub[2], sub[3])
-	actHint:SetPoint("TOPLEFT", actCard, "TOPLEFT", 16, -160)
-
-	local tenCard = OM.Card(child, 24, -708, -24, -(708 + 232))
-	local tenTitle = OM.Label(tenCard, 12, "Tenure & movement", ink[1], ink[2], ink[3], "LEFT", nil, true)
-	tenTitle:SetPoint("TOPLEFT", tenCard, "TOPLEFT", 16, -10)
-	local tenTotal = OM.Label(tenCard, 11, "", sub[1], sub[2], sub[3])
-	tenTotal:SetPoint("TOPLEFT", tenCard, "TOPLEFT", 196, -11)
-	local auditLab = OM.Label(tenCard, 10, "", sub[1], sub[2], sub[3])
-	auditLab:SetPoint("TOPLEFT", tenCard, "TOPLEFT", 16, -34)
-	local tenBars = {}
-	for i, bname in ipairs({ "< 30 days", "30-90 days", "90-180 days", "180+ days", "Not tracked yet" }) do
-		tenBars[i] = Bar(tenCard, 58 + (i - 1) * 22, bname)
-	end
-	local tenHint = OM.Label(tenCard, 10, "tenure banked from roster reads (first seen by this addon)", sub[1], sub[2], sub[3])
-	tenHint:SetPoint("TOPLEFT", tenCard, "TOPLEFT", 16, -196)
-
-	local combatCard = OM.Card(child, 24, -956, -24, -(956 + 196))
-	local combatTitle = OM.Label(combatCard, 12, "Kill board", ink[1], ink[2], ink[3], "LEFT", nil, true)
-	combatTitle:SetPoint("TOPLEFT", combatCard, "TOPLEFT", 16, -10)
-	local combatTotal = OM.Label(combatCard, 11, "", sub[1], sub[2], sub[3])
-	combatTotal:SetPoint("TOPLEFT", combatCard, "TOPLEFT", 118, -11)
-	local hunterBars = {}
-	for i = 1, 5 do hunterBars[i] = Bar(combatCard, 44 + (i - 1) * 22, "") end
-	local huntHint = OM.Label(combatCard, 10, "top hunters by kills on the current board", sub[1], sub[2], sub[3])
-	huntHint:SetPoint("TOPLEFT", combatCard, "TOPLEFT", 16, -160)
-
-	local function DynBars(card, count, startY)
-		local bars = {}
-		for i = 1, count do bars[i] = Bar(card, startY + (i - 1) * 22, "") end
-		return bars
-	end
-	local function FillDyn(bars, list, maxVal, fmtText)
-		for i = 1, #bars do
-			local e = list[i]
-			if e then
-				bars[i].lab:SetText(e.label)
-				SetBar(bars[i], e.value, maxVal, fmtText(e))
-			else
-				bars[i].lab:SetText("")
-				SetBar(bars[i], 0, 0, "")
-			end
-		end
-	end
-	local function CardTitle(card, text)
-		local t = OM.Label(card, 12, text, ink[1], ink[2], ink[3], "LEFT", nil, true)
-		t:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -10)
-		return t
-	end
-
-	local ranksCard = OM.Card(child, 24, -1168, -24, -(1168 + 196))
-	CardTitle(ranksCard, "Ranks")
-	local rankBars = DynBars(ranksCard, 6, 34)
-
-	local wealthCard = OM.Card(child, 24, -1380, -24, -(1380 + 232))
-	CardTitle(wealthCard, "Guild bank & achievements")
-	local bankLab = OM.Label(wealthCard, 11, "", ink[1], ink[2], ink[3])
-	bankLab:SetPoint("TOPLEFT", wealthCard, "TOPLEFT", 16, -36)
-	local achLab = OM.Label(wealthCard, 11, "", sub[1], sub[2], sub[3])
-	achLab:SetPoint("TOPLEFT", wealthCard, "TOPLEFT", 16, -58)
-	local achBars = DynBars(wealthCard, 5, 86)
-
-	local altCard = OM.Card(child, 24, -1628, -24, -(1628 + 196))
-	CardTitle(altCard, "Alt families (same surname)")
-	local altLab = OM.Label(altCard, 11, "", sub[1], sub[2], sub[3])
-	altLab:SetPoint("TOPLEFT", altCard, "TOPLEFT", 16, -36)
-	local altBars = DynBars(altCard, 5, 62)
-
-	local dangerCard = OM.Card(child, 24, -1840, -24, -(1840 + 348))
-	CardTitle(dangerCard, "Danger zones")
-	local zoneBars = DynBars(dangerCard, 6, 40)
-	local kcTitle = OM.Label(dangerCard, 12, "Killer classes", ink[1], ink[2], ink[3], "LEFT", nil, true)
-	kcTitle:SetPoint("TOPLEFT", dangerCard, "TOPLEFT", 16, -190)
-	local kcBars = DynBars(dangerCard, 5, 214)
-
-	local layerCard = OM.Card(child, 24, -2204, -24, -(2204 + 196))
-	CardTitle(layerCard, "Kill layers")
-	local layerBars = DynBars(layerCard, 5, 40)
-	local layerHint = OM.Label(layerCard, 10, "", sub[1], sub[2], sub[3])
-	layerHint:SetPoint("TOPLEFT", layerCard, "TOPLEFT", 16, -152)
-
-	local gainsCard = OM.Card(child, 24, -2416, -24, -(2416 + 196))
-	CardTitle(gainsCard, "Level gains (since tracked)")
-	local gainBars = DynBars(gainsCard, 5, 40)
-
-	local peaksCard = OM.Card(child, 24, -2628, -24, -(2628 + 232))
-	CardTitle(peaksCard, "Online peaks (avg by 3h block)")
-	local peakBars = {}
-	for i = 0, 7 do
-		peakBars[i + 1] = Bar(peaksCard, 40 + i * 20, string.format("%02d-%02d", i * 3, i * 3 + 2))
-	end
-	local peakHint = OM.Label(peaksCard, 10, "sampled on officer log reads - builds up over days", sub[1], sub[2], sub[3])
-	peakHint:SetPoint("TOPLEFT", peaksCard, "TOPLEFT", 16, -204)
-
-	local cohortCard = OM.Card(child, 24, -2876, -24, -(2876 + 150))
-	CardTitle(cohortCard, "Retention cohorts (still here)")
-	local cohBars = DynBars(cohortCard, 4, 40)
-
-	local poolCard = OM.Card(child, 24, -3042, -24, -(3042 + 196))
-	CardTitle(poolCard, "Monthly prize pool")
-	local poolBars = DynBars(poolCard, 6, 40)
-
-	local statsLastDraw = -9999
-	local function RefreshStats()
-		pcall(BankGuildRoster)
-		local total, online = 0, 0
-		local lvlTot, lvlOn = {}, {}
-		for i = 1, 7 do lvlTot[i] = 0 lvlOn[i] = 0 end
-		local presentKeys, actB = {}, { 0, 0, 0, 0, 0 }
-		local sumLvl, maxLvlCount = 0, 0
-		local rankCounts, rankIdxOf, surCounts, surNames = {}, {}, {}, {}
-		local achSum, achList = 0, {}
-		local clsTot, clsOn = {}, {}
-		local n = 0
-		if type(GetNumGuildMembers) == "function" then
-			local ok, v = pcall(GetNumGuildMembers)
-			if ok and type(v) == "number" then n = v end
-		end
-		-- one shared row reader instead of a fresh pcall closure per member
-		local function ReadRosterRow(i)
-			local _nm, _rk, _ri, _lvl, _cls, _zone, _note, _off, _on, _st, _cf, _ap, _dk, _last =
-				GetGuildRosterInfo(i)
-			return _nm, _lvl, _cls, _on, _last, _rk, _ri, _ap
-		end
-		for i = 1, n do
-			local okR, nm, lvl, cls, isOn, lastSec, rankNm, rankIdx, achPts =
-				pcall(ReadRosterRow, i)
-			if not okR then nm = nil end
-			if nm then
-				total = total + 1
-				local onNow = isOn == true
-				if onNow then online = online + 1 end
-				local pk = SweepKey(nm)
-				if pk then presentKeys[pk] = true end
-				local rn = (type(rankNm) == "string" and rankNm ~= "") and rankNm
-					or ("Rank " .. tostring(rankIdx or "?"))
-				rankCounts[rn] = (rankCounts[rn] or 0) + 1
-				if rankIdxOf[rn] == nil then rankIdxOf[rn] = tonumber(rankIdx) or 99 end
-				local ap = tonumber(achPts) or 0
-				achSum = achSum + ap
-				if ap > 0 then achList[#achList + 1] = { label = nm, value = ap, text = tostring(ap) } end
-				local sur = nm:match("%s(%S+)$")
-				if sur then
-					local sk = sur:lower()
-					surCounts[sk] = (surCounts[sk] or 0) + 1
-					surNames[sk] = sur
-				end
-				local ls = tonumber(lastSec)
-				local ab = 5
-				if onNow then
-					ab = 1
-				elseif ls then
-					ab = (ls < 86400 and 2) or (ls < 7 * 86400 and 3) or (ls < 30 * 86400 and 4) or 5
-				end
-				actB[ab] = (actB[ab] or 0) + 1
-				sumLvl = sumLvl + (tonumber(lvl) or 0)
-				if (tonumber(lvl) or 0) >= 60 then maxLvlCount = maxLvlCount + 1 end
-				local L = tonumber(lvl) or 0
-				local bi = (L <= 9 and 1) or (L <= 19 and 2) or (L <= 29 and 3)
-					or (L <= 39 and 4) or (L <= 49 and 5) or (L <= 59 and 6) or 7
-				lvlTot[bi] = lvlTot[bi] + 1
-				if onNow then lvlOn[bi] = lvlOn[bi] + 1 end
-				if type(cls) == "string" and cls ~= "" then
-					clsTot[cls] = (clsTot[cls] or 0) + 1
-					if onNow then clsOn[cls] = (clsOn[cls] or 0) + 1 end
-				end
-			end
-		end
-		rosterTotal:SetText(total > 0
-			and string.format("%d members - %d online now", total, online) or "no roster data")
-		for i = 1, 7 do
-			SetBar(levelBars[i], lvlOn[i], lvlTot[i], (lvlOn[i] or 0) .. "/" .. (lvlTot[i] or 0))
-		end
-		actTotal:SetText(total > 0
-			and string.format("avg level %d - %d at max level", math.floor(sumLvl / total), maxLvlCount) or "")
-		for i = 1, 5 do
-			SetBar(actBars[i], actB[i], total, tostring(actB[i] or 0))
-		end
-		local classes = {}
-		for c, ct in pairs(clsTot) do
-			classes[#classes + 1] = { name = c, tot = ct, on = clsOn[c] or 0 }
-		end
-		table.sort(classes, function(a, b)
-			if a.tot ~= b.tot then return a.tot > b.tot end
-			return a.name < b.name
-		end)
-		for i = 1, 7 do
-			local c = classes[i]
-			if c then
-				classBars[i].lab:SetText(c.name)
-				SetBar(classBars[i], c.on, c.tot, c.on .. "/" .. c.tot)
-			else
-				classBars[i].lab:SetText("")
-				SetBar(classBars[i], 0, 0, "")
-			end
-		end
-
-		local rankList = {}
-		for rn, ct in pairs(rankCounts) do
-			rankList[#rankList + 1] = { label = rn, value = ct, text = tostring(ct), idx = rankIdxOf[rn] or 99 }
-		end
-		table.sort(rankList, function(a, b)
-			if a.idx ~= b.idx then return a.idx < b.idx end
-			return a.label < b.label
-		end)
-		FillDyn(rankBars, rankList, total, function(e) return e.text end)
-
-		local bankText = "Guild bank: unavailable"
-		if type(GetGuildBankMoney) == "function" then
-			local okB, vB = pcall(GetGuildBankMoney)
-			local bv = tonumber(vB)
-			if okB and bv then
-				bankText = string.format("Guild bank: %dg %ds",
-					math.floor(bv / 10000), math.floor((bv % 10000) / 100))
-			end
-		end
-		bankLab:SetText(bankText)
-		achLab:SetText(total > 0
-			and string.format("Achievements: %d total - %d average", achSum, math.floor(achSum / total))
-			or "Achievements: no data")
-		table.sort(achList, function(a, b)
-			if a.value ~= b.value then return a.value > b.value end
-			return a.label < b.label
-		end)
-		FillDyn(achBars, achList, achList[1] and achList[1].value or 0, function(e) return e.text end)
-
-		local surList, famCount, famMembers = {}, 0, 0
-		for sk, ct in pairs(surCounts) do
-			if ct >= 2 then
-				famCount = famCount + 1
-				famMembers = famMembers + ct
-				surList[#surList + 1] = { label = surNames[sk] or sk, value = ct, text = tostring(ct) }
-			end
-		end
-		table.sort(surList, function(a, b)
-			if a.value ~= b.value then return a.value > b.value end
-			return a.label < b.label
-		end)
-		altLab:SetText(string.format("%d surnames with multiple members - %d members in alt families",
-			famCount, famMembers))
-		FillDyn(altBars, surList, surList[1] and surList[1].value or 0, function(e) return e.text end)
-
-		local gs = type(OlympusMytikasDB) == "table" and OlympusMytikasDB.guildStats or nil
-		local members = type(gs) == "table" and type(gs.members) == "table" and gs.members or {}
-		local nowE = EpochNow()
-		local trackedBank, leftCount = 0, 0
-		local tenB = { 0, 0, 0, 0, 0 }
-		for k, m in pairs(members) do
-			if type(m) == "table" then
-				trackedBank = trackedBank + 1
-				if m.leftAt then leftCount = leftCount + 1 end
-				if presentKeys[k] then
-					local age = m.first and (nowE - m.first) or nil
-					if not age then
-						tenB[5] = tenB[5] + 1
-					elseif age < 30 * 86400 then
-						tenB[1] = tenB[1] + 1
-					elseif age < 90 * 86400 then
-						tenB[2] = tenB[2] + 1
-					elseif age < 180 * 86400 then
-						tenB[3] = tenB[3] + 1
-					else
-						tenB[4] = tenB[4] + 1
-					end
-				end
-			end
-		end
-		tenTotal:SetText(string.format("%d tracked - %d left (banked)", trackedBank, leftCount))
-		local ac = type(gs) == "table" and type(gs.auditCounts) == "table" and gs.auditCounts or lastLogAudit
-		auditLab:SetText(string.format("guild log audit this month: %d joins - %d leaves - %d promotions",
-			ac.join or 0, ac.leave or 0, ac.promote or 0))
-		for i = 1, 5 do
-			SetBar(tenBars[i], tenB[i], math.max(1, total), tostring(tenB[i] or 0))
-		end
-
-		local gainList = {}
-		for k, m in pairs(members) do
-			if type(m) == "table" and presentKeys[k] and m.firstLevel and m.level then
-				local g = m.level - m.firstLevel
-				if g > 0 then
-					gainList[#gainList + 1] = { label = m.name or k, value = g, text = "+" .. g }
-				end
-			end
-		end
-		table.sort(gainList, function(a, b)
-			if a.value ~= b.value then return a.value > b.value end
-			return a.label < b.label
-		end)
-		FillDyn(gainBars, gainList, gainList[1] and gainList[1].value or 0, function(e) return e.text end)
-
-		local hours = type(gs) == "table" and type(gs.hours) == "table" and gs.hours or {}
-		local peakList, peakMax = {}, 0
-		for b = 0, 7 do
-			local hb = hours[b]
-			local avg = 0
-			if type(hb) == "table" and (hb.n or 0) > 0 then
-				avg = math.floor((hb.sum or 0) / hb.n + 0.5)
-			end
-			if avg > peakMax then peakMax = avg end
-			peakList[#peakList + 1] = { label = string.format("%02d-%02d", b * 3, b * 3 + 2),
-				value = avg, text = tostring(avg) }
-		end
-		for i = 1, #peakBars do
-			local e = peakList[i]
-			if e then SetBar(peakBars[i], e.value, peakMax, e.text) end
-		end
-
-		local cohTot, cohPres = { 0, 0, 0, 0 }, { 0, 0, 0, 0 }
-		for k, m in pairs(members) do
-			if type(m) == "table" and m.first then
-				local age = nowE - m.first
-				local ci = (age < 30 * 86400 and 1) or (age < 90 * 86400 and 2)
-					or (age < 180 * 86400 and 3) or 4
-				cohTot[ci] = cohTot[ci] + 1
-				if presentKeys[k] then cohPres[ci] = cohPres[ci] + 1 end
-			end
-		end
-		local cohLabels = { "< 30 days", "30-90 days", "90-180 days", "180+ days" }
-		for i = 1, 4 do
-			cohBars[i].lab:SetText(cohLabels[i])
-			if cohTot[i] > 0 then
-				local pct = math.floor(cohPres[i] * 100 / cohTot[i] + 0.5)
-				SetBar(cohBars[i], cohPres[i], cohTot[i],
-					string.format("%d/%d (%d%%)", cohPres[i], cohTot[i], pct))
-			else
-				SetBar(cohBars[i], 0, 0, "")
-			end
-		end
-
-		local tracked, live, perm, funded = 0, 0, 0, 0
-		local zoneCounts, zoneNames, classCounts, layerCounts = {}, {}, {}, {}
-		local unknownLayers = 0
-		local hunters = {}
-		local db = rawget(_G, "KillOnSightDB")
-		local scopes = type(db) == "table" and db.scopes or nil
-		if type(scopes) == "table" then
-			for _, sc in pairs(scopes) do
-				local entries = type(sc) == "table" and sc.entries or nil
-				if type(entries) == "table" then
-					for _, e in pairs(entries) do
-						if type(e) == "table" then
-							tracked = tracked + 1
-							local f = tonumber(e.funded) or 0
-							funded = funded + f
-							if f > 0 and not e.paid and not e.refunded and not e.refundDue then
-								live = live + 1
-							end
-							if e.kos then perm = perm + 1 end
-							for _, who in ipairs(e.claims or {}) do
-								hunters[who] = (hunters[who] or 0) + 1
-							end
-							if type(e.spot) == "table" and e.spot.map then
-								local zid = tostring(e.spot.map)
-								zoneCounts[zid] = (zoneCounts[zid] or 0) + 1
-								if not zoneNames[zid] then
-									local zn = nil
-									if type(C_Map) == "table" and type(C_Map.GetMapInfo) == "function" then
-										local okZ, info = pcall(C_Map.GetMapInfo, e.spot.map)
-										if okZ and type(info) == "table" then zn = info.name end
-									end
-									zoneNames[zid] = zn or ("Map " .. zid)
-								end
-							end
-							if type(e.class) == "string" and e.class ~= "" then
-								classCounts[e.class] = (classCounts[e.class] or 0) + 1
-							end
-						end
-					end
-				end
-			end
-		end
-		-- Kill layers belong to the death feed, never to the board rows: every guild death carries
-		-- the layer its victim's client could read at that moment, so every member running the
-		-- addon feeds this chart. A board row only gains a layer when a bounty is started from that
-		-- fresh kill, which is why counting board rows marked the whole history as unknown.
-		local seenDeaths = {}
-		for _, sc in pairs(type(scopes) == "table" and scopes or {}) do
-			local list = type(sc) == "table" and sc.deaths or nil
-			if type(list) == "table" then
-				for _, d in ipairs(list) do
-					if type(d) == "table" then
-						local key = tostring(d.at or "") .. "|" .. tostring(d.kguid or "") .. "|" .. tostring(d.vname or "")
-						if not seenDeaths[key] then
-							seenDeaths[key] = true
-							local lay = type(OM.LayerPart) == "function" and OM.LayerPart(d.klayer) or nil
-							if lay == "UNKNOWN" or lay == "0" then lay = nil end
-							if lay then
-								layerCounts[lay] = (layerCounts[lay] or 0) + 1
-							else
-								unknownLayers = unknownLayers + 1
-							end
-						end
-					end
-				end
-			end
-		end
-		combatTotal:SetText(string.format("%d tracked - %d live - %d permanent - %dg funded",
-			tracked, live, perm, math.floor(funded / 10000)))
-		local board = {}
-		for who, ct in pairs(hunters) do board[#board + 1] = { name = who, n = ct } end
-		table.sort(board, function(a, b)
-			if a.n ~= b.n then return a.n > b.n end
-			return tostring(a.name) < tostring(b.name)
-		end)
-		for i = 1, 5 do
-			local e = board[i]
-			if e then
-				hunterBars[i].lab:SetText(type(OM.ShortName) == "function" and OM.ShortName(tostring(e.name)) or tostring(e.name))
-				SetBar(hunterBars[i], e.n, board[1].n,
-					tostring(e.n) .. (e.n == 1 and " kill" or " kills"))
-			else
-				hunterBars[i].lab:SetText("")
-				SetBar(hunterBars[i], 0, 0, "")
-			end
-		end
-		local zoneList = {}
-		for zid, ct in pairs(zoneCounts) do
-			zoneList[#zoneList + 1] = { label = zoneNames[zid] or ("Map " .. zid),
-				value = ct, text = tostring(ct) }
-		end
-		table.sort(zoneList, function(a, b)
-			if a.value ~= b.value then return a.value > b.value end
-			return a.label < b.label
-		end)
-		FillDyn(zoneBars, zoneList, zoneList[1] and zoneList[1].value or 0, function(e) return e.text end)
-
-		local kcList = {}
-		for c, ct in pairs(classCounts) do
-			kcList[#kcList + 1] = { label = c, value = ct, text = tostring(ct) }
-		end
-		table.sort(kcList, function(a, b)
-			if a.value ~= b.value then return a.value > b.value end
-			return a.label < b.label
-		end)
-		FillDyn(kcBars, kcList, kcList[1] and kcList[1].value or 0, function(e) return e.text end)
-
-		local layList = {}
-		for lk, ct in pairs(layerCounts) do
-			layList[#layList + 1] = { label = "Layer " .. lk, value = ct, text = tostring(ct) }
-		end
-		table.sort(layList, function(a, b)
-			if a.value ~= b.value then return a.value > b.value end
-			return a.label < b.label
-		end)
-		if layList[1] == nil and unknownLayers > 0 then
-			-- nothing readable yet: the chart says so instead of staying blank
-			layList[1] = { label = "Unknown layer", value = unknownLayers, text = tostring(unknownLayers) }
-		end
-		FillDyn(layerBars, layList, layList[1] and layList[1].value or 0, function(e) return e.text end)
-		local knownLayers = 0
-		for _, ct in pairs(layerCounts) do knownLayers = knownLayers + ct end
-		layerHint:SetText(string.format("%d guild deaths - %d with a layer - %d unknown",
-			knownLayers + unknownLayers, knownLayers, unknownLayers))
-
-		local poolList, poolMax = {}, 0
-		local mkNow = MonthKey()
-		local yy = tonumber(tostring(mkNow):sub(1, 4)) or 0
-		local mm = tonumber(tostring(mkNow):sub(6, 7)) or 0
-		if yy > 0 and mm > 0 then
-			for back = 5, 0, -1 do
-				local tm, ty = mm - back, yy
-				while tm <= 0 do tm = tm + 12 ty = ty - 1 end
-				local key = string.format("%04d-%02d", ty, tm)
-				local pv = 0
-				if type(OM.FundForMonth) == "function" then
-					local okP, vP = pcall(OM.FundForMonth, key)
-					if okP then pv = math.floor((tonumber(vP) or 0) / 10000) end
-				end
-				if pv > poolMax then poolMax = pv end
-				poolList[#poolList + 1] = { label = key, value = pv, text = pv .. "g" }
-			end
-		end
-		FillDyn(poolBars, poolList, poolMax, function(e) return e.text end)
-		statsLastDraw = VerNow()
-	end
-	-- Reopening the tab (or the window) re-fires OnShow: a full rebuild of
-	-- the snapshot (roster walk, every sort, board + death-feed scans) inside
-	-- 15s of the last one is wasted work, so the drawn numbers stand. And the
-	-- rebuild runs 0.1s later, so the page paints before the heavy loop.
-	local statsRefreshPending = false
-	local function RefreshStatsSoon(force)
-		local nowS = VerNow()
-		if not force and nowS - statsLastDraw < 15 then return end
-		if statsRefreshPending then return end
-		statsRefreshPending = true
-		if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
-			C_Timer.After(0.1, function()
-				statsRefreshPending = false
-				pcall(RefreshStats)
-			end)
-		else
-			statsRefreshPending = false
-			pcall(RefreshStats)
-		end
-	end
-	p:SetScript("OnShow", function() RefreshStatsSoon() end)
-	RefreshStatsSoon(true)
-end)
-
--- ---- guild bank snapshot page (officers only) --------------------------------
-OM.RegisterPage("bank", function(p)
-	local ink, sub = OM.INK, OM.SUB
-	local sf = CreateFrame("ScrollFrame", nil, p)
-	sf:SetPoint("TOPLEFT", p, "TOPLEFT", 0, 0)
-	sf:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", 0, 0)
-	local child = CreateFrame("Frame", nil, sf)
-	child:SetSize(560, 3000)
-	child:SetPoint("TOPLEFT", sf, "TOPLEFT", 0, 0)
-	if sf.SetScrollChild then pcall(sf.SetScrollChild, sf, child) end
-	sf:SetScript("OnMouseWheel", function(self, delta)
-		local hh = (child.GetHeight and child:GetHeight()) or 3000
-		local fh = (self.GetHeight and self:GetHeight()) or 700
-		local maxScroll = math.max(0, hh - fh)
-		local cur = (self.GetVerticalScroll and self:GetVerticalScroll()) or 0
-		if self.SetVerticalScroll then
-			pcall(self.SetVerticalScroll, self, math.max(0, math.min(maxScroll, cur - delta * 30)))
-		end
-	end)
-
-	local title = OM.Label(child, 16, "Guild bank", ink[1], ink[2], ink[3], "LEFT", nil, true)
-	title:SetPoint("TOPLEFT", child, "TOPLEFT", 24, -30)
-	local note = OM.Label(child, 10, "snapshot synced by officers who open the guild bank", sub[1], sub[2], sub[3])
-	note:SetPoint("TOPLEFT", child, "TOPLEFT", 24, -52)
-	local infoLab = OM.Label(child, 11, "", sub[1], sub[2], sub[3])
-	infoLab:SetPoint("TOPLEFT", child, "TOPLEFT", 24, -76)
-	local goldLab = OM.Label(child, 11, "", ink[1], ink[2], ink[3], "LEFT", nil, true)
-	goldLab:SetPoint("TOPLEFT", child, "TOPLEFT", 24, -98)
-	local diagLab = OM.Label(child, 10, "", sub[1], sub[2], sub[3])
-	diagLab:SetPoint("TOPLEFT", child, "TOPLEFT", 24, -120)
-
-	local RefreshBank
-	local selectedTab = 1
-	local QUALITY = {
-		[0] = { 0.62, 0.62, 0.62 }, [1] = { 1, 1, 1 },
-		[2] = { 0.12, 0.85, 0.35 }, [3] = { 0.25, 0.55, 1 },
-		[4] = { 0.75, 0.45, 1 }, [5] = { 1, 0.55, 0.15 },
-	}
-	local SLOT_GREY = { 0.38, 0.40, 0.44 }
-	local iconAsked = {}
-	local slots = {}
-	for i = 1, 98 do
-		local f = CreateFrame("Frame", nil, child)
-		f:SetSize(34, 34)
-		local bg = f:CreateTexture(nil, "BACKGROUND", nil, 1)
-		bg:SetAllPoints(f)
-		bg:SetColorTexture(0.10, 0.10, 0.11, 1)
-		local edges = {}
-		local edgeDefs = {
-			{ "TOPLEFT", "TOPRIGHT", 0, 0, 0, -1 },
-			{ "BOTTOMLEFT", "BOTTOMRIGHT", 0, 1, 0, 0 },
-			{ "TOPLEFT", "BOTTOMLEFT", 0, 0, 1, 0 },
-			{ "TOPRIGHT", "BOTTOMRIGHT", -1, 0, 0, 0 },
-		}
-		for ei, e in ipairs(edgeDefs) do
-			local line = f:CreateTexture(nil, "OVERLAY", nil, 3)
-			line:SetColorTexture(SLOT_GREY[1], SLOT_GREY[2], SLOT_GREY[3])
-			line:SetPoint("TOPLEFT", f, e[1], e[3], e[4])
-			line:SetPoint("BOTTOMRIGHT", f, e[2], e[5], e[6])
-			edges[ei] = line
-		end
-		local icon = f:CreateTexture(nil, "ARTWORK", nil, 2)
-		icon:SetPoint("TOPLEFT", f, "TOPLEFT", 2, -2)
-		icon:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -2, 2)
-		local cnt = OM.Label(f, 10, "", 1, 1, 1, "RIGHT")
-		cnt:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -2, 1)
-		cnt:SetWidth(30)
-		slots[i] = { frame = f, icon = icon, cnt = cnt, edges = edges }
-	end
-	local tabButtons = {}
-	for i = 1, 8 do
-		local b = OM.Button(child, tostring(i), 40, 26, i == 1 and "chip-on" or "chip")
-		b:SetPoint("TOPLEFT", child, "TOPLEFT", 24 + (i - 1) * 44, -146)
-		local tabNo = i
-		b:SetScript("OnClick", function()
-			selectedTab = tabNo
-			if RefreshBank then pcall(RefreshBank) end
-		end)
-		tabButtons[i] = b
-	end
-
-	local function ClockStr(at)
-		if type(date) == "function" and type(at) == "number" then
-			local ok, v = pcall(date, "%H:%M", at)
-			if ok and type(v) == "string" and v ~= "" then return v end
-		end
-		return "?"
-	end
-
-	-- Icon/name/quality resolution, the proven Olympus chain for this
-	-- client: the capture's own icon first when it is a string path
-	-- (Views.lua ItemIcon), then GetItemInfoInstant, then GetItemInfo's
-	-- texture (string form), then C_Item.GetItemIconByID; names from
-	-- C_Item.GetItemNameByID, then GetItemInfo. Synced rows carry only
-	-- the item ID, so this runs on every draw and items whose data
-	-- arrives later pop in via GET_ITEM_INFO_RECEIVED.
-	local function BankItemIcon(it)
-		local raw = it.tex
-		if type(raw) == "string" and raw ~= "" and not raw:match("^%d+$") then
-			return raw:find("\\", 1, true) and raw or ("Interface\\Icons\\" .. raw)
-		end
-		local iid = tonumber(it.itemId) or 0
-		if iid > 0 then
-			if type(GetItemInfoInstant) == "function" then
-				local ok, _, _, _, _, icon = pcall(GetItemInfoInstant, iid)
-				if ok and icon ~= nil and icon ~= "" then return icon end
-			end
-			if type(GetItemInfo) == "function" then
-				local okG, g1, g2, g3, g4, g5, g6, g7, g8, g9, g10 = pcall(GetItemInfo, iid)
-				if okG and type(g10) == "string" and g10 ~= "" then return g10 end
-			end
-			if type(C_Item) == "table" and type(C_Item.GetItemIconByID) == "function" then
-				local ok, icon = pcall(C_Item.GetItemIconByID, iid)
-				if ok and icon ~= nil and icon ~= "" then return icon end
-				if type(C_Item.RequestLoadItemDataByID) == "function"
-					and not iconAsked[iid] then
-					iconAsked[iid] = true
-					pcall(C_Item.RequestLoadItemDataByID, iid)
-				end
-			end
-		end
-		if type(raw) == "number" then return raw end
-		if type(raw) == "string" and raw:match("^%d+$") then return tonumber(raw) end
-		return "Interface\\Icons\\INV_Misc_QuestionMark"
-	end
-	local function BankItemName(it)
-		local iid = tonumber(it.itemId) or 0
-		if iid > 0 then
-			if type(C_Item) == "table" and type(C_Item.GetItemNameByID) == "function" then
-				local ok, n = pcall(C_Item.GetItemNameByID, iid)
-				if ok and type(n) == "string" and n ~= "" then return n end
-			end
-			if type(GetItemInfo) == "function" then
-				local ok, n = pcall(GetItemInfo, iid)
-				if ok and type(n) == "string" and n ~= "" then return n end
-			end
-			if type(it.name) == "string" and it.name ~= ""
-				and not it.name:match("^Item %d+$") then
-				return it.name
-			end
-			return "#" .. iid
-		end
-		local nm = tostring(it.name or "")
-		if nm ~= "" and not nm:match("^Item %d+$") then return nm end
-		return "Item"
-	end
-	local function BankItemQuality(it)
-		local q = tonumber(it.quality)
-		if q and q > 0 then return q end
-		local iid = tonumber(it.itemId) or 0
-		if iid > 0 and type(GetItemInfo) == "function" then
-			local ok, _, _, qq = pcall(GetItemInfo, iid)
-			if ok then q = tonumber(qq) end
-		end
-		if q and q > 0 then return q end
-		return 1
-	end
-
-	RefreshBank = function()
-		-- capture only while the real bank is open: the settle path (which
-		-- runs on close too) reaches BankSnapshotNow directly, but icon/name
-		-- resolutions and received "J" chunks used to re-run the full
-		-- 98-slot capture scan here against a closed bank, every burst
-		if bankOpen then pcall(BankSnapshotNow) end
-		local gs = GStats()
-		local snap = gs.bankItems
-		local money = gs.bankMoney
-		if type(snap) == "table" and type(snap.items) == "table" then
-			infoLab:SetText(string.format("snapshot as of %s by %s - %d items",
-				ClockStr(snap.at), tostring(snap.by or "?"), #snap.items))
-		else
-			infoLab:SetText("no snapshot yet - an officer must open the guild bank once")
-		end
-		if type(money) == "table" and type(money.amount) == "number" then
-			goldLab:SetText(string.format("Guild bank gold: %dg %ds (as of %s by %s)",
-				math.floor(money.amount / 10000), math.floor((money.amount % 10000) / 100),
-				ClockStr(money.at), tostring(money.by or "?")))
-		else
-			goldLab:SetText("Guild bank gold: unavailable yet")
-		end
-		local dbg2 = gs.bankDebug
-		if type(dbg2) == "table" then
-			diagLab:SetText(string.format(
-				"try here %s: tabs %d, bank %s, tab %d, captured [%s], %d items, %d ids",
-				ClockStr(dbg2.at), dbg2.tabs or 0, dbg2.frame and "open" or "closed",
-				dbg2.current or 0, tostring(dbg2.captured or dbg2.stage or "-"),
-				dbg2.items or dbg2.found or 0, dbg2.ids or 0))
-		else
-			diagLab:SetText("no capture attempt yet - open the real guild bank")
-		end
-		local tabList, bySlot = {}, {}
-		local effTabs = BankTabCount()
-		if type(snap) == "table" and type(snap.items) == "table" then
-			for _, it in ipairs(snap.items) do
-				if it.tab and it.tab > effTabs then effTabs = it.tab end
-			end
-		end
-		if selectedTab > effTabs then effTabs = selectedTab end
-		if effTabs < 1 then effTabs = 1 end
-		for t = 1, effTabs do tabList[t] = t end
-		if selectedTab < 1 or selectedTab > effTabs then selectedTab = tabList[1] or 1 end
-		for i = 1, #tabButtons do
-			local b = tabButtons[i]
-			if tabList[i] then
-				if b.Show then pcall(b.Show, b) end
-				pcall(b.SetText, b, tostring(tabList[i]))
-				if b.SetStyle then
-					pcall(b.SetStyle, b, tabList[i] == selectedTab and "chip-on" or "chip")
-				end
-			else
-				if b.Hide then pcall(b.Hide, b) end
-			end
-		end
-		if type(snap) == "table" and type(snap.items) == "table" then
-			for _, it in ipairs(snap.items) do
-				if it.tab == selectedTab and tonumber(it.slot) then
-					local si = math.floor(tonumber(it.slot))
-					if si >= 1 and si <= 98 then bySlot[si] = it end
-				end
-			end
-		end
-		for i = 1, 98 do
-			local s = slots[i]
-			local col = (i - 1) % 14
-			local row = math.floor((i - 1) / 14)
-			s.frame:SetPoint("TOPLEFT", child, "TOPLEFT", 24 + col * 36, -(184 + row * 36))
-			local it = bySlot[i]
-			local qc = (it and QUALITY[BankItemQuality(it)]) or SLOT_GREY
-			for _, line in ipairs(s.edges) do
-				pcall(line.SetColorTexture, line, qc[1], qc[2], qc[3])
-			end
-			if it then
-				local texArg = BankItemIcon(it)
-				pcall(s.icon.Show, s.icon)
-				if texArg and texArg ~= "" then pcall(s.icon.SetTexture, s.icon, texArg) end
-				local cntN = tonumber(it.count) or 1
-				s.cnt:SetText(cntN > 1 and tostring(cntN) or "")
-				local dispName = BankItemName(it)
-				if OM.Tip then
-					pcall(OM.Tip, s.frame, dispName,
-						string.format("%dx in the guild bank", cntN))
-				end
-			else
-				pcall(s.icon.Hide, s.icon)
-				s.cnt:SetText("")
-			end
-		end
-		if child.SetHeight then
-			pcall(child.SetHeight, child, 504)
-		end
-	end
-	local lastBankAskAt = -9999
-	p:SetScript("OnShow", function()
-		pcall(RefreshBank)
-		-- ask the guild for the freshest snapshot when the page opens, so a
-		-- late login (or a bad local capture) repairs itself on the spot
-		if IsOfficer() and type(C_Timer) == "table" then
-			local nowS = VerNow()
-			if nowS - lastBankAskAt >= 30 then
-				lastBankAskAt = nowS
-				SendVersion("R\t" .. EpochNow(), "GUILD")
-			end
-		end
-	end)
-	-- The wire can fire this many times in a burst: one "J" per finished tab
-	-- (twice per tab with the repeat pass) and GET_ITEM_INFO_RECEIVED once per
-	-- resolved icon. A full 98-slot repaint per call was a visible hitch, so
-	-- callers land on one redraw 0.1s later.
-	local bankRefreshDirty = false
-	OM.OnBankUpdated = function()
-		if bankRefreshDirty then return end
-		bankRefreshDirty = true
-		if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
-			C_Timer.After(0.1, function()
-				bankRefreshDirty = false
-				pcall(RefreshBank)
-			end)
-		else
-			bankRefreshDirty = false
-			pcall(RefreshBank)
-		end
-	end
-	pcall(RefreshBank)
-end)
-
 -- ---- the /mytikas and /omg shortcuts --------------------------------------
 do
 	SLASH_OLYMPUSMYTIKAS1 = "/mytikas"
@@ -3383,78 +1872,14 @@ do
 			OM.Show("guide")
 		elseif cmd == "book" or cmd == "bog" or cmd == "dickheads" then
 			OM.Show("book")
-		elseif cmd == "stats" then
-			if IsOfficer() then OM.Show("stats") else OM.Say("guild statistics are on the Leadership tab (guild master and Valar only)") end
-		elseif cmd == "bank" then
-			if IsOfficer() then OM.Show("bank") else OM.Say("the guild bank snapshot is on the Leadership tab (guild master and Valar only)") end
-		elseif cmd == "bankicon" then
-			local sayI = OM.SayDirect or OM.Say
-			local function Q(s) if sayI then pcall(sayI, s) end end
-			Q("bankicon: GetItemInfo=" .. type(GetItemInfo)
-				.. " GetItemIcon=" .. type(GetItemIcon)
-				.. " C_Item=" .. type(C_Item)
-				.. " C_Item.GetItemInfo=" .. (type(C_Item) == "table" and type(C_Item.GetItemInfo) or "nil")
-				.. " GetGuildBankItemLink=" .. type(GetGuildBankItemLink))
-			local gsI = GStats()
-			local its = type(gsI.bankItems) == "table" and gsI.bankItems.items or nil
-			if type(its) ~= "table" or #its == 0 then
-				Q("bankicon: no stored items")
-			else
-				for i = 1, math.min(3, #its) do
-					local it = its[i]
-					local iid = tonumber(it.itemId) or 0
-					local a = { pcall(GetItemInfo, iid) }
-					local b = { pcall(GetItemInfo, tostring(iid)) }
-					local c = { pcall(GetItemInfo, tostring(it.name or "")) }
-					local d = { pcall(GetItemInfo, "|Hitem:" .. iid .. "|h") }
-					local e = { pcall(GetItemIcon, iid) }
-					Q(string.format("bankicon %d: name=%s tex=%s (%s) iid=%d link=%s",
-						i, tostring(it.name or "?"), tostring(it.tex or ""), type(it.tex), iid,
-						type(it.link) == "string" and "yes" or "no"))
-					Q(string.format("bankicon %d: id->%s icon=%s | strid->%s icon=%s | name->%s icon=%s | link->%s icon=%s | GI->%s",
-						i, tostring(a[2]), tostring(a[11]),
-						tostring(b[2]), tostring(b[11]),
-						tostring(c[2]), tostring(c[11]),
-						tostring(d[2]), tostring(d[11]),
-						tostring(e[2])))
-				end
-			end
-		elseif cmd == "bankdebug" then
-			local sayD = OM.SayDirect or OM.Say
-			local function P(s) if sayD then pcall(sayD, s) end end
-			P("bankdebug: GetNumGuildBankTabs=" .. type(GetNumGuildBankTabs)
-				.. " count=" .. BankTabCount())
-			P("bankdebug: GetGuildBankItemInfo=" .. type(GetGuildBankItemInfo)
-				.. " GetCurrentGuildBankTab=" .. type(GetCurrentGuildBankTab)
-				.. " GuildBankFrame=" .. type(GuildBankFrame))
-			if type(GetGuildBankItemInfo) == "function" and BankTabCount() > 0 then
-				local okP, t1, c1 = pcall(GetGuildBankItemInfo, 1, 1)
-				P("bankdebug tab1 slot1: ok=" .. tostring(okP)
-					.. " tex=" .. tostring(t1) .. " count=" .. tostring(c1))
-			end
-			local gsD = GStats()
-			local snapD = gsD.bankItems
-			P("bankdebug: snapshot="
-				.. (type(snapD) == "table" and type(snapD.items) == "table"
-					and (#snapD.items .. " items by " .. tostring(snapD.by)) or "none"))
-			local dD = gsD.bankDebug
-			if type(dD) == "table" then
-				P(string.format("bankdebug: last try tabs=%d frame=%s current=%d captured=[%s] items=%d",
-					dD.tabs or 0, dD.frame and "open" or "closed", dD.current or 0,
-					tostring(dD.captured or dD.stage or "-"), dD.items or 0))
-			end
+		elseif cmd == "stats" or cmd == "bank" then
+			OM.Show(cmd)
 		elseif cmd == "officers" or cmd == "installcheck" then
 			if IsOfficer() then OM.Show("officers") else OM.Say("the Leadership tab is for the guild master and Valar only") end
 		elseif cmd == "track" then
 			TrackCommand(full:match("^%s*%S+%s+(%S*)") or "")
 		elseif cmd == "version" or cmd == "ver" then
 			VersionCommand(full:match("^%s*%S+%s+(%S*)") or "")
-		elseif cmd == "dark" then
-			if type(OM.ToggleDarkMode) == "function" then
-				OM.ToggleDarkMode(full:match("^%s*%S+%s+(%S*)") or "")
-			else
-				OM.Say("dark mode is not loaded - restart the game")
-			end
 		elseif cmd == "dragons" then
 			if type(OM.RankDragons) == "table" and type(OM.RankDragons.Command) == "function" then
 				OM.RankDragons.Command(full:match("^%s*%S+%s+(.*)$") or "")
@@ -3486,16 +1911,6 @@ parityFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 parityFrame:RegisterEvent("CHAT_MSG_ADDON")
 parityFrame:RegisterEvent("GUILD_EVENT_LOG_UPDATE")
 parityFrame:RegisterEvent("GUILD_ROSTER_UPDATE")
-pcall(function() parityFrame:RegisterEvent("GUILD_BANK_UPDATE") end)
-pcall(function() parityFrame:RegisterEvent("GUILDBAGSLOTS_CHANGED") end)
-	pcall(function() parityFrame:RegisterEvent("GUILDBANKBAGSLOTS_CHANGED") end)
-pcall(function() parityFrame:RegisterEvent("GET_ITEM_INFO_RECEIVED") end)
-pcall(function() parityFrame:RegisterEvent("GUILDBANKFRAME_OPENED") end)
-pcall(function() parityFrame:RegisterEvent("GUILDBANKFRAME_CLOSED") end)
-pcall(function() parityFrame:RegisterEvent("GUILDBANK_UPDATE_TABS") end)
-pcall(function() parityFrame:RegisterEvent("GUILDBANK_UPDATE_MONEY") end)
-pcall(function() parityFrame:RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_SHOW") end)
-pcall(function() parityFrame:RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_HIDE") end)
 parityFrame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
 	if event == "ADDON_LOADED" and a1 ~= "OlympusMytikas" then return end
 	if event == "CHAT_MSG_ADDON" then
@@ -3508,31 +1923,6 @@ parityFrame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
 		end
 		return
 	end
-	if event == "GET_ITEM_INFO_RECEIVED" then
-		if type(OM.OnBankUpdated) == "function" then pcall(OM.OnBankUpdated) end
-		return
-	end
-	if event == "GUILDBANKFRAME_OPENED" then
-		BankOpenedOnce()
-		return
-	end
-	if event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" and tonumber(a1) == guildBankerType then
-		BankOpenedOnce()
-		return
-	end
-	if event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" and tonumber(a1) == guildBankerType then
-		BankClosed()
-		return
-	end
-	if event == "GUILDBANKFRAME_CLOSED" then
-		BankClosed()
-		return
-	end
-	if event == "GUILDBAGSLOTS_CHANGED" or event == "GUILDBANKBAGSLOTS_CHANGED" or event == "GUILDBANK_UPDATE_TABS"
-		or event == "GUILDBANK_UPDATE_MONEY" or event == "GUILD_BANK_UPDATE" then
-		BankChanged()
-		return
-	end
 	if event == "GUILD_EVENT_LOG_UPDATE" then
 		pcall(OnGuildLogUpdate)
 		return
@@ -3543,21 +1933,6 @@ parityFrame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
 	end
 	if event == "PLAYER_LOGIN" then
 		pcall(StartVersionCheck)
-		if IsOfficer() and type(C_Timer) == "table" and type(C_Timer.After) == "function" then
-			-- pull the latest bank snapshot on login (we may have been
-			-- offline when it was broadcast)
-			C_Timer.After(10, function()
-				if IsOfficer() then SendVersion("R\t" .. EpochNow(), "GUILD") end
-			end)
-		end
-		pcall(StartBankPushTicker)
-		if IsOfficer() and type(C_Timer) == "table" and type(C_Timer.After) == "function" then
-			-- push our stored snapshot shortly after login, so anyone who
-			-- logged in earlier (and missed the last capture) catches up
-			C_Timer.After(15, function()
-				if IsOfficer() then SendStoredBankSnapshot(true) end
-			end)
-		end
 		if not recruitTicker and type(C_Timer) == "table" and type(C_Timer.NewTicker) == "function" then
 			recruitTicker = true
 			-- the log only reaches back ~2 days: keep reading it while an
@@ -3568,7 +1943,6 @@ parityFrame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
 			trackTicker = true
 			pcall(C_Timer.NewTicker, 15, function() pcall(TrackTick) pcall(RefreshTrackPins) end)
 		end
-		-- bank capture is event/settle driven (see BankOpened/BankChanged)
 	end
 	if event == "ADDON_LOADED" or event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" then
 		WrapCommands()

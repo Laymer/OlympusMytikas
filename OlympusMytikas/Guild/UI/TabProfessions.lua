@@ -5,22 +5,7 @@ local _, ns = ...
 local W = ns.Widgets
 local UI = ns.UI
 
--- Olympus Guild: the tab's own ink, resolved LIVE at every fill/refresh with palette values of
--- our own (the OlyStats pattern). This tab was the one page the shared Tint repaint never
--- watched, and W.Text froze the build-time mode everywhere else, so the rail names, the skill
--- numbers and the book headings stayed near-black on the dark cards; the rail also painted its
--- unselected names white (gone on light) and the recipe names a baked tan. Colours of their
--- own - class names, the green online counts, quality oranges - stay untouched.
-local function ProfInkRGB(slot)
-  if W and W.OlyDark and W.OlyDark() then
-    if slot == "muted" then return 0.620, 0.650, 0.690 end
-    if slot == "soft" then return 0.580, 0.600, 0.640 end
-    return 0.840, 0.850, 0.870
-  end
-  if slot == "muted" then return 0.450, 0.470, 0.500 end
-  if slot == "soft" then return 0.500, 0.520, 0.550 end
-  return 0.078, 0.082, 0.090
-end
+local ProfInkRGB = W.InkRGB
 local function ProfInk(text, slot)
   if not text or type(text.SetTextColor) ~= "function" then return end
   pcall(text.SetTextColor, text, ProfInkRGB(slot))
@@ -219,7 +204,6 @@ end
 local function Build(panel)
   local L = ns.L
   local view = { query = "", recipeQuery = "", filter = "all", skill = nil, memberKey = nil }
-  if ns.OlyTint and ns.OlyTint.Watch then pcall(ns.OlyTint.Watch, panel) end -- the one unwatched page
 
   -- Menu for a member's profession: open Blizzard's recipe book, whisper, invite
   local function ProfessionMenu(anchor, m, skillLine)
@@ -338,7 +322,6 @@ local function Build(panel)
       local icon = row:CreateTexture(nil, "ARTWORK")
       icon:SetSize(18, 18)
       icon:SetPoint("LEFT", ICON_X + (i - 1) * 20, 0)
-      icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
       icon.Mark = W.Text(row, "NumberFontNormalSmall")
       icon.Mark:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 2, -1)
       row.Icons[i] = icon
@@ -351,7 +334,7 @@ local function Build(panel)
     row:SetScript("OnEnter", function(self)
       if not self.Tip then return end
       GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-      local hr, hg, hb = ProfInkRGB("heading") -- the tooltip greys follow the mode live
+      local hr, hg, hb = ProfInkRGB("heading")
       GameTooltip:SetText(self.TipTitle or "", hr, hg, hb)
       for _, line in ipairs(self.Tip) do GameTooltip:AddLine(line, hr, hg, hb, true) end
       GameTooltip:Show()
@@ -457,7 +440,7 @@ local function Build(panel)
       table.sort(order)
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
       GameTooltip:SetText(ns.TradeSkill.Name(group.skillLine))
-      local hr, hg, hb = ProfInkRGB("heading") -- the tooltip greys follow the mode live
+      local hr, hg, hb = ProfInkRGB("heading")
       GameTooltip:AddLine(L.SPECS_TITLE, hr, hg, hb)
       for _, name in ipairs(order) do
         GameTooltip:AddLine(name .. ": |cff" .. ProfHex("heading") .. table.concat(bySpec[name], ", ") .. "|r", hr, hg, hb, true)
@@ -478,10 +461,10 @@ local function Build(panel)
     row.Selected:SetShown(selected)
     row.Icon:SetTexture(ns.Professions.ICONS[group.skillLine])
     row.Name:SetText(ns.TradeSkill.Name(group.skillLine))
-    ProfInk(row.Name, selected and "heading" or "muted") -- selected in the ink, the rest muted, in the current mode
+    ProfInk(row.Name, selected and "heading" or "muted")
     row.Counts:SetText(#group.members .. "  " .. GREEN .. L.ONLINE_N:format(group.online) .. "|r")
     row.Best:SetText(group.best or "")
-    ProfInk(row.Counts, "soft") -- the counts follow the mode live (their green is inline)
+    ProfInk(row.Counts, "soft")
     ProfInk(row.Best, "soft")
   end)
   view.Rail:Place(4, -4, -4, 4)
@@ -565,7 +548,6 @@ local function Build(panel)
     row.Book:SetSize(13, 13)
     row.Book:SetPoint("LEFT", RECIPES_X, 0)
     row.Book:SetTexture(BOOK_ICON)
-    row.Book:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     row.Recipes = W.Text(row, "GameFontNormalSmall")
     row.Recipes:SetPoint("LEFT", RECIPES_X + 17, 0)
     row.Data = W.Text(row, "GameFontDisableSmall")
@@ -604,7 +586,7 @@ local function Build(panel)
       row.Book:Hide()
       row.Recipes:SetText("")
       row.Divider:SetText(L.OFFLINE_N:format(item.offline))
-      ProfInk(row.Divider, "soft") -- the divider follows the mode live
+      ProfInk(row.Divider, "soft")
       return
     end
     local m, prof = item.member, item.prof
@@ -627,7 +609,7 @@ local function Build(panel)
     row.Recipes:SetPoint("LEFT", count > 0 and (RECIPES_X + 17) or RECIPES_X, 0)
     local data, short = DataText(prof)
     W.Shorten(row.Data, data, short or data)
-    ProfInk(row.Skill, "heading") -- the plain numbers follow the mode live (their greys are inline)
+    ProfInk(row.Skill, "heading")
     ProfInk(row.Trainer, "muted")
     ProfInk(row.Recipes, "muted")
     ProfInk(row.Data, "soft")
@@ -648,7 +630,6 @@ local function Build(panel)
     row.Icon = row:CreateTexture(nil, "ARTWORK")
     row.Icon:SetSize(16, 16)
     row.Icon:SetPoint("LEFT", 4, 0)
-    row.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     row.Recipe = W.Text(row, "GameFontHighlightSmall")
     row.Recipe:SetPoint("LEFT", 26, 0)
     row.Recipe:SetWidth(300)
@@ -671,7 +652,7 @@ local function Build(panel)
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
       if not pcall(GameTooltip.SetSpellByID, GameTooltip, group.spellID) then GameTooltip:SetText(group.recipeName or "?") end
       GameTooltip:AddLine(" ")
-      local hr, hg, hb = ProfInkRGB("heading") -- the tooltip greys follow the mode live
+      local hr, hg, hb = ProfInkRGB("heading")
       local sr, sg, sb = ProfInkRGB("soft")
       GameTooltip:AddLine(L.RESULT_CRAFTERS, hr, hg, hb)
       for i, e in ipairs(group.entries) do
@@ -710,7 +691,7 @@ local function Build(panel)
     local more = #group.entries - 1
     row.Member:SetText(more > 0 and (name .. MUTED .. "  +" .. more .. "|r") or name)
     row.Prof:SetText(ns.TradeSkill.Name(group.skillLine))
-    ProfInk(row.Recipe, "heading") -- the plain columns follow the mode live
+    ProfInk(row.Recipe, "heading")
     ProfInk(row.Prof, "soft")
   end)
   view.Results:Place(4, -8, -4, 4)
@@ -778,12 +759,11 @@ local function Build(panel)
     row.Icon = row:CreateTexture(nil, "ARTWORK")
     row.Icon:SetSize(16, 16)
     row.Icon:SetPoint("LEFT", 4, 0)
-    row.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     row.Name = W.Text(row, "GameFontHighlightSmall")
     row.Name:SetPoint("LEFT", 26, 0)
     row.Name:SetPoint("RIGHT", -4, 0)
     row.Name:SetWordWrap(false)
-    ProfInk(row.Name, "heading") -- the recipe names take the ink live (the baked tan vanished on light)
+    ProfInk(row.Name, "heading")
     row:SetScript("OnEnter", function(self)
       if not self.spellID then return end
       GameTooltip:SetOwner(self, "ANCHOR_LEFT")
@@ -800,7 +780,7 @@ local function Build(panel)
     row.spellID = recipe.spellID
     row.Icon:SetTexture(SpellIcon(recipe.spellID, recipe.skillLine))
     row.Name:SetText(recipe.name)
-    ProfInk(row.Name, "heading") -- and at every fill, in whatever mode is current then
+    ProfInk(row.Name, "heading")
   end)
   view.Recipes:Place(6, -104, -4, 6)
 
@@ -1050,7 +1030,7 @@ local function Build(panel)
 
   function view:Refresh(event)
     placeholders = nil -- new recipes may have come in
-    ProfInk(search.Hint, "soft") -- the built-once texts follow the mode live
+    ProfInk(search.Hint, "soft")
     ProfInk(self.Info, "soft")
     ProfInk(self.Empty, "soft")
     ProfInk(self.BookEmpty, "soft")
@@ -1087,4 +1067,4 @@ local function Build(panel)
   return view
 end
 
-UI.RegisterTab("professions", 5, "TAB_PROFESSIONS", Build)
+UI.RegisterTab("professions", 6, "TAB_PROFESSIONS", Build)

@@ -126,16 +126,15 @@ end
 -- knows the picture, and it is protected: it works right after a click of the player, but is blocked
 -- in combat and from game events (ADDON_ACTION_BLOCKED, found in game 2026-11-09; a blocked call
 -- raises no error, the texture just stays as it was). So Guildy draws each avatar once, right after a
--- click, into a texture of its own and keeps the file and texture coordinates it got; rows show those
--- with plain SetTexture / SetTexCoord, never calling the protected function again.
-local avatars = {}  -- "clubType:avatarId" -> { file, coords }
+-- click, caching its atlas name or standalone icon for reuse by scrolling rows.
+local avatars = {}
 local scratch       -- hidden texture the avatars are drawn into
 
 local function AvatarKey(club)
   return tostring(club.clubType) .. ":" .. tostring(club.avatarId)
 end
 
--- The remembered picture of club's avatar ({file, coords}), drawing it first when draw is true (right
+-- The remembered picture of club's avatar ({atlas or file}), drawing it first when draw is true (right
 -- after a click of the player, out of combat). nil while it is not known.
 function Communities.Avatar(club, draw)
   if not (club and club.avatarId) then return nil end
@@ -147,7 +146,14 @@ function Communities.Avatar(club, draw)
   if not pcall(C_Club.SetAvatarTexture, scratch, club.avatarId, club.clubType) then return nil end
   local file = scratch:GetTexture()
   if not file then return nil end -- blocked: nothing was drawn
-  avatars[key] = { file = file, coords = { scratch:GetTexCoord() } }
+  local atlas = scratch.GetAtlas and scratch:GetAtlas()
+  if not atlas then
+    local a,b,c,d,e,f,g,h = scratch:GetTexCoord()
+    if a ~= 0 or b ~= 0 or c ~= 0 or d ~= 1 or e ~= 1 or f ~= 0 or g ~= 1 or h ~= 1 then
+      return nil -- unnamed sprite sheet: use the community icon
+    end
+  end
+  avatars[key] = { file = file, atlas = atlas }
   return avatars[key]
 end
 

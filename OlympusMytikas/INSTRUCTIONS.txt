@@ -1,15 +1,19 @@
 OLYMPUS MYTIKAS
 ===============
 
-The guild addon. One window, three tabs: Start here, Recruit and
-Kill on Sight.
+Press J and choose Olympus for Start here, Recruit, Kill on Sight
+and Leadership (guild master and Valar). Use the top row for Bank,
+Dickheads and Stats. The whole window uses the dark guild design.
+The minimap button and /mytikas open the same window on your last Olympus page.
+Use J for Communities and actions that require Blizzard's guild controls.
 
 HOW TO INSTALL
 --------------
-1. Extract the zip into your Interface\AddOns folder. It replaces the
-   old Olympus Mytikas folder.
-2. Restart the game fully (not /reload) so the new art and fonts load.
-3. Open it with /mytikas, the minimap button or your keybinds.
+1. Exit the game and replace the OlympusMytikas folder in Interface\AddOns
+   with the one in this zip. Keep your WTF folder and saved settings.
+2. Disable standalone GuildY if installed. Its guild window is included here.
+3. Restart the game fully (not /reload) so the new art and fonts load.
+4. Open it with /mytikas, the minimap button or your keybinds.
 
 UPGRADING FROM 1.x
 ------------------
@@ -46,33 +50,27 @@ KILL ON SIGHT (the board)
 
 DICKHEADS (THE BIG BOOK OF DICKHEADS)
 --------------------------------------
-- The Dickheads tab is the guild's record of outsiders we will not
-  group with. The list shows level, name, short reason and level
-  (1 Mild to 5 Avoid at all costs). Filter chips narrow it by level.
-- Click a record for the full page: reason, reporter, date and where,
-  plus margin notes. Edit reason, -/+ Level and Strike page (final,
-  syncs to the guild) live there.
-- New report: the New report button, right-click a player ("Report
-  dickhead", outsiders only), or /bog add. Fill the name, surname,
-  level 1-5, where and reason, then "Write it in the book".
+- Search Dickheads by name, reason, location, reporter, class or note.
+  Filter by strike level. The witness log shows newest notes first.
+- Target the player before opening New report for a local portrait.
+  The portrait is temporary. Save + screenshot captures the full screen
+  after saving; Screenshot captures the open page. Look in the game's
+  Screenshots folder. Only the report and notes sync to the guild.
+- Click a record to edit the reason, change its level, add a note or
+  strike the page. A strike is final and syncs to the guild.
+- Use New report, right-click an outsider or type /bog add to report.
+  Name and reason are required; surname and location are optional.
 - The book syncs over guild chat like the board (it follows the
   KoS ON/OFF pill). No gold, no bounty - the warning, not the purse.
 
-STATS (LEADERSHIP TAB)
-------------------------
-- The Guild statistics button on the Leadership tab (guild master and
-  Valar only) graphs the roster: levels and classes with online counts,
-  last-online activity buckets and average level, plus banked tenure
-  (first seen / left the guild) and a guild-log audit of recent joins,
-  leaves and promotions. Tenure builds up from roster reads over time.
-- Kill-board totals and top hunters by kills are on the same page.
-- Guild bank (Leadership tab button): officers opening the guild bank
-  sync gold and item snapshots to the guild, so bank contents can be
-  viewed from anywhere. The snapshot credit line shows who synced it.
-
-- Also graphed: rank distribution, guild bank gold, achievement points,
-  alt surnames, danger zones, killer classes and layers, level gains,
-  online peaks by hour block, retention cohorts and monthly pool history.
+GUILD TABS
+----------
+- Overview: levels, classes, last online, joins and departures.
+- Ranks: guild ranks and permissions.
+- Stats: hunters, danger zones, layers, monthly prize pools, tenure,
+  level gains, retention, activity, families and achievements.
+- Bank: gold, tab contents and transactions. Visit a guild banker to
+  refresh the data you can access. The guild window handles bank sync.
 
 OLYMPUS GUILD (GUILDY BUILT IN)
 -------------------------------
@@ -81,12 +79,9 @@ OLYMPUS GUILD (GUILDY BUILT IN)
   shipped with Olympus Mytikas, its license text kept in the folder with it.
 - The whole guild window is reskinned to our look - flat ink panels and
   thin hairlines, no brown or bronze chrome anywhere.
-- Press J, or open the Guild tab in our window: it opens inside Blizzard's
-  own guild window - guild chat with times and what you missed, members
+- Press J for the full guild window: guild chat with times and what you missed, members
   with search and sortable columns, a census, professions with recipe
   search, the Hall of Fame, ranks, the guild bank and the guild log.
-- The Blacklist tab IS the Big Book of Dickheads - same pages, same
-  strikes, same sync as the Dickheads tab in our window.
 - /guildy still works. If the separate GuildY addon is installed too,
   delete that folder: Olympus Guild replaces it (same GuildyDB data).
 
@@ -104,13 +99,15 @@ COMMANDS
 /kos           the board (adds, funds, paidup, sync, and more)
 /om            recruitment (/om post posts the shown ad)
 /om invite <name>  the /ginvite box, ready to copy
+/kos status    feed count, latest report, recap and sharing status
+/kos sync      request the guild board and send yours
 /kos owed      who owes what
 /kos chat      the quiet kill notices, replayed
 /mytikas dragons on|off  rank dragons on/off
 /mytikas officers      who has / hasn't installed the addon
 /mytikas track on|off   share your live location with guildmates
-/mytikas dark on|off    dark mode (instant, no reload)
-/mytikas stats         guild statistics (Leadership tab)
+/mytikas stats         open the guild Stats tab
+/mytikas bank          open the guild Bank tab
 /bog           open the Big Book (the Dickheads tab)
 /bog add <name> <1-5> <reason>  write a name in the book
 /bog add       write your current target in the book
@@ -132,8 +129,7 @@ NOTES
 - Map pins retire after 30 minutes.
 - Right-click a player (or /om invite <name>): "Invite to <guild>" shows
   the /ginvite command ready to copy. This client takes no addon invite.
-- Leadership (guild master and Valar only): the Leadership button at
-  the top right of the window lists who has and hasn't installed.
+- Olympus > Leadership lists who has and has not installed the addon.
   Only guild master and Valar ever see that tab.
   /mytikas officers opens it. The same tab also credits who invited
   new members, read from the guild log; counts reset each month.
@@ -142,4 +138,4 @@ NOTES
   who have the addon (pins on the world map and minimap, expires after
   90 seconds). Off by default.
 
-- Olympus Mytikas 2.2.1
+- Olympus Mytikas 2.2.2

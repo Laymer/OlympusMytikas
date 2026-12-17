@@ -6,33 +6,9 @@ local W = ns.Widgets
 local UI = ns.UI
 local B = ns.Bank
 
--- Our ink, resolved LIVE from the mode in force (the OlyStats pattern): W.Text freezes the
--- colour it reads from W.OLY when a box is built, and Widgets' theme pass mutates the dark
--- tables W.GOLD/W.PARCHMENT alias in place - after one light pass those dark tables hold the
--- light (near-black) values, so a W.Text built or repainted from them reads black on the dark
--- card. These are our own literals, keyed only by the live W.OlyDark() boolean, and every
--- bank text is repainted from them at draw/refresh time: heading = titles, figures and
--- values, muted = labels, captions and column heads. Colours of their own - class names,
--- the +/- signs, item links, coin icons - are markup and keep their own colour.
-local BANK_PALETTES = {
-  dark = {
-    heading = { 0.840, 0.850, 0.870 }, muted = { 0.620, 0.650, 0.690 },
-    accent = { 0.620, 0.650, 0.690 },
-  },
-  light = {
-    heading = { 0.078, 0.082, 0.090 }, muted = { 0.450, 0.470, 0.500 },
-    accent = { 0.835, 0.845, 0.855 },
-  },
-}
-
-local function BankMode()
-  if W.OlyDark and W.OlyDark() then return BANK_PALETTES.dark end
-  return BANK_PALETTES.light
-end
-
 local function BankTint(text, slot)
   if type(text) == "table" and text.SetTextColor then
-    local c = BankMode()[slot]
+    local c = W.OLY.dark[slot]
     if c then text:SetTextColor(c[1], c[2], c[3]) end
   end
 end
@@ -215,7 +191,7 @@ function UI.BankWidgets(parent, view)
   balance.List = W.ScrollList(balance, ROW, function(row)
     row.Picked = row:CreateTexture(nil, "BORDER")
     row.Picked:SetAllPoints()
-    local pickedColor = BankMode().accent
+    local pickedColor = W.OLY.dark.accent
     row.Picked:SetColorTexture(pickedColor[1], pickedColor[2], pickedColor[3], 0.28)
     row.Cells = {}
     for _, key in ipairs(KEYS) do
@@ -242,7 +218,7 @@ function UI.BankWidgets(parent, view)
     end)
   end, function(row, m)
     local c = balance.cols
-    local pickedColor = BankMode().accent
+    local pickedColor = W.OLY.dark.accent
     row.Picked:SetColorTexture(pickedColor[1], pickedColor[2], pickedColor[3], 0.28)
     for key, cell in pairs(row.Cells) do
       BankTint(cell, (key == "rankIndex" or key == "last") and "muted" or "heading")
@@ -341,7 +317,6 @@ function UI.BankWidgets(parent, view)
     row.Icon = row:CreateTexture(nil, "ARTWORK")
     row.Icon:SetSize(ROW - 4, ROW - 4)
     row.Icon:SetPoint("LEFT", 104, 0)
-    row.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     row.What = W.Text(row, "GameFontHighlightSmall")
     row.What:SetWordWrap(false)
   end, function(row, item)
@@ -409,7 +384,6 @@ function UI.BankWidgets(parent, view)
     row.Icon = row:CreateTexture(nil, "ARTWORK")
     row.Icon:SetSize(ROW - 4, ROW - 4)
     row.Icon:SetPoint("LEFT", 138, 0)
-    row.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     row.What = W.Text(row, "GameFontHighlightSmall")
     row.What:SetWordWrap(false)
   end, function(row, item)

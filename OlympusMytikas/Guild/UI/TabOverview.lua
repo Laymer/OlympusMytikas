@@ -22,24 +22,9 @@ local function ClassLabel(classFile)
   return male and male[classFile] or classFile
 end
 
--- Live title colours (our Whitepaper ink tokens), read from the mode on every repaint:
--- W.Text freezes its colour when a label is built and the shared palette slots are
--- mutated in place by the theme application, so a built-once title could keep the
--- other mode's ink (near-black on the dark card). Repainting from these live values
--- on every fill/refresh keeps headings readable in both modes without trusting any
--- shared slot.
-local function HeadingRGB()
-  if W.OlyDark() then return 0.840, 0.850, 0.870 end
-  return 0.078, 0.082, 0.090
-end
-local function SoftRGB()
-  if W.OlyDark() then return 0.580, 0.600, 0.640 end
-  return 0.500, 0.520, 0.550
-end
-local function MutedRGB()
-  if W.OlyDark() then return 0.620, 0.650, 0.690 end
-  return 0.450, 0.470, 0.500
-end
+local function HeadingRGB() return W.InkRGB("heading") end
+local function SoftRGB() return W.InkRGB("soft") end
+local function MutedRGB() return W.InkRGB("muted") end
 local function Ink(label) label:SetTextColor(HeadingRGB()) end
 local function Soft(label) label:SetTextColor(SoftRGB()) end
 
@@ -128,13 +113,9 @@ end
 -- Box "News": joins and departures of the last CHANGE_DAYS days from the event log of the guild, with the
 -- guild news of those days in between (loot, legacy challenges, level 60: Core/News.lua, the rows as in
 -- Info & Log). :Fill() reads the log anew.
--- Olympus: the news marks in our own palette - the level-60 fanfare in our one green accent
--- (OM.LIVE's values, mode-aware), legacy items in the sub-text tone; the gold and cyan game
--- colours are out. Read at fill time, so the marks follow the dark-mode flip.
-local NEWS_LIVE = { dark = { 0.25, 0.65, 0.30 }, light = { 0.05, 0.45, 0.12 } }
+local NEWS_LIVE = { 0.25, 0.65, 0.30 }
 local function NewsMark(kind)
-  local dark = W.OlyDark()
-  local c = kind == "level" and NEWS_LIVE[dark and "dark" or "light"]
+  local c = kind == "level" and NEWS_LIVE
     or kind == "legacy" and { SoftRGB() } or nil
   if not c then return nil end
   return string.format("|cff%02x%02x%02x%s|r ", math.floor(c[1] * 255 + 0.5),
@@ -590,7 +571,6 @@ local function Build(panel)
 
   function view:RefreshLevel()
     self:LayoutLevel()
-    -- the built-once headings and hints: repaint in the current mode's ink (see HeadingRGB)
     activeIn:SetTextColor(MutedRGB())
     Ink(view.Big)
     Soft(view.BigSub)
@@ -691,4 +671,4 @@ local function Build(panel)
   return view
 end
 
-UI.RegisterTab("overview", 4, "TAB_OVERVIEW", Build)
+UI.RegisterTab("overview", 2, "TAB_OVERVIEW", Build)

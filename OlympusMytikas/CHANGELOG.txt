@@ -1,3 +1,22 @@
+Olympus Mytikas 2.2.2 for WoW Forever 1.60.1
+
+- Press J for one resizable dark guild window. Use Olympus for Start here,
+  Recruit, Kill on Sight and Leadership. Bank, Dickheads and Stats each
+  have one dedicated tab. Your minimap button and shortcuts still work.
+- Search reports, review witness notes and adjust levels in Dickheads.
+  A matching player can appear in the portrait. Optional screenshots
+  capture the full screen locally and are never sent to the guild.
+- Page through the death feed, sync both ways and recover compatible
+  older reports. Improved tracking of delayed and consecutive deaths.
+- Stats follows Hunter Board rankings and shows amounts below one gold.
+- Bank charts separate daily deposits and withdrawals from the balance.
+- The top-right close button now has a visible X beside Settings.
+
+- Smoother chart resizing and member searches. Repeated sync requests
+  share pending work. Incomplete roster reads no longer erase member data.
+- Fixed a player level lookup error and repeated layer channel join attempts.
+- Date Joined finds dates within notes and skips parenthesised skill counts.
+
 Olympus Mytikas 2.2.1 for WoW Forever 1.60.1
 
 New: the member list gains a Date Joined column - it reads the date written at the start of a member's note (like 12/15) and shows it cleanly. Click the heading to sort everyone by that date, oldest first; click again for newest first. Members without a dated note sit at the bottom either way.

@@ -773,6 +773,25 @@ end
 ns.On("ROSTER", function() digests = {} end)
 ns.On("GUILD", function() digests = {} end)
 
+-- Offers are guild broadcasts. A second summary for the same item can
+-- reuse the pending timer, but must check coverage since the newest request.
+local pendingOffers = {}
+ns.On("GUILD", function() pendingOffers = {} end)
+local function Offer(kind, key, wait, send)
+  local pending = pendingOffers
+  local id = kind .. ":" .. key
+  if not pending[id] then
+    pending[id] = send
+    C_Timer.After(wait, function()
+      local latest = pending[id]
+      pending[id] = nil
+      if pending == pendingOffers and latest then latest() end
+    end)
+  else
+    pending[id] = send
+  end
+end
+
 local function OnSummary(data, sender)
   local guild = ns.GuildData()
   if not guild or ns.Names.Same(sender, ns.PlayerName()) then return end
@@ -789,7 +808,7 @@ local function OnSummary(data, sender)
   for i = 1, math.min(#offers, MAX_OFFERS) do
     local key = offers[i]
     local myTs = mine[key]
-    C_Timer.After(2 + math.random() * 6 + i * 0.3, function()
+    Offer("d", key, 2 + math.random() * 6 + i * 0.3, function()
       local function still() return not SentSince(seen, key, myTs, since) end -- someone else already sent it
       if still() then SendMember(key, still) end
     end)
@@ -801,7 +820,7 @@ local function OnSummary(data, sender)
     for i = 1, math.min(#famOffers, MAX_OFFERS) do
       local key = famOffers[i]
       local myTs = myFamilies[key]
-      C_Timer.After(4 + math.random() * 6 + i * 0.3, function()
+      Offer("f", key, 4 + math.random() * 6 + i * 0.3, function()
         local function still() return not SentSince(seenFamilies, key, myTs, since) end
         if still() then SendFamily(key, still) end
       end)
@@ -900,7 +919,7 @@ local function OnSummary(data, sender)
     for i = 1, math.min(#cdOffers, MAX_OFFERS) do
       local key = cdOffers[i]
       local myTs = myCooldowns[key]
-      C_Timer.After(10 + math.random() * 8 + i * 0.5, function()
+      Offer("c", key, 10 + math.random() * 8 + i * 0.5, function()
         local function still() return not SentSince(seenCooldowns, key, myTs, since) end
         if still() then SendCooldowns(key, still) end
       end)
@@ -927,7 +946,7 @@ local function OnSummary(data, sender)
       local key = gearOffers[i]
       local myTs, myTal = myGear[key], talentsWanted[key]
       gearOffered[key] = true
-      C_Timer.After(12 + math.random() * 8 + i * 0.5, function()
+      Offer("g", key, 12 + math.random() * 8 + i * 0.5, function()
         local function still()
           return not (SentSince(seenGear, key, myTs, since) and (not myTal or SentSince(seenTalents, key, myTal, since)))
         end
@@ -941,7 +960,7 @@ local function OnSummary(data, sender)
       if not gearOffered[key] and n < MAX_OFFERS then
         n = n + 1
         local myTs = myTalents[key]
-        C_Timer.After(14 + math.random() * 8 + n * 0.5, function()
+        Offer("k", key, 14 + math.random() * 8 + n * 0.5, function()
           local function still() return not SentSince(seenTalents, key, myTs, since) end
           if still() then SendGear(key, still) end
         end)
@@ -981,7 +1000,7 @@ local function OnSummary(data, sender)
   for i = 1, math.min(#statOffers, MAX_OFFERS) do
     local key = statOffers[i]
     local myTs = myStats[key]
-    C_Timer.After(8 + math.random() * 8 + i * 0.5, function()
+    Offer("s", key, 8 + math.random() * 8 + i * 0.5, function()
       local function still() return not SentSince(seenStats, key, myTs, since) end
       if still() then SendStats(key, still) end
     end)

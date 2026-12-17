@@ -3,143 +3,10 @@
 local _, ns = ...
 local W = ns.Widgets
 
--- Olympus Guild: the palette is read live. W.Text and W.Box freeze the mode's colours when a
--- page is built (UI/Widgets.lua resolves the mode once), so a theme toggle left every page
--- already built in the other mode's ink: the dark mode's near-black text over the dark paper.
--- The labels carry no slot of their own, so the repaint reads each text's colour back, matches
--- it against OUR two palettes and repaints it in the same slot of the CURRENT mode
--- (OlympusMytikasDB.darkMode, read live). Colours of their own - class, rarity, the greens and
--- oranges of state - match no palette slot and are left alone. W.Box cards are matched by their
--- hairline border, the floating panels by their accent border over a paper fill. Shared by our
--- UI files (the first one loaded defines it; every page repaints when it shows or the mode turns).
-local Tint = ns.OlyTint
-if not Tint then
-  Tint = { watch = {} }
-  ns.OlyTint = Tint
-  local SLOTS = { "heading", "muted", "accent", "soft" }
-  local EPS = 2 / 255 -- (colours are kept as 8-bit values: a match must survive the rounding)
-
-  local function Palettes()
-    if not (W and W.OLY and W.OLY.dark and W.OLY.light and W.OlyDark) then return nil end
-    return W.OLY.dark, W.OLY.light, W.OlyDark() and W.OLY.dark or W.OLY.light
-  end
-
-  local function Same(c, r, g, b)
-    return c ~= nil and math.abs(c[1] - r) < EPS and math.abs(c[2] - g) < EPS and math.abs(c[3] - b) < EPS
-  end
-
-  -- which palette slot a text colour stands for (nil: a colour of its own - never repainted)
-  local function RoleOf(dark, light, r, g, b)
-    for _, slot in ipairs(SLOTS) do
-      if Same(dark[slot], r, g, b) or Same(light[slot], r, g, b) then return slot end
-    end
-    return nil
-  end
-
-  local function RepaintText(text, mode, dark, light)
-    if type(text.GetTextColor) ~= "function" or type(text.SetTextColor) ~= "function" then return end
-    local ok, r, g, b = pcall(text.GetTextColor, text)
-    if not ok or type(r) ~= "number" then return end
-    local slot = RoleOf(dark, light, r, g, b)
-    if slot and mode[slot] then
-      local c = mode[slot]
-      text:SetTextColor(c[1], c[2], c[3])
-    end
-  end
-
-  -- W.Box: a hairline border over a card fill; the floating panels: an accent border over paper
-  local function RepaintBox(frame, mode, dark, light)
-    if type(frame.GetBackdropBorderColor) ~= "function" or type(frame.GetBackdropColor) ~= "function" then return end
-    local ok, br, bg, bb, ba = pcall(frame.GetBackdropBorderColor, frame)
-    if not ok or type(br) ~= "number" then return end
-    local ok2, fr, fg, fb, fa = pcall(frame.GetBackdropColor, frame)
-    if not ok2 or type(fr) ~= "number" then return end
-    if (Same(dark.hair, br, bg, bb) or Same(light.hair, br, bg, bb))
-      and (Same(dark.card, fr, fg, fb) or Same(light.card, fr, fg, fb)) then
-      frame:SetBackdropColor(mode.card[1], mode.card[2], mode.card[3], fa or 1)
-      frame:SetBackdropBorderColor(mode.hair[1], mode.hair[2], mode.hair[3], ba or 1)
-    elseif (Same(dark.accent, br, bg, bb) or Same(light.accent, br, bg, bb))
-      and (Same(dark.ground, fr, fg, fb) or Same(light.ground, fr, fg, fb)) then
-      frame:SetBackdropColor(mode.ground[1], mode.ground[2], mode.ground[3], fa or 1)
-      frame:SetBackdropBorderColor(mode.accent[1], mode.accent[2], mode.accent[3], ba or 1)
-    end
-  end
-
-  -- a frame with everything under it: its own card, its own texts, then every child
-  local function Walk(frame, mode, dark, light)
-    RepaintBox(frame, mode, dark, light)
-    local ok, regions = pcall(frame.GetRegions, frame)
-    if ok and type(regions) == "table" then
-      for _, region in ipairs(regions) do
-        if type(region) == "table" then RepaintText(region, mode, dark, light) end
-      end
-    end
-    local okKids, kids = pcall(frame.GetChildren, frame)
-    if okKids and type(kids) == "table" then
-      for _, child in ipairs(kids) do
-        if type(child) == "table" and child.GetObjectType then Walk(child, mode, dark, light) end
-      end
-    end
-  end
-
-  -- one watched page, with everything it holds
-  function Tint.One(frame)
-    local dark, light, mode = Palettes()
-    if not (dark and light and mode) or type(frame) ~= "table" then return end
-    Walk(frame, mode, dark, light)
-  end
-
-  -- every page ever built (a theme turn repaints them all)
-  function Tint.Run()
-    for i = #Tint.watch, 1, -1 do
-      local frame = Tint.watch[i]
-      if type(frame) ~= "table" or not frame.GetObjectType then
-        table.remove(Tint.watch, i)
-      else
-        Tint.One(frame)
-      end
-    end
-  end
-
-  -- a page tells us about itself once it is built; it repaints whenever it shows again
-  function Tint.Watch(frame)
-    if type(frame) ~= "table" or not frame.GetObjectType or rawget(frame, "OlyTintWatch") then return end
-    rawset(frame, "OlyTintWatch", true)
-    Tint.watch[#Tint.watch + 1] = frame
-    if type(frame.HookScript) == "function" then
-      pcall(frame.HookScript, frame, "OnShow", function() Tint.One(frame) end)
-    end
-  end
-
-  -- our palette application (UI/Widgets.lua) runs on every show and theme turn: repaint with it
-  if W.OlyApplyTheme and not rawget(W, "OlyTintWrapped") then
-    rawset(W, "OlyTintWrapped", true)
-    local base = W.OlyApplyTheme
-    W.OlyApplyTheme = function(...)
-      local ok, dark = pcall(base, ...)
-      pcall(Tint.Run)
-      if ok then return dark end
-    end
-  end
-end
 local UI = ns.UI
 
 -- "84/150", or "laut Notiz" for professions only known from a guild note
--- Olympus Guild: the popups' own ink, resolved LIVE at every show with palette values of our
--- own (the OlyStats pattern). W.Text froze the build-time mode in these boxes, the member
--- card's greys were dark-mode literals and its default text colour was white, so titles,
--- hints, fact labels and values stayed near-black or vanished on the wrong ground. Colours
--- of their own (class names, online green, cooldown oranges) stay untouched.
-local function PopInkRGB(slot)
-  if W and W.OlyDark and W.OlyDark() then
-    if slot == "muted" then return 0.620, 0.650, 0.690 end
-    if slot == "soft" then return 0.580, 0.600, 0.640 end
-    return 0.840, 0.850, 0.870
-  end
-  if slot == "muted" then return 0.450, 0.470, 0.500 end
-  if slot == "soft" then return 0.500, 0.520, 0.550 end
-  return 0.078, 0.082, 0.090
-end
+local PopInkRGB = W.InkRGB
 local function PopInk(text, slot)
   if not text or type(text.SetTextColor) ~= "function" then return end
   pcall(text.SetTextColor, text, PopInkRGB(slot))
@@ -234,7 +101,6 @@ function UI.CopyText(text, hint)
   local L = ns.L
   if not copyBox then
     copyBox = ns.Pad.Popup(W.Box(UIParent, 0.06, 0.95))
-    ns.OlyTint.Watch(copyBox)
     copyBox:SetFrameStrata("DIALOG")
     copyBox:SetSize(320, 74) -- room for the longest hint ("/ginvite …", frFR)
     copyBox:EnableMouse(true)
@@ -257,7 +123,7 @@ function UI.CopyText(text, hint)
   end
   copyBox.text = text
   copyBox.Title:SetText(hint or L.COPY_HINT)
-  PopInk(copyBox.Title, "heading") -- the box's texts follow the mode live, whenever it shows
+  PopInk(copyBox.Title, "heading")
   PopInk(copyBox.Edit, "heading")
   copyBox:ClearAllPoints()
   copyBox:SetPoint("TOPLEFT", UI.CursorAnchor(), "TOPLEFT", -20, 20)
@@ -278,7 +144,6 @@ function UI.CopyLines(text, title, hint, range)
   local L = ns.L
   if not copyArea then
     copyArea = ns.Pad.Popup(W.Box(UIParent, 0.06, 0.95))
-    ns.OlyTint.Watch(copyArea)
     copyArea:SetFrameStrata("DIALOG")
     copyArea:SetSize(620, 380)
     copyArea:EnableMouse(true)
@@ -349,7 +214,7 @@ function UI.CopyLines(text, title, hint, range)
   copyArea.Title:SetText(title or "")
   copyArea.hint = hint
   copyArea.Hint:SetText(hint or L.COPY_LINES_HINT)
-  PopInk(copyArea.Title, "heading") -- the box's texts follow the mode live, whenever it shows
+  PopInk(copyArea.Title, "heading")
   PopInk(copyArea.Hint, "soft")
   PopInk(copyArea.Range.FromLabel, "muted")
   PopInk(copyArea.Range.ToLabel, "muted")
@@ -380,7 +245,6 @@ function UI.EditMyNote(m)
   if not m or not m.key then return end
   if not noteBox then
     noteBox = ns.Pad.Popup(W.Box(UIParent, 0.06, 0.95))
-    ns.OlyTint.Watch(noteBox)
     noteBox:SetFrameStrata("DIALOG")
     noteBox:SetSize(360, 96)
     noteBox:EnableMouse(true)
@@ -411,7 +275,7 @@ function UI.EditMyNote(m)
   end
   noteBox.key = m.key
   noteBox.Title:SetText(L.MY_NOTE_FOR:format(W.ClassName(m.name, m.classFile)))
-  PopInk(noteBox.Title, "heading") -- the box's texts follow the mode live, whenever it shows
+  PopInk(noteBox.Title, "heading")
   PopInk(noteBox.Hint, "soft")
   PopInk(noteBox.Edit, "heading")
   noteBox:ClearAllPoints()
@@ -458,7 +322,6 @@ function UI.EditMyMain(m)
   if not m or not m.key then return end
   if not mainBox then
     mainBox = ns.Pad.Popup(W.Box(UIParent, 0.06, 0.95))
-    ns.OlyTint.Watch(mainBox)
     mainBox:SetFrameStrata("DIALOG")
     mainBox:SetSize(360, 96)
     mainBox:EnableMouse(true)
@@ -499,7 +362,7 @@ function UI.EditMyMain(m)
   mainBox.member = m
   mainBox.Title:SetText(L.MY_MAIN_FOR:format(W.ClassName(m.name, m.classFile)))
   mainBox.Hint:SetText(L.MY_MAIN_HINT)
-  PopInk(mainBox.Title, "heading") -- the box's texts follow the mode live, whenever it shows
+  PopInk(mainBox.Title, "heading")
   PopInk(mainBox.Hint, "soft")
   PopInk(mainBox.Edit, "heading")
   mainBox:ClearAllPoints()
@@ -538,7 +401,6 @@ function UI.EditJoined(m)
   if not m or not m.key then return end
   if not joinBox then
     joinBox = ns.Pad.Popup(W.Box(UIParent, 0.06, 0.95))
-    ns.OlyTint.Watch(joinBox)
     joinBox:SetFrameStrata("DIALOG")
     joinBox:SetSize(360, 96)
     joinBox:EnableMouse(true)
@@ -578,7 +440,7 @@ function UI.EditJoined(m)
   joinBox.member = m
   joinBox.Title:SetText(L.MY_JOINED_FOR:format(W.ClassName(m.name, m.classFile)))
   joinBox.Hint:SetText(L.MY_JOINED_HINT:format(JoinExample()))
-  PopInk(joinBox.Title, "heading") -- the box's texts follow the mode live, whenever it shows
+  PopInk(joinBox.Title, "heading")
   PopInk(joinBox.Hint, "soft")
   PopInk(joinBox.Edit, "heading")
   joinBox:ClearAllPoints()
@@ -701,7 +563,7 @@ end
 -- column of their own, professions, cooldowns, the click hint, with hairlines between the groups. Every
 -- caller hides it with GameTooltip:Hide() (hooked below), as it did when it was the game's tooltip.
 local TIP_PAD, TIP_MIN, TIP_MAX = 12, 290, 460
-local function TipInk(slot) return { PopInkRGB(slot) } end -- the card greys, read in the current mode
+local function TipInk(slot) return { PopInkRGB(slot) } end
 local tip
 
 -- The icon of each class's three talent trees in tab order, and of the feral druid's two forms
@@ -749,7 +611,6 @@ end
 local function Tip()
   if tip then return tip end
   tip = W.FloatingPanel(W.Box(UIParent))
-  ns.OlyTint.Watch(tip)
   tip:Hide()
   tip.texts, tip.icons, tip.rules = { used = 0 }, { used = 0 }, { used = 0 }
   -- gone with the mouse (or the controller's cursor): callers hide the game's tooltip on leave; this is
@@ -787,7 +648,7 @@ function Card:Text(text, template, color)
   fs:SetWordWrap(false)
   fs:SetJustifyH("LEFT")
   fs:SetText(text or "")
-  local c = color or { PopInkRGB("heading") } -- no colour of its own: the ink (white vanished on light)
+  local c = color or { PopInkRGB("heading") }
   fs:SetTextColor(c[1], c[2], c[3])
   return fs
 end
@@ -797,10 +658,8 @@ function Card:Icon(path, size, atlas)
   local icon = Acquire(frame.icons, function() return frame:CreateTexture(nil, "ARTWORK") end)
   if atlas then
     icon:SetAtlas(atlas)
-    icon:SetTexCoord(0, 1, 0, 1)
   else
     icon:SetTexture(path)
-    icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
   end
   icon:SetSize(size, size)
   return icon
@@ -968,12 +827,8 @@ function UI.MemberTooltip(owner, m, hint)
   local icons, who = {}, { L.LEVEL_CLASS:format(m.level or 0, m.className or "") }
   local race = UI.RaceInfo and UI.RaceInfo(m)
   if race and (race.icon or race.atlas) then icons[#icons + 1] = card:Icon(race.icon, 16, race.atlas) end
-  local coords = rawget(_G, "CLASS_ICON_TCOORDS")
-  local c = m.classFile and coords and coords[m.classFile]
-  if c then
-    local icon = card:Icon("Interface\\TargetingFrame\\UI-Classes-Circles", 16)
-    icon:SetTexCoord(c[1], c[2], c[3], c[4])
-    icons[#icons + 1] = icon
+  if m.classFile and m.classFile ~= "" then
+    icons[#icons + 1] = card:Icon("Interface\\Icons\\ClassIcon_" .. m.classFile, 16)
   end
   local spec = UI.TalentSpec(m)
   if spec and spec.icon then icons[#icons + 1] = card:Icon(spec.icon, 16) end

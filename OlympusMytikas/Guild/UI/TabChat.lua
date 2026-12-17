@@ -4,125 +4,6 @@
 local _, ns = ...
 local W = ns.Widgets
 
--- Olympus Guild: the palette is read live. W.Text and W.Box freeze the mode's colours when a
--- page is built (UI/Widgets.lua resolves the mode once), so a theme toggle left every page
--- already built in the other mode's ink: the dark mode's near-black text over the dark paper.
--- The labels carry no slot of their own, so the repaint reads each text's colour back, matches
--- it against OUR two palettes and repaints it in the same slot of the CURRENT mode
--- (OlympusMytikasDB.darkMode, read live). Colours of their own - class, rarity, the greens and
--- oranges of state - match no palette slot and are left alone. W.Box cards are matched by their
--- hairline border, the floating panels by their accent border over a paper fill. Shared by our
--- UI files (the first one loaded defines it; every page repaints when it shows or the mode turns).
-local Tint = ns.OlyTint
-if not Tint then
-  Tint = { watch = {} }
-  ns.OlyTint = Tint
-  local SLOTS = { "heading", "muted", "accent", "soft" }
-  local EPS = 2 / 255 -- (colours are kept as 8-bit values: a match must survive the rounding)
-
-  local function Palettes()
-    if not (W and W.OLY and W.OLY.dark and W.OLY.light and W.OlyDark) then return nil end
-    return W.OLY.dark, W.OLY.light, W.OlyDark() and W.OLY.dark or W.OLY.light
-  end
-
-  local function Same(c, r, g, b)
-    return c ~= nil and math.abs(c[1] - r) < EPS and math.abs(c[2] - g) < EPS and math.abs(c[3] - b) < EPS
-  end
-
-  -- which palette slot a text colour stands for (nil: a colour of its own - never repainted)
-  local function RoleOf(dark, light, r, g, b)
-    for _, slot in ipairs(SLOTS) do
-      if Same(dark[slot], r, g, b) or Same(light[slot], r, g, b) then return slot end
-    end
-    return nil
-  end
-
-  local function RepaintText(text, mode, dark, light)
-    if type(text.GetTextColor) ~= "function" or type(text.SetTextColor) ~= "function" then return end
-    local ok, r, g, b = pcall(text.GetTextColor, text)
-    if not ok or type(r) ~= "number" then return end
-    local slot = RoleOf(dark, light, r, g, b)
-    if slot and mode[slot] then
-      local c = mode[slot]
-      text:SetTextColor(c[1], c[2], c[3])
-    end
-  end
-
-  -- W.Box: a hairline border over a card fill; the floating panels: an accent border over paper
-  local function RepaintBox(frame, mode, dark, light)
-    if type(frame.GetBackdropBorderColor) ~= "function" or type(frame.GetBackdropColor) ~= "function" then return end
-    local ok, br, bg, bb, ba = pcall(frame.GetBackdropBorderColor, frame)
-    if not ok or type(br) ~= "number" then return end
-    local ok2, fr, fg, fb, fa = pcall(frame.GetBackdropColor, frame)
-    if not ok2 or type(fr) ~= "number" then return end
-    if (Same(dark.hair, br, bg, bb) or Same(light.hair, br, bg, bb))
-      and (Same(dark.card, fr, fg, fb) or Same(light.card, fr, fg, fb)) then
-      frame:SetBackdropColor(mode.card[1], mode.card[2], mode.card[3], fa or 1)
-      frame:SetBackdropBorderColor(mode.hair[1], mode.hair[2], mode.hair[3], ba or 1)
-    elseif (Same(dark.accent, br, bg, bb) or Same(light.accent, br, bg, bb))
-      and (Same(dark.ground, fr, fg, fb) or Same(light.ground, fr, fg, fb)) then
-      frame:SetBackdropColor(mode.ground[1], mode.ground[2], mode.ground[3], fa or 1)
-      frame:SetBackdropBorderColor(mode.accent[1], mode.accent[2], mode.accent[3], ba or 1)
-    end
-  end
-
-  -- a frame with everything under it: its own card, its own texts, then every child
-  local function Walk(frame, mode, dark, light)
-    RepaintBox(frame, mode, dark, light)
-    local ok, regions = pcall(frame.GetRegions, frame)
-    if ok and type(regions) == "table" then
-      for _, region in ipairs(regions) do
-        if type(region) == "table" then RepaintText(region, mode, dark, light) end
-      end
-    end
-    local okKids, kids = pcall(frame.GetChildren, frame)
-    if okKids and type(kids) == "table" then
-      for _, child in ipairs(kids) do
-        if type(child) == "table" and child.GetObjectType then Walk(child, mode, dark, light) end
-      end
-    end
-  end
-
-  -- one watched page, with everything it holds
-  function Tint.One(frame)
-    local dark, light, mode = Palettes()
-    if not (dark and light and mode) or type(frame) ~= "table" then return end
-    Walk(frame, mode, dark, light)
-  end
-
-  -- every page ever built (a theme turn repaints them all)
-  function Tint.Run()
-    for i = #Tint.watch, 1, -1 do
-      local frame = Tint.watch[i]
-      if type(frame) ~= "table" or not frame.GetObjectType then
-        table.remove(Tint.watch, i)
-      else
-        Tint.One(frame)
-      end
-    end
-  end
-
-  -- a page tells us about itself once it is built; it repaints whenever it shows again
-  function Tint.Watch(frame)
-    if type(frame) ~= "table" or not frame.GetObjectType or rawget(frame, "OlyTintWatch") then return end
-    rawset(frame, "OlyTintWatch", true)
-    Tint.watch[#Tint.watch + 1] = frame
-    if type(frame.HookScript) == "function" then
-      pcall(frame.HookScript, frame, "OnShow", function() Tint.One(frame) end)
-    end
-  end
-
-  -- our palette application (UI/Widgets.lua) runs on every show and theme turn: repaint with it
-  if W.OlyApplyTheme and not rawget(W, "OlyTintWrapped") then
-    rawset(W, "OlyTintWrapped", true)
-    local base = W.OlyApplyTheme
-    W.OlyApplyTheme = function(...)
-      local ok, dark = pcall(base, ...)
-      pcall(Tint.Run)
-      if ok then return dark end
-    end
-  end
-end
 local UI = ns.UI
 
 local ZONE_WIDTH = 104
@@ -136,19 +17,8 @@ local function ChatColor(kind)
   return 0.25, 1, 0.25
 end
 
--- Olympus Guild: the chat's own greys resolve from the CURRENT mode (OlympusMytikasDB.darkMode,
--- read live at every render - the W.OlyDark pattern, as for the watermark). The dark paper takes
--- our light SUB greys, the light paper our near-black ink family; the day labels take the heading
--- ink. Colours of their own stay: class colours, the Discord blue, the state oranges.
-local function OlyMode()
-  if W and W.OlyDark and W.OlyDark() and W.OLY and W.OLY.dark then return W.OLY.dark end
-  if W and W.OLY and W.OLY.light then return W.OLY.light end
-  return { heading = { 0.840, 0.850, 0.870 }, muted = { 0.620, 0.650, 0.690 },
-    soft = { 0.580, 0.600, 0.640 } }
-end
-
 local function OlyHex(slot, fallback)
-  local c = OlyMode()[slot] or fallback or { 0.620, 0.650, 0.690 }
+  local c = W.OLY.dark[slot] or fallback or { 0.620, 0.650, 0.690 }
   return string.format("|cff%02x%02x%02x", math.floor(c[1] * 255 + 0.5),
     math.floor(c[2] * 255 + 0.5), math.floor(c[3] * 255 + 0.5))
 end
@@ -207,7 +77,6 @@ end
 
 local function Stamp(ts)
   if not ts or ts <= 0 then return "" end
-  -- the sub grey of the current mode (dark 9ea6b0 as before, the light paper's darker sub)
   return OlyHex("muted") .. date("%H:%M", ts) .. "|r "
 end
 
@@ -343,27 +212,11 @@ function UI.ChatPane(chatBox, opts)
   -- chatBox; nothing here follows the scroll). Drawn at BORDER sublevel 0 so it sits ABOVE
   -- the box's own card backdrop (a BACKGROUND -7 texture hides under that opaque fill) but
   -- still under every child frame, and it never takes a click.
-  -- Strength (the textures are opaque, so this alpha is the whole effect): the dark paper's
-  -- contours sit ~0.12 of luminance from its base, the light paper's ~0.27, so the light alpha
-  -- is the lower one for a like presence. At 0.32/0.22 the peaks read clearly as a silhouette
-  -- behind the words while the swing under the ink stays small (~0.04 of luminance in dark,
-  -- ~0.06 in light) and no text contrast is measurably lost. The mode is re-read live at
-  -- every render (pane:Render).
-  local WATERMARK_ALPHA_DARK = 0.32
-  local WATERMARK_ALPHA_LIGHT = 0.22
-  local function WatermarkPath()
-    return (W and W.OlyDark and W.OlyDark())
-      and "Interface\\AddOns\\OlympusMytikas\\Media\\paper-topo-dark"
-      or "Interface\\AddOns\\OlympusMytikas\\Media\\paper-topo"
-  end
-  local function WatermarkAlpha()
-    return (W and W.OlyDark and W.OlyDark()) and WATERMARK_ALPHA_DARK or WATERMARK_ALPHA_LIGHT
-  end
   local watermark = chatBox:CreateTexture(nil, "BORDER", nil, 0)
   watermark:SetDrawLayer("BORDER", 0)
   watermark:SetAllPoints(chatBox)
-  watermark:SetAlpha(WatermarkAlpha())
-  pcall(watermark.SetTexture, watermark, WatermarkPath())
+  watermark:SetAlpha(0.32)
+  pcall(watermark.SetTexture, watermark, "Interface\\AddOns\\OlympusMytikas\\Media\\paper-topo-dark")
   pcall(watermark.EnableMouse, watermark, false)
   pane.Watermark = watermark
   -- at the top the timeline fetches older messages (they arrive as CLUB_MESSAGE_HISTORY_RECEIVED)
@@ -376,11 +229,6 @@ function UI.ChatPane(chatBox, opts)
   })
 
   function pane:Render(lines, r, g, b)
-    -- the watermark follows the dark mode (texture and strength re-read live at every render)
-    if self.Watermark then
-      pcall(self.Watermark.SetTexture, self.Watermark, WatermarkPath())
-      pcall(self.Watermark.SetAlpha, self.Watermark, WatermarkAlpha())
-    end
     -- keep the reading position when scrolled up: the offset counts from the bottom, so older lines
     -- added on top do not move what is shown
     local frame = self.Messages
@@ -392,7 +240,6 @@ function UI.ChatPane(chatBox, opts)
     for _, line in ipairs(lines) do
       local day = line.ts and line.ts > 0 and date("%Y-%m-%d", line.ts)
       if day and day ~= lastDay then
-        -- the day label in the current mode's heading ink (dark 0.840-family, light near-black)
         frame:AddMessage(OlyHex("heading") .. "—— " .. DayLabel(line.ts) .. " ——|r", 1, 1, 1)
         count = count + 1
         days[#days + 1] = { index = count, ts = line.ts }
@@ -421,7 +268,6 @@ function UI.ChatPane(chatBox, opts)
     offset = math.min(offset, math.max(0, count - visible))
     if offset > 0 and frame.SetScrollOffset then frame:SetScrollOffset(offset) else frame:ScrollToBottom() end
     self.rendered = true
-    self.lastDark = W.OlyDark and W.OlyDark() -- the greys are baked in: remember the mode they used
     self.Timeline.frozen = nil
     self.Timeline:SetDays(days, count, newIndex)
   end
@@ -455,8 +301,7 @@ function UI.ChatInput(parent, onSend)
     self.Channel:SetText(label .. ":")
     self.Channel:SetTextColor(r, g, b)
     self.Placeholder:SetText(placeholder or "")
-    -- the placeholder in the current mode's sub grey (dark 0.62-family, light its darker sub)
-    local sub = OlyMode().muted
+    local sub = W.OLY.dark.muted
     self.Placeholder:SetTextColor(sub[1], sub[2], sub[3])
     self:SetTextInsets(math.ceil(self.Channel:GetStringWidth() or 40) + 8, 4, 0, 0)
     self.Placeholder:SetShown((self:GetText() or "") == "")
@@ -488,7 +333,6 @@ end
 
 local function Build(panel)
   local L = ns.L
-  ns.OlyTint.Watch(panel)
   local view = { kind = "guild" }
 
   -- right: online list -------------------------------------------------------------------------
@@ -553,7 +397,6 @@ local function Build(panel)
     local name = UI.OlyDragon(m) .. UI.WithRankMark(W.ClassName(m.name, m.classFile), m.rankIndex)
     local mainKey = ns.GameActivity.MainOf(m.key)
     local main = mainKey and ns.Roster.Find(mainKey)
-    -- the main behind the twink, dimmed in the current mode's sub grey (was a fixed warm brown)
     if main then name = name .. OlyHex("muted") .. L.SEP .. (ns.DisplayName(main.name) or main.name) .. "|r" end
     row.Name:SetText(name)
     row.Zone:SetText(m.zone or "")
@@ -660,8 +503,7 @@ local function Build(panel)
 
   function view:RenderChat()
     local locked = ns.ChatLockdown()
-    -- the lockdown note's ink follows the current mode
-    local ink = OlyMode().heading
+    local ink = W.OLY.dark.heading
     self.Locked.Text:SetTextColor(ink[1], ink[2], ink[3])
     self.Locked:SetShown(locked)
     if locked then
@@ -704,12 +546,6 @@ local function Build(panel)
 
   function view:OnShow()
     self.limit, self.grow = ns.Chat.WINDOW, nil -- opened again: the newest lines, at the bottom
-    -- Olympus Guild: the theme may have turned while the tab was away - the chat's greys are
-    -- baked into the strings at render time, so the lines are rebuilt once in the new ink
-    -- (before the reset, so the reading position is kept during the rebuild)
-    if self.Pane.lastDark ~= nil and self.Pane.lastDark ~= (W.OlyDark and W.OlyDark()) then
-      self:RenderChat()
-    end
     self.Pane:Reset()
     ns.Chat.Focus(true, self.kind)
   end

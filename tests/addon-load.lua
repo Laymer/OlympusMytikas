@@ -57,8 +57,9 @@ local Widget = {}
 local function noop() end
 Widget.__index = function(_, key)
     if Widget[key] ~= nil then return Widget[key] end
-    -- decoration and geometry the client handles: accept any setter quietly
-    return noop
+    -- Missing child frames and state must be nil, not callable placeholders.
+    if key:match("^Set") or key:match("^Enable") or key:match("^Register")
+        or key:match("^Clear") or key:match("^Get") then return noop end
 end
 
 local function NewWidget(kind, name, parent)
@@ -179,8 +180,12 @@ local api = {
     OlympusRecruitDB = saved.OlympusRecruitDB,
     KillOnSightDB = saved.KillOnSightDB,
     -- frames
-    CreateFrame = function(kind, name, parent)
+    CreateFrame = function(kind, name, parent, template)
         local w = NewWidget(kind, name, parent)
+        if template == "ButtonFrameTemplate" then
+            w.Inset = NewWidget("Frame", nil, w)
+            w.CloseButton = NewWidget("Button", nil, w)
+        end
         if name then rawset(_G, "__frame_" .. name, w) end
         return w
     end,
@@ -364,6 +369,9 @@ for _, tab in ipairs({ "guide", "recruit", "kos" }) do
     if not ok then report("opening " .. tab, err) end
     local failed = pageFailed()
     assert(not failed, tab .. " page: " .. tostring(failed))
+    assert(OM.UI.Current() == "olympus" and OM.UI.IsShown(), tab .. " opens in the guild window")
+    local close = OM.UI.frame.Close
+    assert(close.OlyCloseMark:GetText() == "X" and close.scripts.OnClick, "visible close control")
     assert(saved.OlympusMytikasDB.lastTab == tab, tab .. " is remembered as the last tab")
 end
 local ok, err = pcall(env.SlashCmdList[slashes["/mytikas"]], "")

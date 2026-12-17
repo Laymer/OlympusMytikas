@@ -36,9 +36,7 @@ ns.Widgets.OLY_BOLD = OLY_BOLD
 -- quest title font) are out - they were the old addon's look. Our main window's own bold fallback
 -- (Fonts\2002B.TTF, Whitepaper.lua) is the fallback here.
 W.HEADER_FONT = OLY_BOLD or "Fonts\\2002B.TTF"
--- Olympus Guild: our two palettes, the exact values of our addon's Whitepaper.lua. The mode is
--- read from our addon's own dark mode (OlympusMytikasDB.darkMode); applied at load, when the
--- window shows (UI/Main.lua) and live through our addon's OnThemeChanged (Core/Init.lua).
+-- Shared dark palette for the guild window and its pages.
 W.OLY = {
   -- The exact values of our main window's theme tables (DESIGN_TOKENS.md, Whitepaper.lua)
   dark = {
@@ -52,23 +50,14 @@ W.OLY = {
     soft    = { 0.580, 0.600, 0.640 }, -- our dark SOFT: hints and footers
     barfill = { 0.550, 0.580, 0.640 }, -- our dark BARFILL: chart bar fill
   },
-  light = {
-    accent  = { 0.835, 0.845, 0.855 }, -- our light HAIR
-    heading = { 0.078, 0.082, 0.090 }, -- our light INK: ink text on paper
-    muted   = { 0.450, 0.470, 0.500 }, -- our light SUB
-    ground  = { 0.949, 0.953, 0.961 }, -- our PAPER
-    hair    = { 0.835, 0.845, 0.855 },
-    track   = { 0.078, 0.082, 0.090 }, -- our light recessed track (dark on the white card)
-    card    = { 1, 1, 1 },             -- our light CARD: white card on paper (OM.Card)
-    soft    = { 0.500, 0.520, 0.550 }, -- our light SOFT
-    barfill = { 0.078, 0.082, 0.090 }, -- our light BARFILL
-  },
 }
--- Decoupled copies, NOT aliases of the W.OLY sources: OlyApplyTheme mutates these in place,
--- so aliasing dark.accent/dark.heading would overwrite the dark source on a light pass and
--- dark mode could never restore it (the black-text-in-dark-mode bug). Sources stay pristine.
-W.GOLD = { W.OLY.dark.accent[1], W.OLY.dark.accent[2], W.OLY.dark.accent[3] }
-W.PARCHMENT = { W.OLY.dark.heading[1], W.OLY.dark.heading[2], W.OLY.dark.heading[3] }
+W.GOLD = W.OLY.dark.accent
+W.PARCHMENT = W.OLY.dark.heading
+
+function W.InkRGB(slot)
+  local c = W.OLY.dark[slot] or W.OLY.dark.heading
+  return c[1], c[2], c[3]
+end
 W.ICON_YES = "Interface\\RaidFrame\\ReadyCheck-Ready"
 W.ICON_NO = "Interface\\RaidFrame\\ReadyCheck-NotReady"
 W.ICON_WAIT = "Interface\\RaidFrame\\ReadyCheck-Waiting"
@@ -100,7 +89,7 @@ function W.Box(parent, shade, border)
     -- Olympus Guild: our card (OM.Card, the main window's unit) - the CARD face over the window's
     -- paper, edged with a full-strength 1px hairline. The old knobs stay: shade is unused, border
     -- is the hairline's alpha.
-    local mode = W.OlyDark() and W.OLY.dark or W.OLY.light
+    local mode = W.OLY.dark
     box:SetBackdropColor(mode.card[1], mode.card[2], mode.card[3], 1)
     box:SetBackdropBorderColor(mode.hair[1], mode.hair[2], mode.hair[3], border)
   end
@@ -113,27 +102,8 @@ end
 -- ground, a full gold border, soft shadow rings around it, above everything and kept on the screen.
 -- frame: a W.Box, or with opts.tooltip a GameTooltip whose own NineSlice/backdrop is hidden for a ground
 -- of Guildy's beneath its lines (frame.Ground; a W.Box is its own). frame.Shadow holds the rings.
-local FLOAT_GROUND = { 0.100, 0.105, 0.120 } -- Olympus dark paper (was warm black)
+local FLOAT_GROUND = W.OLY.dark.ground
 local FLOAT_SHADOW = { 0.50, 0.50, 0.50, 0.1 }
-
--- The theme application: in place, so every holder of a palette table follows. Frames already
--- built repaint on their next rebuild; the window's own chrome (Blizzard's frame art) stays art.
-function W.OlyDark()
-  local db = rawget(_G, "OlympusMytikasDB")
-  return type(db) == "table" and db.darkMode == true
-end
-
-local function OlySet(t, s) t[1], t[2], t[3] = s[1], s[2], s[3] end
-
-function W.OlyApplyTheme()
-  local mode = W.OlyDark() and W.OLY.dark or W.OLY.light
-  OlySet(W.GOLD, mode.accent)        -- W.GOLD is its own copy of the accent values (borders, hairlines, scroll)
-  OlySet(W.PARCHMENT, mode.heading)  -- W.PARCHMENT is its own copy of the heading values (never alias the W.OLY sources)
-  OlySet(FLOAT_GROUND, mode.ground)  -- the floating panels' ground
-  return W.OlyDark()
-end
-
-W.OlyApplyTheme() -- (saved variables are not read yet this early: the dark default; re-applied at ADDON_LOADED)
 
 local function HideBlizzardBackdrop(frame)
   local nine = rawget(frame, "NineSlice")
@@ -200,7 +170,6 @@ function W.IconButton(parent, texture, size, onClick, title, tip)
   button.Icon:SetSize((size or 28) - 10, (size or 28) - 10)
   button.Icon:SetPoint("CENTER")
   button.Icon:SetTexture(texture)
-  button.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
   button:SetScript("OnClick", onClick)
   if title then W.Tooltip(button, title, tip) end
   return ns.Skin.Apply("IconButton", button)
@@ -215,7 +184,7 @@ function W.Heading(parent, text, size, width)
   label:SetJustifyH("LEFT")
   label:SetText(text)
   local divider = parent:CreateTexture(nil, "ARTWORK")
-  local mode = W.OlyDark() and W.OLY.dark or W.OLY.light
+  local mode = W.OLY.dark
   divider:SetColorTexture(mode.hair[1], mode.hair[2], mode.hair[3], 1)
   divider:SetSize(width or 300, 1)
   divider:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -4)
@@ -232,7 +201,7 @@ function W.Text(parent, template, text)
   -- lifted like our pages lift labels (<= 10 +2, <= 12 +1); the small one is a column header (SUB).
   -- GameFontHighlight is our body: the body face in our heading colour. GameFontDisable is our
   -- hints: the body face in our hint grey. Callers that recolour after keep their own colour.
-  local mode = W.OlyDark() and W.OLY.dark or W.OLY.light
+  local mode = W.OLY.dark
   local size = select(2, label:GetFont()) or 12
   if template:find("^GameFontNormal") then
     if template == "GameFontNormalSmall" then
@@ -445,7 +414,6 @@ function W.Icon(parent, size)
   local icon = parent:CreateTexture(nil, "ARTWORK")
   icon:SetSize(size, size)
   icon:SetPoint("CENTER", border)
-  icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
   icon.Border = border
   return icon
 end
@@ -892,7 +860,6 @@ function W.Tab(frame, index, text, onClick)
   return ns.Skin.Apply("Tab", tab)
 end
 
-
 -- Guildy additions ------------------------------------------------------------------------------------
 
 -- Horizontal bar row: label (left), bar, count (right). row:SetData(label, value, max, r, g, b)
@@ -911,8 +878,8 @@ function W.BarRow(parent, labelWidth)
   row.Track:SetPoint("LEFT", row.Label, "RIGHT", 6, 0)
   row.Track:SetPoint("RIGHT", row.Count, "LEFT", -6, 0)
   row.Track:SetHeight(10)
-  do -- Olympus: the track follows our dark mode (our recessed groove, dark in both modes)
-    local tc = (W.OlyDark() and W.OLY.dark or W.OLY.light).track
+  do
+    local tc = W.OLY.dark.track
     row.Track:SetColorTexture(tc[1], tc[2], tc[3], 1)
   end
   row.Fill = row:CreateTexture(nil, "ARTWORK")
@@ -925,7 +892,7 @@ function W.BarRow(parent, labelWidth)
     self.Count:SetText(value)
     local width = math.max(1, (self.Track:GetWidth() or 100))
     self.Fill:SetWidth(math.max(1, width * ((max and max > 0) and value / max or 0)))
-    local bf = (W.OlyDark() and W.OLY.dark or W.OLY.light).barfill
+    local bf = W.OLY.dark.barfill
     self.Fill:SetColorTexture(r or bf[1], g or bf[2], b or bf[3], 0.85)
     self.fraction = (max and max > 0) and value / max or 0
   end
@@ -972,8 +939,7 @@ function W.Segmented(parent, options, onSelect)
       local on = button.value == value
       button:SetEnabled(not on)
       local label = button:GetFontString()
-      -- Olympus: on = our heading colour, off = our muted colour (follows our dark mode)
-      local oc = on and W.PARCHMENT or (W.OlyDark() and W.OLY.dark or W.OLY.light).muted
+      local oc = on and W.PARCHMENT or W.OLY.dark.muted
       if label then label:SetTextColor(oc[1], oc[2], oc[3]) end
     end
   end
@@ -1103,7 +1069,6 @@ function W.ProfIcon(parent, size)
   holder:SetSize(size, size)
   holder.Icon = holder:CreateTexture(nil, "ARTWORK")
   holder.Icon:SetAllPoints()
-  holder.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
   return holder
 end
 
@@ -1177,7 +1142,7 @@ function W.SkillBar(parent, width)
     self.Cap:SetShown(max ~= nil)
     if max then self.Cap:SetWidth(math.max(1, w * math.min(max, scale) / scale)) end
     self.Fill:SetWidth(math.max(1, w * math.min(rank, scale) / scale))
-    local bf = (W.OlyDark() and W.OLY.dark or W.OLY.light).barfill
+    local bf = W.OLY.dark.barfill
     if max and rank >= max then
       self.Fill:SetColorTexture(bf[1], bf[2], bf[3], 1)
     else

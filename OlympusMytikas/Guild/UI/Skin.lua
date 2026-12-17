@@ -10,7 +10,7 @@
 -- (the ornate bronze border, the parchment backdrop, the gold tab and checkbox art) is hidden, and flat
 -- ink fills, selawik texts and thin hairlines are drawn instead, in our addon's palette (W.OLY). Display
 -- only: every painter leaves the frame's handlers, anchors and sizes exactly as they were, and no new
--- code here uses SetTexCoord - flat WHITE8X8 fills only.
+-- code here slices textures - flat WHITE8X8 fills only.
 --
 -- Guildy's widget makers (UI/Widgets.lua) hand each new frame to Skin.Apply. Without EllesmereUI, or
 -- with its skinning turned off for Guildy, the callback never comes and Apply paints our own look.
@@ -67,20 +67,13 @@ local function OlyWidgets()
   return ns.Widgets
 end
 
--- our dark mode (nil-safe: the palette lives in Widgets, loaded after this file)
-local function OlyDark()
-  local W = OlyWidgets()
-  return W and W.OlyDark and W.OlyDark()
-end
-
 local function OlyMode()
   local W = OlyWidgets()
-  if W and W.OlyDark and W.OlyDark() and W.OLY and W.OLY.dark then return W.OLY.dark end
-  if W and W.OLY and W.OLY.light then return W.OLY.light end
+  if W and W.OLY then return W.OLY.dark end
   -- (a palette of our own, should Widgets never have loaded: the dark values)
   return { ground = { 0.100, 0.105, 0.120 }, hair = { 0.420, 0.440, 0.480 },
     accent = { 0.620, 0.650, 0.690 }, heading = { 0.840, 0.850, 0.870 },
-    muted = { 0.620, 0.650, 0.690 }, track = { 0.160, 0.170, 0.200 } }
+    muted = { 0.620, 0.650, 0.690 }, card = { 0.160, 0.170, 0.200 }, track = { 0.160, 0.170, 0.200 } }
 end
 
 local function OlyTextures(f)
@@ -101,7 +94,6 @@ local function OlyHideArt(f, keepA, keepB)
 end
 
 -- Thin hairline edges all around f: four flat 1px textures, never the game's bordered art.
--- Returns them (recoloured on a theme change through Skin.OlyWindowRefresh for windows).
 local function OlyEdges(f, color, layer)
   local edges = {}
   for i, s in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
@@ -162,15 +154,14 @@ end
 local function OlyButtonPaint(button)
   if rawget(button, "guildyFlat") then return end
   rawset(button, "guildyFlat", true)
-  local dark = OlyDark()
   local m = OlyMode()
   -- the hover wash first: it swaps the template's gold hover art out, and what it leaves is
   -- ours (kept by the sweep below)
   OlyHover(button, 0.15)
   local hover = button.GetHighlightTexture and button:GetHighlightTexture()
-  local normal = dark and { 0.160, 0.170, 0.200 } or { 1, 1, 1 }
-  local pushed = dark and { 0.220, 0.232, 0.264 } or { 0.895, 0.905, 0.920 }
-  local sunk = dark and { 0.100, 0.105, 0.120 } or { 0.949, 0.953, 0.961 }
+  local normal = m.card
+  local pushed = { 0.220, 0.232, 0.264 }
+  local sunk = m.ground
   -- the template's border art can also live in a NineSlice child frame, which the texture sweep
   -- below never sees: it fades away, our flat faces and hairline are drawn instead
   local nine = rawget(button, "NineSlice")
@@ -205,7 +196,7 @@ local function OlyButtonPaint(button)
   end
   -- a thin hairline around the flat fill, so the button reads on the ink ground
   OlyEdges(button, m.hair, "BORDER")
-  OlyLabel(button, dark and { 0.980, 0.980, 0.990 } or m.heading)
+  OlyLabel(button, { 0.980, 0.980, 0.990 })
 end
 
 -- EditBox: flat ink with a hairline edge, our body face
@@ -396,14 +387,19 @@ local function OlyTabPaint(tab)
   end
 end
 
--- Close button: the template's X art goes; a quiet bold x in its place
+-- The close template can be texture-only. Give it a label of its own.
 local function OlyClosePaint(button)
-  if rawget(button, "guildyClose") then return end
-  rawset(button, "guildyClose", true)
+  if button.OlyCloseMark then return end
+  local mark = button:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  local W = OlyWidgets()
+  if W and W.OLY_BOLD then mark:SetFont(W.OLY_BOLD, 16) end
+  local ink = OlyMode().heading
+  mark:SetTextColor(ink[1], ink[2], ink[3])
+  mark:SetPoint("CENTER", button, "CENTER", 0, 0)
+  mark:SetText("X")
+  button.OlyCloseMark = mark
   OlyHideArt(button)
-  OlyHover(button, 0.15)
-  button:SetText("x")
-  OlyLabel(button, OlyMode().muted, 14)
+  OlyHover(button, 0.2)
 end
 
 -- Side tab (the rounded tabs outside the right edge): flat ink with the icon on it; checked
@@ -435,12 +431,6 @@ local function OlySidePaint(tab)
   tab:OlyRefresh(tab.GetChecked and tab:GetChecked() or false)
 end
 
--- The window pages' contour art: our paper-topo texture, dark variant in the dark mode
-local function OlyArtPath()
-  return OlyDark() and "Interface\\AddOns\\OlympusMytikas\\Media\\paper-topo-dark"
-    or "Interface\\AddOns\\OlympusMytikas\\Media\\paper-topo"
-end
-
 -- Window (ButtonFrameTemplate): the ornate border, the parchment backdrop, the title-bar art and
 -- the portrait ring go (NineSlice + Bg faded, the template's own art textures hidden); a flat ink
 -- ground and a thin hairline frame drawn instead. The portrait keeps its own content (our logo or
@@ -464,11 +454,9 @@ local function OlyWindowPaint(frame)
   ground:SetAllPoints()
   ground:SetColorTexture(m.ground[1], m.ground[2], m.ground[3], 1)
   frame.OlyGround = ground
-  -- our pages' contour art over the paper (the same two textures the main window lays on its
-  -- paper, Whitepaper.lua:226-235); swapped when the dark mode applies (OlyWindowRefresh)
   frame.OlyArt = frame:CreateTexture(nil, "BACKGROUND", nil, 2)
   frame.OlyArt:SetAllPoints()
-  pcall(frame.OlyArt.SetTexture, frame.OlyArt, OlyArtPath())
+  pcall(frame.OlyArt.SetTexture, frame.OlyArt, "Interface\\AddOns\\OlympusMytikas\\Media\\paper-topo-dark")
   frame.OlyEdges = OlyEdges(frame, m.hair, "OVERLAY")
 end
 
@@ -483,21 +471,6 @@ local function OlyScrollPaint(frame)
 end
 -- (registered here, after the painter exists: the PAINT table above is built before it)
 PAINT.Scroll = function(s, frame) OlyScrollPaint(frame) end
-
--- The window's flat shell follows our dark mode (called when the window shows, UI/Main.lua)
-function Skin.OlyWindowRefresh(frame)
-  if type(frame) ~= "table" or not rawget(frame, "guildyShell") then return end
-  local m = OlyMode()
-  if frame.OlyGround then
-    pcall(frame.OlyGround.SetColorTexture, frame.OlyGround, m.ground[1], m.ground[2], m.ground[3], 1)
-  end
-  if frame.OlyArt then
-    pcall(frame.OlyArt.SetTexture, frame.OlyArt, OlyArtPath())
-  end
-  for _, edge in ipairs(rawget(frame, "OlyEdges") or {}) do
-    pcall(edge.SetColorTexture, edge, m.hair[1], m.hair[2], m.hair[3], 1)
-  end
-end
 
 -- kind -> our painter, used only when no EllesmereUI skin paints the frames
 local OLY = {

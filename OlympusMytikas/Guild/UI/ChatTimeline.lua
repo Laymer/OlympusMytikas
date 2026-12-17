@@ -13,20 +13,8 @@ Timeline.RAIL_WIDTH = 40
 Timeline.HEADER_HEIGHT = 20
 local MARK_GAP = 13
 local THUMB_MIN = 18
-local GOLD = ns.Widgets.GOLD -- Olympus accent (the maintained alias: follows our dark mode)
+local GOLD = ns.Widgets.GOLD
 local NEW = { 1, 0.55, 0.25 }
--- Olympus Guild: the timeline's inks resolve from the CURRENT mode (OlympusMytikasDB.darkMode,
--- read live at every update - the W.OlyDark pattern). Heading ink for the pinned day label and
--- the current day's mark, sub grey for the other day marks and the jump button's label, hint grey
--- for the loading/start note. The old warm-grey MUTED (0.56, 0.51, 0.41 - no palette slot, so the
--- theme repaint never found it) read near-black over the dark paper: the "black writing" of the
--- dark chat. In light mode the same slots are the near-black ink family.
-local function OlyMode()
-  if W and W.OlyDark and W.OlyDark() and W.OLY and W.OLY.dark then return W.OLY.dark end
-  if W and W.OLY and W.OLY.light then return W.OLY.light end
-  return { heading = { 0.840, 0.850, 0.870 }, muted = { 0.620, 0.650, 0.690 },
-    soft = { 0.580, 0.600, 0.640 } }
-end
 local TRACK_RIGHT = 7 -- the track is 2 px wide, ending this far from the rail's right edge
 -- the rail's colors: Guildy's gold, or white like EllesmereUI's scroll bars with its look (UI/Skin.lua)
 local RAIL_GOLD = { track = { GOLD[1], GOLD[2], GOLD[3], 0.35 }, thumb = { GOLD[1], GOLD[2], GOLD[3], 1 },
@@ -229,8 +217,7 @@ function Timeline.Create(box, messages, opts)
   function tl:Update(quiet)
     if self.frozen then return end -- the pane is being filled (UI.ChatPane)
     local height = rail:GetHeight() or 0
-    -- Olympus Guild: every ink below resolves from the current mode at update time
-    local mode = OlyMode()
+    local mode = W.OLY.dark
     local maxOffset, offset = MaxOffset(messages), Offset(messages)
     local thumbHeight = ThumbHeight(height)
     local fraction = maxOffset > 0 and 1 - offset / maxOffset or 1
@@ -243,7 +230,6 @@ function Timeline.Create(box, messages, opts)
     thumb:SetShown(scrollable)
     latest:SetShown(offset > 0)
     if offset > 0 then SetLatestText(offset) end
-    -- the jump button's label follows the mode too (its template colour was frozen at build)
     latestText:SetTextColor(mode.muted[1], mode.muted[2], mode.muted[3])
 
     -- current day: the last day starting at or above the top line
@@ -269,7 +255,6 @@ function Timeline.Create(box, messages, opts)
         below = y
         mark:ClearAllPoints()
         mark:SetPoint("RIGHT", track, "TOPLEFT", 0, -y)
-        -- the current day in the heading ink, the other marks in the sub grey (mode-resolved)
         local color = entry.isNew and NEW or (entry == currentDay and mode.heading or mode.muted)
         mark.Label:SetText(entry.isNew and opts.newShort or opts.short(entry.ts))
         mark.Label:SetTextColor(color[1], color[2], color[3])

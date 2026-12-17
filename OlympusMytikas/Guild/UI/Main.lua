@@ -32,6 +32,7 @@ local returnTab    -- side tab on Blizzard's own window back to Guildy (UI.ShowB
 local lockdownTold -- the hint for Blizzard's window in battlegrounds was printed (HookHost)
 local lastTab -- this session's; the first opening after a login or reload goes to UI.StartTab()
 local noGuild, forcedCommunities -- without a guild only the communities (UpdateGuildState)
+local directMode -- command/minimap opening, without a Blizzard parent
 local bankMode, tabBeforeBank    -- shown at the guild banker without Blizzard's window (UI.ShowAtBank)
 
 local page    -- a page shown instead of a tab (UI.ShowPage); kept while the window is closed, so
@@ -105,7 +106,7 @@ UI.Host = Host
 UI.HOST_DROP = 8
 local function PlaceHost()
   local host = Host()
-  if not (host and frame) or blizzardMode then return end
+  if directMode or bankMode or not (host and frame) or blizzardMode then return end
   local left, top = frame:GetLeft(), frame:GetTop()
   if not (left and top) then return end
   -- Guildy's corner is in its own units: with a size of its own (UI.SetScale) they differ from the host's
@@ -148,7 +149,7 @@ end
 
 function UI.CheckHost()
   hostCheckDue = false
-  if blizzardMode or not (frame and frame:IsVisible()) or not UI.Holes then return end
+  if directMode or bankMode or blizzardMode or not (frame and frame:IsVisible()) or not UI.Holes then return end
   local found = UI.Holes()
   if not found or #found == 0 then
     hostRetried = false
@@ -283,7 +284,7 @@ end
 
 -- Olympus Guild: the side tab's icon spot carries OUR badge too (W.LOGO, the roundel with the
 -- guild's mountain art), clipped by the tab's own mask where one exists. The drawn tabard crops
--- are out: one flat full-square texture, no SetTexCoord, no tabard art anywhere in it.
+-- are out: one flat full-square texture, no tabard art anywhere in it.
 local function TabEmblem(tab)
   local size = 46
   local bg = tab:CreateTexture(nil, "ARTWORK", nil, 2)
@@ -303,8 +304,7 @@ end
 
 -- Olympus Guild: the drawn guild tabard is out - the portrait spot carries OUR badge instead
 -- (W.LOGO, the roundel with the guild's mountain art the addon list uses). One flat full-square
--- texture behind the portrait's round mask; no tabard crops, no drawn emblem over it, no
--- SetTexCoord. holder.ok stays true for good (the badge is ours whatever the guild's tabard is).
+-- texture behind the portrait's round mask; no tabard crops, no drawn emblem over it, no slicing. holder.ok stays true for good (the badge is ours whatever the guild's tabard is).
 function UI.GuildEmblem(parent, size)
   local holder = ns.CreateFrame("Frame", nil, parent)
   holder:SetSize(size, size)
@@ -329,12 +329,11 @@ local function UpdateTitle()
   -- Olympus Guild: one clean line of branding - the guild name in the title bar doubled the
   -- brand (the window reads "Olympus Guild" twice, side by side); the emblem in the portrait
   -- already carries the guild's own crest
-  local title = "Olympus Guild"
+  local title = "Olympus Mytikas"
   if frame.SetTitle then frame:SetTitle(title) elseif frame.TitleText then frame.TitleText:SetText(title) end
   -- Olympus Guild: the token header (emblem mode, Whitepaper.lua) in this one-line title bar -
   -- the title at the emblem's right in our bold face at our page-title size, in our heading
-  -- ink, one line over the hairline. The mode is read live here and UpdateTitle runs on every
-  -- show, so a dark-mode toggle keeps the title in step with the window.
+  -- ink, one line over the hairline. 
   local titleText = rawget(frame, "TitleText")
   if titleText then
     pcall(titleText.ClearAllPoints, titleText)
@@ -343,8 +342,8 @@ local function UpdateTitle()
       local f = select(1, titleText:GetFont())
       if f then pcall(titleText.SetFont, titleText, f, 18) end
     end
-    local mode = W.OLY and (W.OlyDark and W.OlyDark()) and W.OLY.dark or (W.OLY and W.OLY.light)
-    local heading = mode or { 0.840, 0.850, 0.870 }
+    local mode = W.OLY.dark
+    local heading = mode and mode.heading or { 0.840, 0.850, 0.870 }
     pcall(titleText.SetTextColor, titleText, heading[1], heading[2], heading[3])
   end
   if frame.Emblem then frame.Emblem:Update() end
@@ -374,6 +373,35 @@ function UI.UpdateVersion()
   if newer and announced ~= newer then
     announced = newer
     ns.Print(L.UPDATE_CHAT:format(newer, ns.Version()))
+  end
+end
+
+-- Register before the guild tabs so the entry point stays beside the emblem.
+UI.RegisterTab("olympus", 0, "Olympus", ns.BuildOlympusView)
+
+local function DirectMode(on)
+  directMode = on
+  -- Escape belongs to Blizzard again as soon as the window is embedded.
+  if not UISpecialFrames then return end
+  for i = #UISpecialFrames, 1, -1 do
+    if UISpecialFrames[i] == "GuildyFrame" then table.remove(UISpecialFrames, i) end
+  end
+  if on then UISpecialFrames[#UISpecialFrames + 1] = "GuildyFrame" end
+end
+
+local function FitTabs()
+  local total, count = 0, 0
+  for _, tab in ipairs(tabs) do
+    if tab.button then
+      local label = tab.button:GetFontString()
+      tab.ideal = tab.ideal or math.max(52, math.ceil(label and label:GetStringWidth() or 68) + 20)
+      total, count = total + tab.ideal, count + 1
+    end
+  end
+  if total == 0 then return end
+  local ratio = math.min(1, (frame:GetWidth() - 80 - count * 4) / total)
+  for _, tab in ipairs(tabs) do
+    if tab.button then tab.button:SetWidth(math.floor(tab.ideal * ratio)) end
   end
 end
 
@@ -428,10 +456,15 @@ local function Build()
   -- no UISpecialFrames entry: Escape closes Blizzard's window, and Guildy with it. The close button
   -- clicks Blizzard's own close button (secure click, UI/Commands.lua), so Blizzard's code closes it.
   frame.Close = frame.CloseButton or rawget(_G, "GuildyFrameCloseButton")
+  if not frame.Close then frame.Close = ns.CreateFrame("Button", nil, frame) end
+  frame.Close:ClearAllPoints()
+  frame.Close:SetSize(24, 22)
+  frame.Close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -4, -4)
+  frame.Close:SetFrameLevel(frame:GetFrameLevel() + 510)
   ns.Skin.Apply("CloseButton", frame.Close)
   if type(frame.Close) == "table" and frame.Close.SetScript and UI.SecureAction then
     UI.SecureAction(frame.Close, function()
-      if bankMode then return nil end -- no Blizzard window to close: the click closes Guildy itself
+      if bankMode or directMode then return nil end -- no Blizzard window to close: the click closes Guildy itself
       local host = Host()
       local close = host and (host.CloseButton or rawget(_G, "CommunitiesFrameCloseButton"))
       return close and { click = close } or nil
@@ -457,8 +490,8 @@ local function Build()
 
   -- our badge in the header's emblem spot (the drawn tabard is out): 48x48 centred on (40, -42),
   -- OM.Header's emblem geometry (Whitepaper.lua); the roundel is the same W.LOGO the addon list uses
-  frame.Emblem = UI.GuildEmblem(frame, 48)
-  frame.Emblem:SetPoint("CENTER", frame, "TOPLEFT", 40, -42)
+  frame.Emblem = UI.GuildEmblem(frame, 26)
+  frame.Emblem:SetPoint("CENTER", frame, "TOPLEFT", 40, -31)
   frame.Emblem:SetFrameLevel(frame:GetFrameLevel() + 300)
   if frame.Emblem.ok then
     local portrait = frame.PortraitContainer and frame.PortraitContainer.portrait or frame.portrait
@@ -498,8 +531,8 @@ local function Build()
   UpdateTitle()
   -- Olympus Guild: a thin hairline under the title bar (the emblem's right edge to the close button)
   local hair = frame:CreateTexture(nil, "OVERLAY", nil, 2)
-  hair:SetColorTexture(0.420, 0.440, 0.480)
-  UI.OlyHair = hair -- (recoloured when our addon's dark mode applies: UI.Show below)
+  local hc = W.OLY.dark.hair
+  hair:SetColorTexture(hc[1], hc[2], hc[3])
   hair:SetPoint("TOPLEFT", frame, "TOPLEFT", 68, -30)
   hair:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -34, -30)
   hair:SetHeight(1)
@@ -539,7 +572,7 @@ local function Build()
       tab.index = buttons
       tab.button = W.Tab(frame, buttons, ns.L[tab.label] or tab.label, function() UI.SelectTab(tab.key) end)
       UI.OptionalAction(tab.button, function()
-        if bankMode then return nil end -- no Blizzard window to pick the guild in
+        if bankMode or directMode then return nil end -- no Blizzard window to pick the guild in
         return UI.Action.SelectGuild(function() UI.SelectTab(tab.key) end)
       end)
     end
@@ -547,13 +580,16 @@ local function Build()
   if rawget(_G, "PanelTemplates_SetNumTabs") then pcall(PanelTemplates_SetNumTabs, frame, buttons) end
   for key, on in pairs(UI.tabFlash) do UI.SetTabFlash(key, on) end
 
+  FitTabs()
   W.ResizeGrip(frame, function() SavePosition() end)
   frame:SetScript("OnSizeChanged", function()
+    FitTabs()
     PlaceHost()
     if current and current.view and current.view.OnResize then ns.SafeCall(current.view.OnResize, current.view) end
   end)
   -- (no sounds of its own: Blizzard's window plays its open and close sounds)
   frame:SetScript("OnHide", function()
+    if directMode then DirectMode(false) end
     if UI.HideOverlay then UI.HideOverlay() end
     if UI.HideOptions then UI.HideOptions() end -- the options are a window of their own (UI/Options.lua)
     if bankMode then -- the next opening with J comes back to where the window was before the banker
@@ -640,7 +676,7 @@ function UI.Content()
 end
 
 function UI.SelectTab(key)
-  if noGuild and byKey.communities and not (byKey[key] and byKey[key].side) then key = "communities" end
+  if key ~= "olympus" and key ~= "blacklist" and noGuild and byKey.communities and not (byKey[key] and byKey[key].side) then key = "communities" end
   local tab = byKey[key]
   if not tab or not frame then return end
   if page then
@@ -716,7 +752,7 @@ function UI.SetTabFlash(key, on)
       self.elapsed = (self.elapsed + (elapsed or 0)) % FLASH_PERIOD
       local wave = math.abs(math.sin(self.elapsed / FLASH_PERIOD * math.pi))
       local mode
-      if W.OLY then mode = (W.OlyDark and W.OlyDark()) and W.OLY.dark or W.OLY.light end
+      if W.OLY then mode = W.OLY.dark end
       local heading = mode and mode.heading or { 0.840, 0.850, 0.870 }
       local muted = mode and mode.muted or heading
       if bar then
@@ -757,8 +793,8 @@ end
 -- shows the communities. Joining a guild brings them back (and the chat, when the communities were forced).
 local function LayoutTabs()
   -- side tabs: guild, communities; without a guild the communities in the guild tab's place
-  frame.GuildTab:SetShown(not noGuild and not bankMode)
-  frame.CommunitiesTab:SetShown(not bankMode)
+  frame.GuildTab:SetShown(not noGuild and not bankMode and not directMode)
+  frame.CommunitiesTab:SetShown(not bankMode and not directMode)
   frame.CommunitiesTab:ClearAllPoints()
   if noGuild then
     frame.CommunitiesTab:SetPoint("TOPLEFT", frame, "TOPRIGHT", 0, -60)
@@ -769,15 +805,16 @@ local function LayoutTabs()
   for i, tab in ipairs(tabs) do
     local button = tab.button
     if button then
-      button:SetShown(not noGuild)
-      if not button.anchored then
-        button.anchored = true
+      button:SetShown(not noGuild or tab.key == "olympus" or tab.key == "blacklist")
+      if button.unguilded ~= noGuild then
+        button.unguilded = noGuild
+        button:ClearAllPoints()
         -- the strip INSIDE the window, directly under the header hairline: our main window's
         -- tab strip (Shell.lua). First chip clear of the emblem, 4px pitch like the main window.
         if tab.index == 1 then
           button:SetPoint("TOPLEFT", frame, "TOPLEFT", 68, -34)
         else
-          local previous = tabs[i - 1].button
+          local previous = noGuild and byKey.olympus.button or tabs[i - 1].button
           button:SetPoint("LEFT", previous, "RIGHT", 4, 0)
         end
       end
@@ -791,7 +828,7 @@ local function UpdateGuildState()
   noGuild = not IsInGuild()
   LayoutTabs()
   if not frame:IsShown() then return end
-  if noGuild and not (current and current.side) then
+  if noGuild and not (current and (current.side or current.key == "olympus" or current.key == "blacklist")) then
     forcedCommunities = true
     UI.SelectTab("communities")
   elseif was and not noGuild and forcedCommunities then
@@ -892,7 +929,8 @@ local function Embed()
     local dialog = rawget(host, key)
     if type(dialog) == "table" and dialog.SetIgnoreParentAlpha then dialog:SetIgnoreParentAlpha(true) end
     -- Olympus: their own backdrop art goes too (they sit over our ink window)
-    for _, part in ipairs({ rawget(dialog, "NineSlice"), rawget(dialog, "Bg") }) do
+    for _, keyName in ipairs({ "NineSlice", "Bg" }) do
+      local part = type(dialog) == "table" and rawget(dialog, keyName)
       if type(part) == "table" and part.SetAlpha then pcall(part.SetAlpha, part, 0) end
     end
   end
@@ -958,6 +996,7 @@ end
 -- communities without a guild
 local function Open()
   if not frame then Build() end
+  if directMode then DirectMode(false) end
   if bankMode then -- J at the banker: from here on the whole window
     bankMode = nil
     lastTab = "bank"
@@ -999,6 +1038,7 @@ local function HookHost()
     -- Options, General: J opens Blizzard's own window; Guildy's window is not even built until its
     -- Guildy tab is clicked (GitHub issue #6). Everything else, sharing included, works as always.
     if ns.Settings().blizzardWindow then
+      if directMode then frame:Hide() end
       UI.ShowBlizzard(nil, true)
       return
     end
@@ -1041,14 +1081,6 @@ end)
 -- micro button): opening it from addon code would taint it. Called while it is open, this brings
 -- Guildy back; otherwise it says how to open it.
 function UI.Show()
-  -- Olympus Guild: our addon's dark mode decides the palette (re-applied on every show)
-  if W.OlyApplyTheme then pcall(W.OlyApplyTheme) end
-  if UI.OlyHair then
-    local hc = ((W.OlyDark and W.OlyDark()) and W.OLY.dark or W.OLY.light).hair
-    pcall(UI.OlyHair.SetColorTexture, UI.OlyHair, hc[1], hc[2], hc[3])
-  end
-  -- the flat ink shell (skin fallback, UI/Skin.lua) follows the dark mode with it
-  if ns.Skin.OlyWindowRefresh and frame then pcall(ns.Skin.OlyWindowRefresh, frame) end
   local host = Host()
   if host and host:IsShown() then
     blizzardMode = nil
@@ -1056,6 +1088,35 @@ function UI.Show()
   else
     ns.Print(ns.WithGuildKey(ns.L.OPEN_WITH_J))
   end
+end
+
+-- Commands use the same frame and tab registry even before Blizzard_Communities
+-- has loaded. Never open that protected panel from addon code.
+function UI.OpenGuildTab(key)
+  if not byKey[key] or byKey[key].side then return end
+  if key ~= "olympus" and key ~= "blacklist" and not IsInGuild() then
+    ns.Print("Join a guild to use this tab.")
+    return
+  end
+  local host = Host()
+  if host and host:IsShown() and (blizzardMode or not UI.IsShown()) then
+    blizzardMode = nil
+    Open()
+  elseif not UI.IsShown() then
+    if not frame then Build() end
+    DirectMode(true)
+    if frame:GetParent() ~= UIParent then frame:SetParent(UIParent) end
+    frame:SetIgnoreParentAlpha(false)
+    frame:SetFrameStrata("MEDIUM")
+    frame:SetFrameLevel(5)
+    noGuild = not IsInGuild()
+    UpdateTitle()
+    LayoutTabs()
+    LinkTabsForGamepad()
+    frame:Show()
+  end
+  UI.SelectTab(key)
+  return UI.TabView(key)
 end
 
 -- At the guild banker (Game/Bank.lua): Guildy on its Bank tab beside the bank, unless switched off
@@ -1072,6 +1133,7 @@ function UI.ShowAtBank()
   end
   if InCombatLockdown() then return end
   if not frame then Build() end
+  if directMode then UI.SelectTab("bank") return end
   if not bankMode then tabBeforeBank = lastTab end
   bankMode = true
   if frame:GetParent() ~= UIParent then frame:SetParent(UIParent) end
@@ -1091,13 +1153,13 @@ function UI.HideAtBank()
 end
 
 function UI.AtBank()
-  return bankMode == true
+  return bankMode == true or directMode == true
 end
 
 -- Closes Blizzard's window and Guildy with it (Guildy's close button normally clicks Blizzard's own)
 function UI.Hide()
   local host = Host()
-  if host and host:IsShown() then host:Hide() elseif frame then frame:Hide() end
+  if directMode and frame then frame:Hide() elseif host and host:IsShown() then host:Hide() elseif frame then frame:Hide() end
 end
 
 function UI.Toggle()

@@ -1,12 +1,5 @@
--- The "Stats" tab: the statistics of our own addon (Olympus Mytikas) as first-class panels of the
--- guild window. Our main window carries the same numbers on its statistics page; this tab is meant
--- to replace that page, so everything it shows lives here - drawn the way the census draws its
--- charts: flat ink panels, hairline borders, bars and columns, our selawik faces, no game art.
--- The data comes from the addon's own tables (KillOnSightDB, OlympusMytikasDB.guildStats) and from
--- the addon's namespace (_G.OlympusMytikas): the layer part of a kill, the monthly hunter pool, the
--- version a member was last seen running. Every read is guarded: a fresh install or a member without
--- our addon sees quiet "no data yet" panels and nothing breaks. What the census and the other tabs
--- already show (levels, classes, last online, joins and leaves, ranks, the bank) is NOT repeated.
+-- Guild trends and KoS results. Overview, Ranks and Bank own the roster,
+-- permission and transaction details. The Hunter Board owns monthly standings.
 local _, ns = ...
 local W = ns.Widgets
 local UI = ns.UI
@@ -16,10 +9,10 @@ local UI = ns.UI
 ns.LocaleTables = ns.LocaleTables or {}
 ns.LocaleTables.enUS = ns.LocaleTables.enUS or {}
 ns.LocaleTables.enUS.TAB_STATS = "Stats"
-ns.LocaleTables.enUS.STATS_HINT = "our addon's numbers - refreshed when the tab opens"
+ns.LocaleTables.enUS.STATS_HINT = "Kill on Sight and guild trends"
 ns.LocaleTables.enUS.STATS_NO_DATA = "no data yet"
 ns.LocaleTables.enUS.STATS_BOARD_HINT = "the shared Kill on Sight board"
-ns.LocaleTables.enUS.STATS_HUNTERS = "top hunters on the current board"
+ns.LocaleTables.enUS.STATS_HUNTERS = "top hunters this month"
 ns.LocaleTables.enUS.STATS_LAYERS_HINT = "where the guild died: layer of the kill"
 ns.LocaleTables.enUS.STATS_ZONES_HINT = "where the hunted were spotted"
 ns.LocaleTables.enUS.STATS_KILLERS_HINT = "the killers, by their class"
@@ -61,63 +54,26 @@ for _, classFile in ipairs(CLASSES) do CLASS_SET[classFile] = true end
 -- small helpers
 -- -------------------------------------------------------------------------------------------
 
--- Our palette for the mode in force, read LIVE from OlympusMytikasDB.darkMode (W.OlyDark). The
--- triples are our own literals (the Whitepaper values), NOT W.OLY.dark/W.OLY.light: Widgets
--- aliases W.GOLD to dark.accent and W.PARCHMENT to dark.heading and mutates those tables in
--- place on a theme pass (OlySet), so after a light pass W.OLY.dark.heading/accent hold the
--- LIGHT values - near-black segments, fills and counts on the dark card (the dark-on-dark
--- report). Resolving our tokens here, by the live boolean only, keeps every graph element in
--- the mode it is drawn in, whatever state the shared slots are in.
-local PALETTES = {
-  dark = {
-    heading = { 0.840, 0.850, 0.870 }, muted = { 0.620, 0.650, 0.690 },
-    accent = { 0.620, 0.650, 0.690 }, soft = { 0.580, 0.600, 0.640 },
-    hair = { 0.420, 0.440, 0.480 }, track = { 0.100, 0.105, 0.120 },
-    card = { 0.160, 0.170, 0.200 }, barfill = { 0.550, 0.580, 0.640 },
-  },
-  light = {
-    heading = { 0.078, 0.082, 0.090 }, muted = { 0.450, 0.470, 0.500 },
-    accent = { 0.450, 0.470, 0.500 }, soft = { 0.500, 0.520, 0.550 },
-    hair = { 0.835, 0.845, 0.855 }, track = { 0.078, 0.082, 0.090 },
-    card = { 1, 1, 1 }, barfill = { 0.078, 0.082, 0.090 },
-  },
-}
-
-local function Mode()
-  if W.OlyDark() then return PALETTES.dark end
-  return PALETTES.light
-end
-
 local function Heading()
-  -- the mode's own INK token: light-grey on the dark window, near-black on the paper
-  local p = Mode().heading
+  local p = W.OLY.dark.heading
   return p[1], p[2], p[3]
 end
 
--- The SUB token (muted): the 0.620 family in dark mode, the 0.450 family on the white card.
--- (The light "accent" slot is the hairline grey 0.835 - invisible as text on paper - so
--- sub-labels never read it.)
 local function Accent()
-  local a = Mode().muted
+  local a = W.OLY.dark.muted
   return a[1], a[2], a[3]
 end
 
--- The graph bar-fill token (BARFILL): mid-slate against the dark card/track, near-black on paper.
 local function BarFill()
-  local p = Mode().barfill
+  local p = W.OLY.dark.barfill
   return p[1], p[2], p[3]
 end
 
--- The stacked bars' per-segment alpha steps: the falling steps read on the paper (near-black ink
--- over the white card), but on the dark card the faintest steps wash out into the card's own
--- value - the unknown-layer / outdated / more-layers segments vanish against it. Dark mode lifts
--- every step below the full one so each segment still reads against the dark card; light mode
--- keeps the drawn values. Resolved at draw time from the live mode, never stored.
+-- Lift faint segments to keep them visible against the dark card.
 -- (ascending thresholds: SegAlpha returns the first step whose drawn alpha covers the input)
 local SEG_DARK_ALPHA = { { 0.16, 0.30 }, { 0.28, 0.42 }, { 0.40, 0.54 }, { 0.58, 0.68 }, { 0.78, 0.84 } }
 local function SegAlpha(a)
   a = tonumber(a) or 1
-  if not W.OlyDark() then return a end
   if a >= 0.95 then return 1 end
   for _, step in ipairs(SEG_DARK_ALPHA) do
     if a <= step[1] then return step[2] end
@@ -125,14 +81,7 @@ local function SegAlpha(a)
   return a
 end
 
--- The graph hovers' text: the game's own tooltip ground stays dark in BOTH modes (we only hide
--- its borders, we never re-paper it - the same tooltip the other tabs' hovers draw onto), so the
--- tip lines always keep the dark heading ink, whichever mode the window stands in and whatever
--- state W.OLY.dark.heading is in after a theme pass (see Mode): the literal triple, never the
--- shared table and never the light mode's paper ink.
-local function TipInk()
-  return 0.840, 0.850, 0.870
-end
+local TipInk = Heading
 
 -- The roster key our addon matches members by (Shell.lua's SweepKey): lower, realm off, trimmed.
 local function SweepKey(name)
@@ -200,23 +149,23 @@ local function ClassLabel(classFile)
   return classFile
 end
 
--- Gold as our pages print it: whole coins ("123g").
+-- Keep the silver share visible even when a single bounty pays less than 1g.
 local function Gold(copper)
-  return math.floor((tonumber(copper) or 0) / 10000) .. "g"
+  return ns.Money(tonumber(copper) or 0)
 end
 
 -- -------------------------------------------------------------------------------------------
 -- the data: one guarded walk over everything our statistics page reads
 -- -------------------------------------------------------------------------------------------
 --
--- Mirrors the reads of our main window's statistics page (Shell.lua, the "stats" page):
---   board rows   KillOnSightDB.scopes[*].entries - tracked/live/permanent/funded, hunter claims,
+-- Data sources:
+--   board rows   KillOnSightDB.scopes[*].entries - tracked/live/permanent/funded,
 --                the spot's map (danger zones), the killer's class (entry.class is the killer's,
 --                the row is created from the killer of a guild death)
 --   death feed   KillOnSightDB.scopes[*].deaths - kill layers through om.LayerPart, deduplicated
 --                by at|kguid|vname exactly like our page
 --   month pool   om.FundForMonth("YYYY-MM") - the 70% that went to the hunters of a month
---   guild bank   OlympusMytikasDB.guildStats - tenure, level gains, online peaks, retention
+--   guild history   OlympusMytikasDB.guildStats - tenure, level gains, online peaks, retention
 --                cohorts, the guild log audit of this month
 --   roster       GetGuildRosterInfo - who is still here (tenure, retention), surnames (alt
 --                families), achievement points
@@ -224,11 +173,10 @@ end
 local function Collect()
   local data = {}
   local om = rawget(_G, "OlympusMytikas")
-  data.om = om
 
   -- the kill board ------------------------------------------------------------------------
   local tracked, live, perm, funded = 0, 0, 0, 0
-  local zones, zoneNames, classCounts, hunters = {}, {}, {}, {}
+  local zones, zoneNames, classCounts = {}, {}, {}
   local db = rawget(_G, "KillOnSightDB")
   local scopes = type(db) == "table" and type(db.scopes) == "table" and db.scopes or nil
   if type(scopes) == "table" then
@@ -242,11 +190,6 @@ local function Collect()
             funded = funded + f
             if f > 0 and not e.paid and not e.refunded and not e.refundDue then live = live + 1 end
             if e.kos then perm = perm + 1 end
-            if type(e.claims) == "table" then
-              for _, who in ipairs(e.claims) do
-                if type(who) == "string" and who ~= "" then hunters[who] = (hunters[who] or 0) + 1 end
-              end
-            end
             if type(e.spot) == "table" and e.spot.map then
               local zid = tostring(e.spot.map)
               zones[zid] = (zones[zid] or 0) + 1
@@ -273,13 +216,8 @@ local function Collect()
   end
   data.tracked, data.live, data.perm, data.funded = tracked, live, perm, funded
 
-  local hunterList = {}
-  for who, n in pairs(hunters) do hunterList[#hunterList + 1] = { name = who, n = n } end
-  table.sort(hunterList, function(a, b)
-    if a.n ~= b.n then return a.n > b.n end
-    return tostring(a.name) < tostring(b.name)
-  end)
-  data.hunters = hunterList
+  -- The same completed bounties and tie-break order as the monthly award.
+  data.hunters = ns.BoardRanks()
 
   local zoneList = {}
   for zid, n in pairs(zones) do zoneList[#zoneList + 1] = { name = zoneNames[zid] or ("Map " .. zid), n = n } end
@@ -333,7 +271,7 @@ local function Collect()
   if months and om and type(om.FundForMonth) == "function" then
     for _, key in ipairs(months) do
       local okP, v = pcall(om.FundForMonth, key)
-      pool[#pool + 1] = { key = key, value = math.floor((tonumber(v) or 0) / 10000) }
+      pool[#pool + 1] = { key = key, value = okP and (tonumber(v) or 0) or 0 }
     end
   end
   data.pool, data.poolMonth = pool, thisMonth
@@ -556,7 +494,7 @@ local function Bars(box, n, labelWidth, countWidth)
     local row = rows[i]
     if not row then return end
     if label then
-      local hr, hg, hb = Heading() -- resolved at every call: the palette follows the live mode
+      local hr, hg, hb = Heading()
       row:SetData(label, value, max, r or hr, g or hg, b or hb)
       -- the fill takes the BARFILL token, not the heading ink the label wears: SetData paints
       -- label and fill from the same r,g,b, and in dark mode the heading ink (0.840, near-white
@@ -592,7 +530,7 @@ end
 -- A column chart: n flat columns with their track behind them, the count on top of the fill and
 -- a caption under the column; every column brightens on hover and can carry a tooltip.
 local function VBars(box, n)
-  local trk = Mode().track
+  local trk = W.OLY.dark.track
   local cols = {}
   for i = 1, n do
     local col = ns.CreateFrame("Button", nil, box)
@@ -676,7 +614,7 @@ end
 -- SegAlpha), a legend of chips under it, and an invisible hover button over
 -- every segment that names it. The track stays hidden until data fills it.
 local function Stack(box)
-  local hair = Mode().hair
+  local hair = W.OLY.dark.hair
   local track = ns.CreateFrame("Frame", nil, box)
   track:Hide()
   local edges = {}
@@ -819,14 +757,8 @@ end
 -- -------------------------------------------------------------------------------------------
 -- the palette, re-resolved on every refresh
 -- -------------------------------------------------------------------------------------------
--- The tab paints most of its colours once, while it is built; a mode toggle (or a tab built
--- before the saved variables were read) would leave the other mode's colours behind - the
--- dark-on-dark report. Retint repaints every colour the tab owns from the palette as it stands
--- NOW (OlympusMytikasDB.darkMode, read live through W.OlyDark); the per-refresh fills (the bar
--- rows, the segments, the columns) resolve their colours inside their own Set/Fill calls, and the
--- segments' alpha steps lift in dark mode at draw time (SegAlpha).
 local function Retint(view)
-  local m = Mode()
+  local m = W.OLY.dark
   local hr, hg, hb = m.heading[1], m.heading[2], m.heading[3] -- headings, counts, big numbers
   local ar, ag, ab = m.muted[1], m.muted[2], m.muted[3]     -- labels, sub-text, legend chips
   local tr, tg, tb = m.track[1], m.track[2], m.track[3]      -- the recessed chart tracks
@@ -920,7 +852,7 @@ local function Build(panel)
   -- the kill board, the kill layers, the danger zones ------------------------------------------
   local boardBox = Panel(content, "Kill board", "STATS_BOARD_HINT")
   view.BoardTiles = { Tile(boardBox), Tile(boardBox), Tile(boardBox), Tile(boardBox) }
-  view.Hunters = Bars(boardBox, 5, 120, 44)
+  view.Hunters = Bars(boardBox, 5, 150, 70)
 
   local layersBox = Panel(content, "Kill layers", "STATS_LAYERS_HINT")
   view.Stack = Stack(layersBox)
@@ -1051,32 +983,31 @@ local function Build(panel)
     view.AchSum:SetPoint("RIGHT", achBox, "RIGHT", -PAD, 0)
   end
 
-  function view:Refresh()
-    Retint(self) -- the palette re-resolved from OlympusMytikasDB.darkMode on every refresh
+  local snapshot
+  function view:Refresh(resizing)
+    Retint(self)
     self:Layout()
-    local ok, data = pcall(Collect)
-    data = (ok and type(data) == "table") and data or {}
+    if resizing ~= true or not snapshot then
+      local ok, result = pcall(Collect)
+      snapshot = ok and type(result) == "table" and result or nil
+    end
+    local data = snapshot or {}
 
     -- kill board -----------------------------------------------------------------------------
-    local hasBoard = (data.tracked or 0) > 0
+    local hasBoard = (data.tracked or 0) > 0 or (data.hunters and #data.hunters > 0)
     boardBox:SetEmpty(not hasBoard)
     local tiles = view.BoardTiles
     if tiles[1] then tiles[1]:Set(tostring(data.tracked or 0), L.STATS_TRACKED) end
     if tiles[2] then tiles[2]:Set(tostring(data.live or 0), L.STATS_LIVE) end
     if tiles[3] then tiles[3]:Set(tostring(data.perm or 0), L.STATS_PERM) end
     if tiles[4] then tiles[4]:Set(Gold(data.funded), L.STATS_FUNDED) end
-    local maxHunter = 1
+    local ranks = data.hunters or {}
+    local maxHunter = ranks[1] and ranks[1].count or 1
     for i = 1, 5 do
-      local h = data.hunters and data.hunters[i] or nil
-      if h then maxHunter = math.max(maxHunter, h.n) end
-    end
-    local sn = data.om and type(data.om.ShortName) == "function" and data.om.ShortName or nil
-    for i = 1, 5 do
-      local h = data.hunters and data.hunters[i] or nil
+      local h = ranks[i]
       if h then
-        local name = sn and (select(2, pcall(sn, tostring(h.name)))) or tostring(h.name)
-        view.Hunters:Set(i, tostring(name or h.name), h.n, maxHunter,
-          tostring(h.n) .. (h.n == 1 and " kill" or " kills"))
+        view.Hunters:Set(i, ns.ShortName(h.who), h.count, maxHunter,
+          tostring(h.count) .. (h.count == 1 and " kill" or " kills"))
       else
         view.Hunters:Set(i, nil)
       end
@@ -1166,13 +1097,13 @@ local function Build(panel)
       for _, e in ipairs(data.pool or {}) do
         if e.key == data.poolMonth then this = e.value end
       end
-      poolTiles[1]:Set(this .. "g", L.STATS_POOL)
+      poolTiles[1]:Set(Gold(this), L.STATS_POOL)
       poolTiles[2]:Set(Gold(data.funded), L.STATS_FUNDED)
       poolTiles[3]:Set(tostring(data.live or 0), L.STATS_LIVE)
     end
     for i, e in ipairs(data.pool or {}) do
       if i <= 6 then
-        view.PoolBars:Set(i, e.value, poolMax, tostring(e.value), BarFill())
+        view.PoolBars:Set(i, e.value, poolMax, Gold(e.value), BarFill())
         view.PoolBars:Label(i, e.key:sub(6, 7) .. "/" .. e.key:sub(3, 4))
       end
     end
@@ -1310,9 +1241,9 @@ local function Build(panel)
     end
   end
 
-  function view:OnResize() self:Refresh() end
+  function view:OnResize() self:Refresh(true) end
 
   return view
 end
 
-UI.RegisterTab("stats", 12, "TAB_STATS", Build)
+UI.RegisterTab("stats", 11, "TAB_STATS", Build)

@@ -19,88 +19,22 @@ _G.OlympusMytikas = OM
 OlympusMytikasLoaded = true
 
 -- ---------------------------------------------------------------- theme
-OM.PAPER = { 0.949, 0.953, 0.961 }   -- the panel
-OM.HAIR  = { 0.835, 0.845, 0.855 }   -- card edges
-OM.INK   = { 0.078, 0.082, 0.090 }   -- primary text / filled buttons
-OM.SUB   = { 0.450, 0.470, 0.500 }   -- secondary text
-OM.SOFT  = { 0.50, 0.52, 0.55 }   -- hints (dark enough to read on paper)
-OM.LIVE  = { 0.05, 0.45, 0.12 }      -- the one colour accent (dark green)
-OM.CARD  = { 1, 1, 1 }              -- card and ghost-button faces (dark grey in dark mode)
-OM.ONINK = { 0.98, 0.98, 0.99 }     -- text on INK-filled buttons
-OM.BADGE = { 0.078, 0.082, 0.090 }   -- number-badge fill (slate in dark mode, never blinding white)
-OM.BARFILL = { 0.078, 0.082, 0.090 } -- graph bar fill (mid-slate in dark mode, not near-white)
-OM.PAPER_ART = "Interface\\AddOns\\OlympusMytikas\\Media\\paper-topo"
-OM.PAPER_ART_DARK = "Interface\\AddOns\\OlympusMytikas\\Media\\paper-topo-dark"
+OM.PAPER = { 0.100, 0.105, 0.120 }
+OM.INK = { 0.840, 0.850, 0.870 }
+OM.BADGE = { 0.380, 0.400, 0.440 }
+OM.SUB = { 0.620, 0.650, 0.690 }
+OM.SOFT = { 0.580, 0.600, 0.640 }
+OM.HAIR = { 0.420, 0.440, 0.480 }
+OM.CARD = { 0.160, 0.170, 0.200 }
+OM.ONINK = { 0.080, 0.080, 0.100 }
+OM.LIVE = { 0.250, 0.650, 0.300 }
+OM.PAPER_ART = "Interface\\AddOns\\OlympusMytikas\\Media\\paper-topo-dark"
 OM.LOGO_ART  = "Interface\\AddOns\\OlympusMytikas\\Media\\olympus-logo"
-OM.WORDMARK_ART = "Interface\\AddOns\\OlympusMytikas\\Media\\olympus-wordmark"   -- wide lockup: wordmark over the mountains
-OM.WORDMARK_ART_DARK = "Interface\\AddOns\\OlympusMytikas\\Media\\olympus-wordmark-dark"
-OM.PILL_ON   = "Interface\\AddOns\\OlympusMytikas\\Media\\pill-on"
-OM.PILL_OFF  = "Interface\\AddOns\\OlympusMytikas\\Media\\pill-off"
-OM.PILL_ON_DARK = "Interface\\AddOns\\OlympusMytikas\\Media\\pill-on-dark"
-OM.PILL_OFF_DARK = "Interface\\AddOns\\OlympusMytikas\\Media\\pill-off-dark"
+OM.WORDMARK_ART = "Interface\\AddOns\\OlympusMytikas\\Media\\olympus-wordmark-dark"
+OM.PILL_ON = "Interface\\AddOns\\OlympusMytikas\\Media\\pill-on-dark"
+OM.PILL_OFF = "Interface\\AddOns\\OlympusMytikas\\Media\\pill-off-dark"
 OM.BODY_FONT = "Interface\\AddOns\\OlympusMytikas\\Media\\Fonts\\selawik.ttf"
 OM.BOLD_FONT = "Interface\\AddOns\\OlympusMytikas\\Media\\Fonts\\selawikb.ttf"
-
-OM.DARK = false
-
-local function ThemeSet(t, r, g, b) t[1], t[2], t[3] = r, g, b end
-
--- Dark mode flips the theme tables in place (pages hold references to
--- them, so everything built afterwards follows). Saved account-wide in
--- OlympusMytikasDB; applied on the next UI reload (the toggle reloads).
-function OM.ApplyTheme()
-	local db = _G.OlympusMytikasDB
-	OM.DARK = type(db) == "table" and db.darkMode == true
-	if OM.DARK then
-		ThemeSet(OM.PAPER, 0.100, 0.105, 0.120)
-		ThemeSet(OM.INK,   0.840, 0.850, 0.870)
-		ThemeSet(OM.BADGE, 0.380, 0.400, 0.440)
-		ThemeSet(OM.SUB,   0.620, 0.650, 0.690)
-		ThemeSet(OM.SOFT,  0.580, 0.600, 0.640)
-		ThemeSet(OM.HAIR,  0.420, 0.440, 0.480)
-		ThemeSet(OM.BARFILL, 0.550, 0.580, 0.640)
-		ThemeSet(OM.CARD,  0.160, 0.170, 0.200)
-		ThemeSet(OM.ONINK, 0.080, 0.080, 0.100)
-		ThemeSet(OM.LIVE,  0.250, 0.650, 0.300)
-	else
-		ThemeSet(OM.PAPER, 0.949, 0.953, 0.961)
-		ThemeSet(OM.INK,   0.078, 0.082, 0.090)
-		ThemeSet(OM.BADGE, 0.078, 0.082, 0.090)
-		ThemeSet(OM.SUB,   0.450, 0.470, 0.500)
-		ThemeSet(OM.SOFT,  0.500, 0.520, 0.550)
-		ThemeSet(OM.HAIR,  0.835, 0.845, 0.855)
-		ThemeSet(OM.BARFILL, 0.078, 0.082, 0.090)
-		ThemeSet(OM.CARD,  1, 1, 1)
-		ThemeSet(OM.ONINK, 0.98, 0.98, 0.99)
-		ThemeSet(OM.LIVE,  0.05, 0.45, 0.12)
-	end
-	return OM.DARK
-end
-
-function OM.SetDarkMode(on)
-	_G.OlympusMytikasDB = _G.OlympusMytikasDB or {}
-	_G.OlympusMytikasDB.darkMode = on and true or false
-	OM.ApplyTheme()
-	return OM.DARK
-end
-
-function OM.ToggleDarkMode(force)
-	local cur = type(_G.OlympusMytikasDB) == "table" and _G.OlympusMytikasDB.darkMode == true
-	local nxt
-	if force == "on" or force == "true" or force == true then nxt = true
-	elseif force == "off" or force == "false" or force == false then nxt = false
-	else nxt = not cur end
-	OM.SetDarkMode(nxt)
-	OM.Say("dark mode " .. (nxt and "ON" or "OFF"))
-	if type(OM.OnThemeChanged) == "function" and pcall(OM.OnThemeChanged) then
-		-- the shell rebuilt live; no reload needed
-	elseif type(_G.ReloadUI) == "function" then
-		_G.ReloadUI()
-	else
-		OM.Say("type /reload to apply it everywhere")
-	end
-	return nxt
-end
 
 -- ---------------------------------------------------------------- fonts
 -- A font file this client refuses must never kill the window build. Probe
@@ -230,7 +164,7 @@ function OM.ApplyPaper(f)
 	f.koFill:SetColorTexture(OM.PAPER[1], OM.PAPER[2], OM.PAPER[3])
 	f.koPage = f:CreateTexture(nil, "BACKGROUND", nil, 1)
 	f.koPage:SetAllPoints(f)
-	pcall(f.koPage.SetTexture, f.koPage, OM.DARK and OM.PAPER_ART_DARK or OM.PAPER_ART)
+	pcall(f.koPage.SetTexture, f.koPage, OM.PAPER_ART)
 	return f
 end
 
@@ -317,11 +251,11 @@ function OM.Button(parent, text, w, h, style)
 	local function paint(hover)
 		local ink = OM.INK
 		if styleNow == "pill-on" then
-			b.bg:SetTexture(OM.DARK and OM.PILL_ON_DARK or OM.PILL_ON)
+			b.bg:SetTexture(OM.PILL_ON)
 			fs:SetTextColor(0.98, 0.98, 0.99)
 			for i = 1, #edgeTex do edgeTex[i]:Hide() end
 		elseif styleNow == "pill-off" then
-			b.bg:SetTexture(OM.DARK and OM.PILL_OFF_DARK or OM.PILL_OFF)
+			b.bg:SetTexture(OM.PILL_OFF)
 			fs:SetTextColor(ink[1], ink[2], ink[3])
 			for i = 1, #edgeTex do edgeTex[i]:Hide() end
 		elseif styleNow == "primary" or styleNow == "chip-on" then
@@ -370,7 +304,6 @@ function OM.Window(name, w, h, strata)
 	f:SetScript("OnDragStart", function(self) self:StartMoving() end)
 	f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
 	f:Hide()
-	OM.ApplyTheme()
 	OM.ApplyPaper(f)
 	OM.HairEdges(f, OM.HAIR, 2)
 	if type(UISpecialFrames) == "table" then

@@ -4,155 +4,19 @@
 local _, ns = ...
 local W = ns.Widgets
 
--- Olympus Guild: the palette is read live. W.Text and W.Box freeze the mode's colours when a
--- page is built (UI/Widgets.lua resolves the mode once), so a theme toggle left every page
--- already built in the other mode's ink: the dark mode's near-black text over the dark paper.
--- The labels carry no slot of their own, so the repaint reads each text's colour back, matches
--- it against OUR two palettes and repaints it in the same slot of the CURRENT mode
--- (OlympusMytikasDB.darkMode, read live). Colours of their own - class, rarity, the greens and
--- oranges of state - match no palette slot and are left alone. W.Box cards are matched by their
--- hairline border, the floating panels by their accent border over a paper fill. Shared by our
--- UI files (the first one loaded defines it; every page repaints when it shows or the mode turns).
-local Tint = ns.OlyTint
-if not Tint then
-  Tint = { watch = {} }
-  ns.OlyTint = Tint
-  local SLOTS = { "heading", "muted", "accent", "soft" }
-  local EPS = 2 / 255 -- (colours are kept as 8-bit values: a match must survive the rounding)
-
-  local function Palettes()
-    if not (W and W.OLY and W.OLY.dark and W.OLY.light and W.OlyDark) then return nil end
-    return W.OLY.dark, W.OLY.light, W.OlyDark() and W.OLY.dark or W.OLY.light
-  end
-
-  local function Same(c, r, g, b)
-    return c ~= nil and math.abs(c[1] - r) < EPS and math.abs(c[2] - g) < EPS and math.abs(c[3] - b) < EPS
-  end
-
-  -- which palette slot a text colour stands for (nil: a colour of its own - never repainted)
-  local function RoleOf(dark, light, r, g, b)
-    for _, slot in ipairs(SLOTS) do
-      if Same(dark[slot], r, g, b) or Same(light[slot], r, g, b) then return slot end
-    end
-    return nil
-  end
-
-  local function RepaintText(text, mode, dark, light)
-    if type(text.GetTextColor) ~= "function" or type(text.SetTextColor) ~= "function" then return end
-    local ok, r, g, b = pcall(text.GetTextColor, text)
-    if not ok or type(r) ~= "number" then return end
-    local slot = RoleOf(dark, light, r, g, b)
-    if slot and mode[slot] then
-      local c = mode[slot]
-      text:SetTextColor(c[1], c[2], c[3])
-    end
-  end
-
-  -- W.Box: a hairline border over a card fill; the floating panels: an accent border over paper
-  local function RepaintBox(frame, mode, dark, light)
-    if type(frame.GetBackdropBorderColor) ~= "function" or type(frame.GetBackdropColor) ~= "function" then return end
-    local ok, br, bg, bb, ba = pcall(frame.GetBackdropBorderColor, frame)
-    if not ok or type(br) ~= "number" then return end
-    local ok2, fr, fg, fb, fa = pcall(frame.GetBackdropColor, frame)
-    if not ok2 or type(fr) ~= "number" then return end
-    if (Same(dark.hair, br, bg, bb) or Same(light.hair, br, bg, bb))
-      and (Same(dark.card, fr, fg, fb) or Same(light.card, fr, fg, fb)) then
-      frame:SetBackdropColor(mode.card[1], mode.card[2], mode.card[3], fa or 1)
-      frame:SetBackdropBorderColor(mode.hair[1], mode.hair[2], mode.hair[3], ba or 1)
-    elseif (Same(dark.accent, br, bg, bb) or Same(light.accent, br, bg, bb))
-      and (Same(dark.ground, fr, fg, fb) or Same(light.ground, fr, fg, fb)) then
-      frame:SetBackdropColor(mode.ground[1], mode.ground[2], mode.ground[3], fa or 1)
-      frame:SetBackdropBorderColor(mode.accent[1], mode.accent[2], mode.accent[3], ba or 1)
-    end
-  end
-
-  -- a frame with everything under it: its own card, its own texts, then every child
-  local function Walk(frame, mode, dark, light)
-    RepaintBox(frame, mode, dark, light)
-    local ok, regions = pcall(frame.GetRegions, frame)
-    if ok and type(regions) == "table" then
-      for _, region in ipairs(regions) do
-        if type(region) == "table" then RepaintText(region, mode, dark, light) end
-      end
-    end
-    local okKids, kids = pcall(frame.GetChildren, frame)
-    if okKids and type(kids) == "table" then
-      for _, child in ipairs(kids) do
-        if type(child) == "table" and child.GetObjectType then Walk(child, mode, dark, light) end
-      end
-    end
-  end
-
-  -- one watched page, with everything it holds
-  function Tint.One(frame)
-    local dark, light, mode = Palettes()
-    if not (dark and light and mode) or type(frame) ~= "table" then return end
-    Walk(frame, mode, dark, light)
-  end
-
-  -- every page ever built (a theme turn repaints them all)
-  function Tint.Run()
-    for i = #Tint.watch, 1, -1 do
-      local frame = Tint.watch[i]
-      if type(frame) ~= "table" or not frame.GetObjectType then
-        table.remove(Tint.watch, i)
-      else
-        Tint.One(frame)
-      end
-    end
-  end
-
-  -- a page tells us about itself once it is built; it repaints whenever it shows again
-  function Tint.Watch(frame)
-    if type(frame) ~= "table" or not frame.GetObjectType or rawget(frame, "OlyTintWatch") then return end
-    rawset(frame, "OlyTintWatch", true)
-    Tint.watch[#Tint.watch + 1] = frame
-    if type(frame.HookScript) == "function" then
-      pcall(frame.HookScript, frame, "OnShow", function() Tint.One(frame) end)
-    end
-  end
-
-  -- our palette application (UI/Widgets.lua) runs on every show and theme turn: repaint with it
-  if W.OlyApplyTheme and not rawget(W, "OlyTintWrapped") then
-    rawset(W, "OlyTintWrapped", true)
-    local base = W.OlyApplyTheme
-    W.OlyApplyTheme = function(...)
-      local ok, dark = pcall(base, ...)
-      pcall(Tint.Run)
-      if ok then return dark end
-    end
-  end
-end
 local UI = ns.UI
 
--- Olympus Guild: the panel texts below resolve their ink LIVE from the current mode, with palette
--- values of our own (the OlyStats pattern). W.Text freezes the build-time mode's colours, and the
--- shared OlyTint repaint matches texts against the shared W.OLY slots - after a light pass those
--- slots held the light ink even in dark mode (the old in-place alias mutation), so the titles, the
--- MOTD and guild-info bodies and the settings labels stayed near-black on the dark card. Our own
--- literals cannot be corrupted that way, and an explicit SetTextColor needs no slot match: the
--- "(empty)" placeholder (an inline |cff run, immune to the fontstring colour) and Blizzard's
--- borrowed edit box (a template colour matching no slot) are covered the same way, in Refresh
--- and in Editor:Begin.
-local INFOPALETTES = {
-  dark = { heading = { 0.840, 0.850, 0.870 }, muted = { 0.620, 0.650, 0.690 }, soft = { 0.580, 0.600, 0.640 } },
-  light = { heading = { 0.078, 0.082, 0.090 }, muted = { 0.450, 0.470, 0.500 }, soft = { 0.500, 0.520, 0.550 } },
-}
-local function OlyMode()
-  if W and W.OlyDark and W.OlyDark() then return INFOPALETTES.dark end
-  return INFOPALETTES.light
-end
 local function ModeHex(slot)
-  local c = OlyMode()[slot]
+  local c = W.OLY.dark[slot]
   return string.format("%02x%02x%02x", math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5),
     math.floor(c[3] * 255 + 0.5))
 end
--- every text this tab owns, repainted in the current mode (titles and bodies in the heading ink,
+-- every text this tab owns, in the dark palette (titles and bodies in the heading ink,
 -- the settings labels in muted, the count and the empty line in soft; the news chips re-resolve
 -- through their own SetValue, which recolours without firing the selection)
 local function Retint(view)
   if type(view) ~= "table" then return end
-  local m = OlyMode()
+  local m = W.OLY.dark
   local hr, hg, hb = m.heading[1], m.heading[2], m.heading[3]
   local mr, mg, mb = m.muted[1], m.muted[2], m.muted[3]
   local sr, sg, sb = m.soft[1], m.soft[2], m.soft[3]
@@ -420,7 +284,7 @@ local function Editor(view, box, kind, label)
     -- Blizzard's edit box wears its template colour (no palette slot matches it): set ours live
     local editBox = container.ScrollFrame and container.ScrollFrame.EditBox
     if editBox and editBox.SetTextColor then
-      local c = OlyMode().heading
+      local c = W.OLY.dark.heading
       pcall(editBox.SetTextColor, editBox, c[1], c[2], c[3])
     end
     self.editing = true
@@ -504,7 +368,6 @@ end
 
 local function Build(panel)
   local L = ns.L
-  ns.OlyTint.Watch(panel)
   local view = {}
 
   local page = W.Page(panel)
@@ -707,7 +570,7 @@ local function Build(panel)
   view.Log:SetPoint("BOTTOMRIGHT", -28, 8)
 
   function view:Refresh(event)
-    Retint(self) -- the panel's ink follows the mode live, whatever it was built in
+    Retint(self)
     -- news (a drop, an item's name) changes the list alone; the rest may be redrawn in combat for nothing
     if event == "NEWS" then return self:RefreshLog() end
     local can = ns.Roster.Can()
@@ -798,7 +661,7 @@ local function Build(panel)
   end
 
   function view:OnShow()
-    Retint(self) -- the panel's ink follows the mode live, whatever it was built in
+    Retint(self)
     ns.Roster.RequestEventLog()
     self.staged = {}
     ns.Ask("RequestPreferredPlaySettings", C_GuildInfo and C_GuildInfo.RequestPreferredPlaySettings)
@@ -808,4 +671,4 @@ local function Build(panel)
   return view
 end
 
-UI.RegisterTab("info", 8, "TAB_INFO", Build)
+UI.RegisterTab("info", 3, "TAB_INFO", Build)

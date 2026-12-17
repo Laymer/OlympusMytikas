@@ -10,33 +10,9 @@ local W = ns.Widgets
 local UI = ns.UI
 local B = ns.Bank
 
--- Our ink, resolved LIVE from the mode in force (the OlyStats pattern): W.Text freezes the
--- colour it reads from W.OLY when a box is built, and Widgets' theme pass mutates the dark
--- tables W.GOLD/W.PARCHMENT alias in place - after one light pass those dark tables hold the
--- light (near-black) values, so a W.Text built or repainted from them reads black on the dark
--- card. These are our own literals, keyed only by the live W.OlyDark() boolean, and every
--- bank text is repainted from them at draw/refresh time: heading = titles, figures and
--- values, muted = labels, captions and column heads. Colours of their own - class names,
--- the +/- signs, item links, coin icons - are markup and keep their own colour.
-local BANK_PALETTES = {
-  dark = {
-    heading = { 0.840, 0.850, 0.870 }, muted = { 0.620, 0.650, 0.690 },
-    accent = { 0.620, 0.650, 0.690 },
-  },
-  light = {
-    heading = { 0.078, 0.082, 0.090 }, muted = { 0.450, 0.470, 0.500 },
-    accent = { 0.835, 0.845, 0.855 },
-  },
-}
-
-local function BankMode()
-  if W.OlyDark and W.OlyDark() then return BANK_PALETTES.dark end
-  return BANK_PALETTES.light
-end
-
 local function BankTint(text, slot)
   if type(text) == "table" and text.SetTextColor then
-    local c = BankMode()[slot]
+    local c = W.OLY.dark[slot]
     if c then text:SetTextColor(c[1], c[2], c[3]) end
   end
 end
@@ -91,7 +67,6 @@ local function SlotGrid(parent, onPick)
     button.Icon = button:CreateTexture(nil, "ARTWORK")
     button.Icon:SetPoint("TOPLEFT", 2, -2)
     button.Icon:SetPoint("BOTTOMRIGHT", -2, 2)
-    button.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     button.Count = button:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
     button.Count:SetPoint("BOTTOMRIGHT", -2, 2)
     button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
@@ -322,12 +297,11 @@ function UI.BankContents(parent, view)
   contents.List = W.ScrollList(contents, ROW, function(row)
     row.Picked = row:CreateTexture(nil, "BORDER")
     row.Picked:SetAllPoints()
-    local pickedColor = BankMode().accent
+    local pickedColor = W.OLY.dark.accent
     row.Picked:SetColorTexture(pickedColor[1], pickedColor[2], pickedColor[3], 0.28)
     row.Icon = row:CreateTexture(nil, "ARTWORK")
     row.Icon:SetSize(ROW - 6, ROW - 6)
     row.Icon:SetPoint("LEFT", 4, 0)
-    row.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     row.Cells = {}
     for _, key in ipairs(KEYS) do
       local cell = W.Text(row, key == "n" and "GameFontNormalSmall" or (key == "name" or key == "value") and "GameFontHighlightSmall"
@@ -353,7 +327,7 @@ function UI.BankContents(parent, view)
     row.Click:SetScript("OnLeave", function() GameTooltip:Hide() end)
   end, function(row, e)
     Arrange(row, row.Cells, contents.cols)
-    local pickedColor = BankMode().accent
+    local pickedColor = W.OLY.dark.accent
     row.Picked:SetColorTexture(pickedColor[1], pickedColor[2], pickedColor[3], 0.28)
     for key, cell in pairs(row.Cells) do
       BankTint(cell, (key == "name" or key == "n" or key == "value") and "heading" or "muted")
@@ -472,7 +446,6 @@ function UI.BankContents(parent, view)
   where.Icon = where:CreateTexture(nil, "ARTWORK")
   where.Icon:SetSize(20, 20)
   where.Icon:SetPoint("TOPLEFT", 10, -6)
-  where.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
   where.Name = W.Text(where, "GameFontNormal", L.BANK_WHERE)
   where.Name:SetPoint("TOPLEFT", 10, -8)
   where.Name:SetWordWrap(false)
@@ -494,13 +467,12 @@ function UI.BankContents(parent, view)
       row:SetPoint("RIGHT", -6, 0)
       row.Picked = row:CreateTexture(nil, "BORDER")
       row.Picked:SetAllPoints()
-      local pickedColor = BankMode().accent
+      local pickedColor = W.OLY.dark.accent
       row.Picked:SetColorTexture(pickedColor[1], pickedColor[2], pickedColor[3], 0.28)
       W.OlyHover(row)
       row.Icon = row:CreateTexture(nil, "ARTWORK")
       row.Icon:SetSize(18, 18)
       row.Icon:SetPoint("LEFT", 6, 0)
-      row.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
       row.Name = W.Text(row, "GameFontHighlightSmall")
       row.Name:SetPoint("LEFT", 30, 0)
       row.Name:SetWordWrap(false)
@@ -578,7 +550,7 @@ function UI.BankContents(parent, view)
     for position, t in ipairs(tabs) do
       local row = TabRow(position)
       row.tab = t.index
-      local pickedColor = BankMode().accent
+      local pickedColor = W.OLY.dark.accent
       row.Picked:SetColorTexture(pickedColor[1], pickedColor[2], pickedColor[3], 0.28)
       BankTint(row.Name, "heading")
       BankTint(row.Count, "muted")

@@ -11,134 +11,9 @@
 local _, ns = ...
 local W = ns.Widgets
 
--- Olympus Guild: the palette is read live. W.Text and W.Box freeze the mode's colours when a
--- page is built (UI/Widgets.lua resolves the mode once), so a theme toggle left every page
--- already built in the other mode's ink: the dark mode's near-black text over the dark paper.
--- The labels carry no slot of their own, so the repaint reads each text's colour back, matches
--- it against OUR two palettes and repaints it in the same slot of the CURRENT mode
--- (OlympusMytikasDB.darkMode, read live). Colours of their own - class, rarity, the greens and
--- oranges of state - match no palette slot and are left alone. W.Box cards are matched by their
--- hairline border, the floating panels by their accent border over a paper fill. Shared by our
--- UI files (the first one loaded defines it; every page repaints when it shows or the mode turns).
-local Tint = ns.OlyTint
-if not Tint then
-  Tint = { watch = {} }
-  ns.OlyTint = Tint
-  local SLOTS = { "heading", "muted", "accent", "soft" }
-  local EPS = 2 / 255 -- (colours are kept as 8-bit values: a match must survive the rounding)
-
-  local function Palettes()
-    if not (W and W.OLY and W.OLY.dark and W.OLY.light and W.OlyDark) then return nil end
-    return W.OLY.dark, W.OLY.light, W.OlyDark() and W.OLY.dark or W.OLY.light
-  end
-
-  local function Same(c, r, g, b)
-    return c ~= nil and math.abs(c[1] - r) < EPS and math.abs(c[2] - g) < EPS and math.abs(c[3] - b) < EPS
-  end
-
-  -- which palette slot a text colour stands for (nil: a colour of its own - never repainted)
-  local function RoleOf(dark, light, r, g, b)
-    for _, slot in ipairs(SLOTS) do
-      if Same(dark[slot], r, g, b) or Same(light[slot], r, g, b) then return slot end
-    end
-    return nil
-  end
-
-  local function RepaintText(text, mode, dark, light)
-    if type(text.GetTextColor) ~= "function" or type(text.SetTextColor) ~= "function" then return end
-    local ok, r, g, b = pcall(text.GetTextColor, text)
-    if not ok or type(r) ~= "number" then return end
-    local slot = RoleOf(dark, light, r, g, b)
-    if slot and mode[slot] then
-      local c = mode[slot]
-      text:SetTextColor(c[1], c[2], c[3])
-    end
-  end
-
-  -- W.Box: a hairline border over a card fill; the floating panels: an accent border over paper
-  local function RepaintBox(frame, mode, dark, light)
-    if type(frame.GetBackdropBorderColor) ~= "function" or type(frame.GetBackdropColor) ~= "function" then return end
-    local ok, br, bg, bb, ba = pcall(frame.GetBackdropBorderColor, frame)
-    if not ok or type(br) ~= "number" then return end
-    local ok2, fr, fg, fb, fa = pcall(frame.GetBackdropColor, frame)
-    if not ok2 or type(fr) ~= "number" then return end
-    if (Same(dark.hair, br, bg, bb) or Same(light.hair, br, bg, bb))
-      and (Same(dark.card, fr, fg, fb) or Same(light.card, fr, fg, fb)) then
-      frame:SetBackdropColor(mode.card[1], mode.card[2], mode.card[3], fa or 1)
-      frame:SetBackdropBorderColor(mode.hair[1], mode.hair[2], mode.hair[3], ba or 1)
-    elseif (Same(dark.accent, br, bg, bb) or Same(light.accent, br, bg, bb))
-      and (Same(dark.ground, fr, fg, fb) or Same(light.ground, fr, fg, fb)) then
-      frame:SetBackdropColor(mode.ground[1], mode.ground[2], mode.ground[3], fa or 1)
-      frame:SetBackdropBorderColor(mode.accent[1], mode.accent[2], mode.accent[3], ba or 1)
-    end
-  end
-
-  -- a frame with everything under it: its own card, its own texts, then every child
-  local function Walk(frame, mode, dark, light)
-    RepaintBox(frame, mode, dark, light)
-    local ok, regions = pcall(frame.GetRegions, frame)
-    if ok and type(regions) == "table" then
-      for _, region in ipairs(regions) do
-        if type(region) == "table" then RepaintText(region, mode, dark, light) end
-      end
-    end
-    local okKids, kids = pcall(frame.GetChildren, frame)
-    if okKids and type(kids) == "table" then
-      for _, child in ipairs(kids) do
-        if type(child) == "table" and child.GetObjectType then Walk(child, mode, dark, light) end
-      end
-    end
-  end
-
-  -- one watched page, with everything it holds
-  function Tint.One(frame)
-    local dark, light, mode = Palettes()
-    if not (dark and light and mode) or type(frame) ~= "table" then return end
-    Walk(frame, mode, dark, light)
-  end
-
-  -- every page ever built (a theme turn repaints them all)
-  function Tint.Run()
-    for i = #Tint.watch, 1, -1 do
-      local frame = Tint.watch[i]
-      if type(frame) ~= "table" or not frame.GetObjectType then
-        table.remove(Tint.watch, i)
-      else
-        Tint.One(frame)
-      end
-    end
-  end
-
-  -- a page tells us about itself once it is built; it repaints whenever it shows again
-  function Tint.Watch(frame)
-    if type(frame) ~= "table" or not frame.GetObjectType or rawget(frame, "OlyTintWatch") then return end
-    rawset(frame, "OlyTintWatch", true)
-    Tint.watch[#Tint.watch + 1] = frame
-    if type(frame.HookScript) == "function" then
-      pcall(frame.HookScript, frame, "OnShow", function() Tint.One(frame) end)
-    end
-  end
-
-  -- our palette application (UI/Widgets.lua) runs on every show and theme turn: repaint with it
-  if W.OlyApplyTheme and not rawget(W, "OlyTintWrapped") then
-    rawset(W, "OlyTintWrapped", true)
-    local base = W.OlyApplyTheme
-    W.OlyApplyTheme = function(...)
-      local ok, dark = pcall(base, ...)
-      pcall(Tint.Run)
-      if ok then return dark end
-    end
-  end
-end
--- Olympus Guild: the Fame page's own ink, resolved LIVE at every fill/refresh. W.Text freezes its
--- template colours at build time and the shared palettes (W.OLY/W.PARCHMENT) can be left holding the
--- other mode's values, which left the tile numbers and title cards near-black on the dark tiles.
--- These literals are the palette's heading/sub values (UI/Widgets.lua W.OLY), kept here so a stale
--- or corrupted shared table can never darken them; colours of their own (class names, the green
--- deltas, quality dots) are inline in the texts and stay untouched.
 local function FameInk()
-  if W and type(W.OlyDark) == "function" and W.OlyDark() then return 0.840, 0.850, 0.870, 0.620, 0.650, 0.690 end
-  return 0.078, 0.082, 0.090, 0.450, 0.470, 0.500
+  local h, m = W.OLY.dark.heading, W.OLY.dark.muted
+  return h[1], h[2], h[3], m[1], m[2], m[3]
 end
 
 local function FameSet(text, muted)
@@ -482,8 +357,7 @@ UI.DungeonIcon, UI.DungeonTitle, UI.Number = DungeonIcon, DungeonTitle, Number
 
 local function Build(panel)
   local L = ns.L
-  local RepaintAllFame -- (assigned below, once every box stands; runs on refresh, show and theme turn)
-  ns.OlyTint.Watch(panel)
+  local RepaintAllFame
   local view = { period = ns.Settings().famePeriod or "all", page = S.PAGES[1].key, mode = "home" }
 
   -- top bar -------------------------------------------------------------------------------------
@@ -941,7 +815,6 @@ local function MemberTable(titleText, cols, fill)
   end
   view.Badges.Hint:SetText(L.FAME_BADGES_HINT)
   view.Badges.Empty:SetText(L.FAME_BADGES_EMPTY)
-
 
   -- dungeons: end bosses per member, one narrow column per dungeon in level bands
   local NAME_WIDTH, DONE_WIDTH, BAND_GAP = 158, 56, 8
@@ -1518,7 +1391,7 @@ local function MemberTable(titleText, cols, fill)
       local color = FLOW_COLORS[row.id] or { 1, 0.82, 0 }
       local pct = total > 0 and math.floor(values[i] / total * 100 + 0.5) or 0
       row:SetData(L["FAME_FLOW_" .. row.id], values[i], total, color[1], color[2], color[3])
-      FameSet(row.Label, false) -- the color belongs to the bar, not the label (live ink: pale cream vanished on light paper)
+      FameSet(row.Label, false)
       FameSet(row.Count, false)
       row.Fill:SetShown(values[i] > 0)        -- no sliver for nothing
       row.Count:SetText(values[i] > 0 and (Format(328, values[i]) .. "  |cff9a8f78" .. pct .. " %|r") or "|cff9a8f78–|r")
@@ -1567,9 +1440,8 @@ local function MemberTable(titleText, cols, fill)
 
   local function SetHead(head, col)
     local dungeon = col.dungeon
-    local icon, cropped = DungeonIcon(dungeon)
+    local icon = DungeonIcon(dungeon)
     head.Icon:SetTexture(icon)
-    if cropped then head.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) else head.Icon:SetTexCoord(0, 1, 0, 1) end
     -- grey: no statistic, or one Blizzard does not count yet (until a member has a kill in it)
     local known = dungeon.stats[1] ~= nil and not (dungeon.uncounted and not col.cleared)
     head.Icon:SetDesaturated(not known)
@@ -1679,7 +1551,6 @@ local function MemberTable(titleText, cols, fill)
     self.DungeonEmpty:SetShown(#items == 0)
   end
 
-  -- every steady text of the page in the current mode's ink (the fills above cover the rows the
   -- lists rebuild; this covers the boxes, heads and tiles that stand between refreshes)
   RepaintAllFame = function()
     FameSet(view.Fresh, true)
@@ -1710,17 +1581,6 @@ local function MemberTable(titleText, cols, fill)
       end
     end
   end
-  -- a theme turn repaints the page even when nothing refreshes it
-  if W and type(W.OlyApplyTheme) == "function" and not rawget(W, "OlyFameTintWrapped") then
-    rawset(W, "OlyFameTintWrapped", true)
-    local baseApplyTheme = W.OlyApplyTheme
-    W.OlyApplyTheme = function(...)
-      local ok, dark = pcall(baseApplyTheme, ...)
-      if RepaintAllFame then pcall(RepaintAllFame) end
-      if ok then return dark end
-    end
-  end
-
   function view:RefreshHome(entries)
     local page = Page(self.page)
     grid:Apply()
@@ -1853,4 +1713,4 @@ local function MemberTable(titleText, cols, fill)
   return view
 end
 
-UI.RegisterTab("fame", 7, "TAB_FAME", Build)
+UI.RegisterTab("fame", 9, "TAB_FAME", Build)

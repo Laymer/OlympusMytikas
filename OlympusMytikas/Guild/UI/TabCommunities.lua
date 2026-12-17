@@ -7,140 +7,7 @@
 local _, ns = ...
 local W = ns.Widgets
 
--- Olympus Guild: the palette is read live. W.Text and W.Box freeze the mode's colours when a
--- page is built (UI/Widgets.lua resolves the mode once), so a theme toggle left every page
--- already built in the other mode's ink: the dark mode's near-black text over the dark paper.
--- The labels carry no slot of their own, so the repaint reads each text's colour back, matches
--- it against OUR two palettes and repaints it in the same slot of the CURRENT mode
--- (OlympusMytikasDB.darkMode, read live). Colours of their own - class, rarity, the greens and
--- oranges of state - match no palette slot and are left alone. W.Box cards are matched by their
--- hairline border, the floating panels by their accent border over a paper fill. Shared by our
--- UI files (the first one loaded defines it; every page repaints when it shows or the mode turns).
-local Tint = ns.OlyTint
-if not Tint then
-  Tint = { watch = {} }
-  ns.OlyTint = Tint
-  local SLOTS = { "heading", "muted", "accent", "soft" }
-  local EPS = 2 / 255 -- (colours are kept as 8-bit values: a match must survive the rounding)
-
-  local function Palettes()
-    if not (W and W.OLY and W.OLY.dark and W.OLY.light and W.OlyDark) then return nil end
-    return W.OLY.dark, W.OLY.light, W.OlyDark() and W.OLY.dark or W.OLY.light
-  end
-
-  local function Same(c, r, g, b)
-    return c ~= nil and math.abs(c[1] - r) < EPS and math.abs(c[2] - g) < EPS and math.abs(c[3] - b) < EPS
-  end
-
-  -- which palette slot a text colour stands for (nil: a colour of its own - never repainted)
-  local function RoleOf(dark, light, r, g, b)
-    for _, slot in ipairs(SLOTS) do
-      if Same(dark[slot], r, g, b) or Same(light[slot], r, g, b) then return slot end
-    end
-    return nil
-  end
-
-  local function RepaintText(text, mode, dark, light)
-    if type(text.GetTextColor) ~= "function" or type(text.SetTextColor) ~= "function" then return end
-    local ok, r, g, b = pcall(text.GetTextColor, text)
-    if not ok or type(r) ~= "number" then return end
-    local slot = RoleOf(dark, light, r, g, b)
-    if slot and mode[slot] then
-      local c = mode[slot]
-      text:SetTextColor(c[1], c[2], c[3])
-    end
-  end
-
-  -- W.Box: a hairline border over a card fill; the floating panels: an accent border over paper
-  local function RepaintBox(frame, mode, dark, light)
-    if type(frame.GetBackdropBorderColor) ~= "function" or type(frame.GetBackdropColor) ~= "function" then return end
-    local ok, br, bg, bb, ba = pcall(frame.GetBackdropBorderColor, frame)
-    if not ok or type(br) ~= "number" then return end
-    local ok2, fr, fg, fb, fa = pcall(frame.GetBackdropColor, frame)
-    if not ok2 or type(fr) ~= "number" then return end
-    if (Same(dark.hair, br, bg, bb) or Same(light.hair, br, bg, bb))
-      and (Same(dark.card, fr, fg, fb) or Same(light.card, fr, fg, fb)) then
-      frame:SetBackdropColor(mode.card[1], mode.card[2], mode.card[3], fa or 1)
-      frame:SetBackdropBorderColor(mode.hair[1], mode.hair[2], mode.hair[3], ba or 1)
-    elseif (Same(dark.accent, br, bg, bb) or Same(light.accent, br, bg, bb))
-      and (Same(dark.ground, fr, fg, fb) or Same(light.ground, fr, fg, fb)) then
-      frame:SetBackdropColor(mode.ground[1], mode.ground[2], mode.ground[3], fa or 1)
-      frame:SetBackdropBorderColor(mode.accent[1], mode.accent[2], mode.accent[3], ba or 1)
-    end
-  end
-
-  -- a frame with everything under it: its own card, its own texts, then every child
-  local function Walk(frame, mode, dark, light)
-    RepaintBox(frame, mode, dark, light)
-    local ok, regions = pcall(frame.GetRegions, frame)
-    if ok and type(regions) == "table" then
-      for _, region in ipairs(regions) do
-        if type(region) == "table" then RepaintText(region, mode, dark, light) end
-      end
-    end
-    local okKids, kids = pcall(frame.GetChildren, frame)
-    if okKids and type(kids) == "table" then
-      for _, child in ipairs(kids) do
-        if type(child) == "table" and child.GetObjectType then Walk(child, mode, dark, light) end
-      end
-    end
-  end
-
-  -- one watched page, with everything it holds
-  function Tint.One(frame)
-    local dark, light, mode = Palettes()
-    if not (dark and light and mode) or type(frame) ~= "table" then return end
-    Walk(frame, mode, dark, light)
-  end
-
-  -- every page ever built (a theme turn repaints them all)
-  function Tint.Run()
-    for i = #Tint.watch, 1, -1 do
-      local frame = Tint.watch[i]
-      if type(frame) ~= "table" or not frame.GetObjectType then
-        table.remove(Tint.watch, i)
-      else
-        Tint.One(frame)
-      end
-    end
-  end
-
-  -- a page tells us about itself once it is built; it repaints whenever it shows again
-  function Tint.Watch(frame)
-    if type(frame) ~= "table" or not frame.GetObjectType or rawget(frame, "OlyTintWatch") then return end
-    rawset(frame, "OlyTintWatch", true)
-    Tint.watch[#Tint.watch + 1] = frame
-    if type(frame.HookScript) == "function" then
-      pcall(frame.HookScript, frame, "OnShow", function() Tint.One(frame) end)
-    end
-  end
-
-  -- our palette application (UI/Widgets.lua) runs on every show and theme turn: repaint with it
-  if W.OlyApplyTheme and not rawget(W, "OlyTintWrapped") then
-    rawset(W, "OlyTintWrapped", true)
-    local base = W.OlyApplyTheme
-    W.OlyApplyTheme = function(...)
-      local ok, dark = pcall(base, ...)
-      pcall(Tint.Run)
-      if ok then return dark end
-    end
-  end
-end
--- Olympus Guild: the tab's own ink, resolved LIVE at every fill/render with palette values of
--- our own (the OlyStats pattern). W.Text froze the build-time mode's colours, so the community
--- names, the member levels/zones and the counts stayed near-black on the dark cards, and the
--- tooltip lines below carried dark-mode literals (white/0.84/0.62) that vanish on a light
--- tooltip. Colours of their own - the orange unread mark, class names - stay untouched.
-local function CommInkRGB(slot)
-  if W and W.OlyDark and W.OlyDark() then
-    if slot == "muted" then return 0.620, 0.650, 0.690 end
-    if slot == "soft" then return 0.580, 0.600, 0.640 end
-    return 0.840, 0.850, 0.870
-  end
-  if slot == "muted" then return 0.450, 0.470, 0.500 end
-  if slot == "soft" then return 0.500, 0.520, 0.550 end
-  return 0.078, 0.082, 0.090
-end
+local CommInkRGB = W.InkRGB
 local function CommInk(text, slot)
   if not text or type(text.SetTextColor) ~= "function" then return end
   pcall(text.SetTextColor, text, CommInkRGB(slot))
@@ -172,7 +39,6 @@ end
 
 local function Build(panel)
   local L = ns.L
-  ns.OlyTint.Watch(panel)
   local view = {}
 
   -- left: the communities -----------------------------------------------------------------------------
@@ -238,12 +104,12 @@ local function Build(panel)
     row.Name:SetText(club.name)
     -- the community's own icon; another community's icon must not stay from a reused row
     local avatar = ns.Communities.Avatar(club, view.drawAvatars)
-    if avatar then
+    if avatar and avatar.atlas then
+      row.Avatar:SetAtlas(avatar.atlas)
+    elseif avatar then
       row.Avatar:SetTexture(avatar.file)
-      row.Avatar:SetTexCoord(unpack(avatar.coords))
     else
       row.Avatar:SetTexture(UI.CommunitiesIcon())
-      row.Avatar:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     end
     row.Favorite:SetShown(club.favorite == true)
     if club.invite then
@@ -263,8 +129,8 @@ local function Build(panel)
     end
     -- the number of new lines, or a dot for what was already unread at the login
     row.Unread:SetText((club.unread or 0) > 0 and tostring(club.unread) or (club.hasUnread and "•" or ""))
-    CommInk(row.Name, "heading") -- the plain name/info follow the mode live (an invitation's
-    CommInk(row.Info, "soft") -- orange text is inline and keeps its own colour)
+    CommInk(row.Name, "heading")
+    CommInk(row.Info, "soft")
   end)
   -- rows to the box's edges (the slim bar lies over their right end when the list scrolls)
   view.Clubs:SetPoint("TOPLEFT", 3, -3)
@@ -326,7 +192,7 @@ local function Build(panel)
       if not m then return end
       GameTooltip:SetOwner(self, "ANCHOR_LEFT")
       GameTooltip:AddLine(W.ClassName(m.full or m.name, m.classFile))
-      local hr, hg, hb = CommInkRGB("heading") -- the tooltip's greys follow the mode live
+      local hr, hg, hb = CommInkRGB("heading")
       if m.level and m.level > 0 then GameTooltip:AddLine(L.COMMUNITIES_LEVEL:format(m.level), hr, hg, hb) end
       if m.zone and m.zone ~= "" then local sr, sg, sb = CommInkRGB("soft") GameTooltip:AddLine(m.zone, sr, sg, sb) end
       if m.note then GameTooltip:AddLine(L.COMMUNITIES_NOTE:format(m.note), hr, hg, hb, true) end
@@ -367,7 +233,7 @@ local function Build(panel)
       row.Name:SetText("|cff" .. CommHex("muted") .. m.name .. "|r")
       row.Zone:SetText("")
     end
-    CommInk(row.Level, "soft") -- the level and zone numbers follow the mode live
+    CommInk(row.Level, "soft")
     CommInk(row.Zone, "soft")
   end)
   view.Members:SetPoint("TOPLEFT", 4, -4)
@@ -505,7 +371,7 @@ local function Build(panel)
       text = text .. "\n" .. (count == 1 and L.COMMUNITIES_ONE_MEMBER or L.COMMUNITIES_MEMBERS:format(count))
     end
     invite.Text:SetText(text)
-    CommInk(invite.Title, "heading") -- the invitation's texts follow the mode live
+    CommInk(invite.Title, "heading")
     CommInk(invite.Text, "heading")
   end
 
@@ -523,7 +389,7 @@ local function Build(panel)
 
   function view:RenderJoin()
     join.Intro:SetText(selectedClub and L.COMMUNITIES_JOIN_INTRO or L.COMMUNITIES_NONE)
-    CommInk(join.Intro, "heading") -- the join panel's texts follow the mode live
+    CommInk(join.Intro, "heading")
     CommInk(join.LinkTitle, "heading")
     CommInk(join.Hint, "soft")
     CommInk(join.CreateTitle, "heading")
@@ -590,7 +456,7 @@ local function Build(panel)
       if m.online then online = online + 1 end
     end
     self.Count:SetText(selectedClub and not selectedInvite and L.ONLINE_COUNT:format(online, #members) or "")
-    CommInk(self.Count, "muted") -- the count follows the mode live
+    CommInk(self.Count, "muted")
     local canInvite = selectedClub ~= nil and not selectedInvite and ns.Communities.CanInvite(selectedClub)
     self.InviteSend:SetShown(canInvite)
     self.Members:SetItems(members)
@@ -661,4 +527,4 @@ local function Build(panel)
   return view
 end
 
-UI.RegisterTab("communities", 11, "TAB_COMMUNITIES", Build, true)
+UI.RegisterTab("communities", 12, "TAB_COMMUNITIES", Build, true)

@@ -199,6 +199,7 @@ local function Unchanged(old, new)
   return true
 end
 
+local pruneGuild, priorKeys
 local lastScan = -math.huge
 function Roster.Scan()
   pending = false
@@ -209,6 +210,7 @@ function Roster.Scan()
   -- moment (seen in game 2026-11-09 after leaving and rejoining a community, which switches the club in
   -- Blizzard's window). Keep the last roster and ask again instead of emptying every tab.
   if count == 0 and IsInGuild() then
+    priorKeys = nil
     if emptyRetries < EMPTY_RETRIES then
       emptyRetries = emptyRetries + 1
       C_Timer.After(2, function() Roster.Request(true) end)
@@ -249,6 +251,11 @@ function Roster.Scan()
       if guid then guids[guid] = m end
     end
   end
+  -- Do not reconcile leavers or overwrite the last good view on unreadable rows.
+  if #list ~= count then
+    priorKeys = nil
+    return
+  end
   local changed = #list ~= #members
   for _, m in ipairs(changed and {} or list) do
     local old = byKey[m.key]
@@ -270,8 +277,10 @@ function Roster.Scan()
   -- forget stored profession data of members who left (only with a complete roster)
   -- made-up notes and members must not reach the saved data
   local guild = not ns.Anon.on and not ns.Stress.on and ns.GuildData() or nil
-  if guild and #members > 0 then
+  -- Only prune keys absent from two complete reads of this same guild.
+  if guild and #members > 0 and guild == pruneGuild and priorKeys then
     local keep = {}
+    for key in pairs(priorKeys) do keep[key] = true end
     for key in pairs(byKey) do keep[key] = true end
     ns.Store.Prune(guild, keep)
     ns.Tenure.Prune(ns.Tenure.Book(guild), keep)
@@ -284,6 +293,7 @@ function Roster.Scan()
     if type(guild.gearBest) == "table" then ns.Gear.Prune(guild.gearBest, keep) end
     if type(guild.talents) == "table" then ns.Talents.Prune(guild.talents, keep) end
   end
+  pruneGuild, priorKeys = guild, #members > 0 and byKey or nil
   if NoteJoins(guild) then joinsChanged = true end
   lap("scan roster:", "event log and prune")
   -- professions mentioned in public and officer notes ("Herb/ Alch")

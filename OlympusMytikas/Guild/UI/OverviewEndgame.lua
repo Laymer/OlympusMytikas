@@ -438,9 +438,8 @@ function UI.BuildOverviewEndgame(panel)
     for i, entry in ipairs(self.raids) do
       local block = RaidBlock(i)
       block.raid = entry.raid
-      local path, cropped = UI.DungeonIcon(entry.raid)
+      local path = UI.DungeonIcon(entry.raid)
       block.Icon:SetTexture(path or W.LOGO)
-      if path and not cropped then block.Icon:SetTexCoord(0, 1, 0, 1) else block.Icon:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
       block.Name:SetText(UI.DungeonTitle(entry.raid))
       block.New:SetText(entry.new > 0 and L.RAIDS_NEW:format(entry.new) or "")
       block.Count:SetText(#entry.killers .. GREY .. " / " .. entry.readings .. "|r")

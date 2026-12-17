@@ -9,33 +9,9 @@ local W = ns.Widgets
 local UI = ns.UI
 local B = ns.Bank
 
--- Our ink, resolved LIVE from the mode in force (the OlyStats pattern): W.Text freezes the
--- colour it reads from W.OLY when a box is built, and Widgets' theme pass mutates the dark
--- tables W.GOLD/W.PARCHMENT alias in place - after one light pass those dark tables hold the
--- light (near-black) values, so a W.Text built or repainted from them reads black on the dark
--- card. These are our own literals, keyed only by the live W.OlyDark() boolean, and every
--- bank text is repainted from them at draw/refresh time: heading = titles, figures and
--- values, muted = labels, captions and column heads. Colours of their own - class names,
--- the +/- signs, item links, coin icons - are markup and keep their own colour.
-local BANK_PALETTES = {
-  dark = {
-    heading = { 0.840, 0.850, 0.870 }, muted = { 0.620, 0.650, 0.690 },
-    accent = { 0.620, 0.650, 0.690 },
-  },
-  light = {
-    heading = { 0.078, 0.082, 0.090 }, muted = { 0.450, 0.470, 0.500 },
-    accent = { 0.835, 0.845, 0.855 },
-  },
-}
-
-local function BankMode()
-  if W.OlyDark and W.OlyDark() then return BANK_PALETTES.dark end
-  return BANK_PALETTES.light
-end
-
 local function BankTint(text, slot)
   if type(text) == "table" and text.SetTextColor then
-    local c = BankMode()[slot]
+    local c = W.OLY.dark[slot]
     if c then text:SetTextColor(c[1], c[2], c[3]) end
   end
 end
@@ -164,24 +140,44 @@ end
 -- shared with the other boxes (UI/BankWidgets.lua)
 UI.Bank = { Money = Money, Who = Who, Ago = Ago, Verb = Verb, ItemText = ItemText, ItemIcon = ItemIcon }
 
--- The gold over the chosen days: a stepped line of plain textures, the days' deposits and withdrawals as
--- bars, and marks on the movements that stand out (Core/Bank.lua: Bank.Marks)
+-- One scale at a time. The log buckets are rolling 24-hour periods, not calendar dates.
+local function ChartAmount(c)
+  local unit, suffix = 1, "c"
+  if math.abs(c) >= 10000 or c == 0 then unit, suffix = 10000, "g"
+  elseif math.abs(c) >= 100 then unit, suffix = 100, "s" end
+  return (("%.4f"):format(c / unit):gsub("0+$", ""):gsub("%.$", "")) .. suffix
+end
+
+-- Two equal intervals, rounded up to whole copper. Only the balance can use a zoomed axis.
+local function ChartRange(bottom, top)
+  local half = math.max(1, (top - bottom) / 2)
+  local unit = 1
+  while unit * 10 <= half do unit = unit * 10 end
+  local step = math.ceil(half / unit) * unit
+  local low = math.max(0, math.floor((bottom + top) / 2) - step)
+  return low, low + 2 * step
+end
+
 local function Chart(parent)
   local L = ns.L
   local box = W.Box(parent)
-  local title = W.Text(box, "GameFontNormal", L.BANK_CHART)
-  title:SetPoint("TOPLEFT", 10, -8)
-  local hint = W.Text(box, "GameFontDisableSmall")
-  hint:SetPoint("LEFT", title, "RIGHT", 8, 0)
+  local title = W.Text(box, "GameFontNormal")
+  title:SetPoint("TOPLEFT", 9, -9)
+  local hint = W.Text(box, "GameFontHighlightSmall")
+  hint:SetPoint("LEFT", title, "RIGHT", 9, 0)
+  local switch = W.Button(box, "Show balance", function()
+    box.daily = box.daily == false
+    box:Draw(box.bank)
+  end, 88, { small = true, pad = 12 })
+  switch:SetPoint("TOPRIGHT", -6, -5)
   local plot = ns.CreateFrame("Frame", nil, box)
-  plot:SetPoint("TOPLEFT", 64, -34)
-  plot:SetPoint("BOTTOMRIGHT", -96, 24)
+  plot:SetPoint("TOPLEFT", 62, -38)
+  plot:SetPoint("BOTTOMRIGHT", -24, 24)
   box.Plot = plot
   box.Empty = W.Text(box, "GameFontDisable", L.BANK_CHART_EMPTY)
-  box.Empty:SetPoint("CENTER", plot, "CENTER", 0, 0)
-  box.Now = W.Text(box, "GameFontNormalSmall")
-  box.Today = W.Text(box, "GameFontDisableSmall", L.BANK_TODAY)
-  box.Today:SetPoint("TOPLEFT", box.Now, "BOTTOMLEFT", 0, -2)
+  box.Empty:SetPoint("CENTER", box, "CENTER", 0, -10)
+  box.Empty:SetPoint("LEFT", box, "LEFT", 8, -10)
+  box.Empty:SetJustifyH("CENTER")
   box.Grid, box.Scale, box.Axis, box.Bars, box.Lines, box.Marks = {}, {}, {}, {}, {}, {}
   for i = 1, 3 do
     local line = plot:CreateTexture(nil, "BACKGROUND")
@@ -201,9 +197,34 @@ local function Chart(parent)
   end
   for day = 0, MAX_DAYS - 1 do
     local plus, minus = plot:CreateTexture(nil, "BORDER"), plot:CreateTexture(nil, "ARTWORK")
-    plus:SetColorTexture(0.25, 0.88, 0.25, 0.32)
-    minus:SetColorTexture(1, 0.35, 0.29, 0.5)
-    box.Bars[day] = { plus = plus, minus = minus }
+    local hit = ns.CreateFrame("Frame", nil, plot)
+    hit:EnableMouse(true)
+    local glow = hit:CreateTexture(nil, "BACKGROUND")
+    glow:SetAllPoints()
+    glow:SetColorTexture(0.6, 0.7, 0.8, 0.16)
+    glow:Hide()
+    hit:SetScript("OnEnter", function(self)
+      glow:Show()
+      GameTooltip:SetOwner(self, "ANCHOR_TOP")
+      GameTooltip:SetText(self.period)
+      if self.income then
+        GameTooltip:AddDoubleLine("Money in", ChartAmount(self.income), 1, 1, 1, 0.35, 0.9, 0.58)
+        GameTooltip:AddDoubleLine("Money out", ChartAmount(self.spent), 1, 1, 1, 1, 0.5, 0.45)
+        GameTooltip:AddDoubleLine("Net change", ChartAmount(self.income - self.spent))
+      elseif self.balance then
+        GameTooltip:AddDoubleLine("Last known balance", ChartAmount(self.balance))
+      else
+        GameTooltip:AddLine("No balance recorded")
+      end
+      GameTooltip:Show()
+    end)
+    local function Leave(self)
+      glow:Hide()
+      if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+    end
+    hit:SetScript("OnLeave", Leave)
+    hit:SetScript("OnHide", Leave)
+    box.Bars[day] = { plus = plus, minus = minus, hit = hit }
   end
 
   local used = 0
@@ -214,33 +235,30 @@ local function Chart(parent)
       line = plot:CreateTexture(nil, "OVERLAY")
       box.Lines[used] = line
     end
-    local lineColor = BankMode().muted
-    line:SetColorTexture(lineColor[1], lineColor[2], lineColor[3], 1)
+    local ink = W.OLY.dark.heading
+    line:SetColorTexture(ink[1], ink[2], ink[3], 1)
     line:ClearAllPoints()
     line:SetPoint("BOTTOMLEFT", plot, "BOTTOMLEFT", x, y)
     line:SetSize(math.max(1, w), math.max(1, h))
     line:Show()
   end
 
-  -- A mark: who and how much ("Name +10 g") above the step, with a thin stem down to it. The rest
-  -- on hover; a click lists that member's movements in the ledger (box.OnPick, set by the tab).
+  -- Small targets replace overlapping names. Keep the ledger shortcut and member details.
   local function Mark(index)
     local mark = box.Marks[index]
     if mark then return mark end
     mark = ns.CreateFrame("Button", nil, plot)
-    mark.Stem = plot:CreateTexture(nil, "ARTWORK")
-    local stemColor = BankMode().muted
-    mark.Stem:SetColorTexture(stemColor[1], stemColor[2], stemColor[3], 0.45)
-    mark.Stem:SetWidth(1)
-    mark.Text = W.Text(mark, "GameFontHighlightSmall")
-    mark.Text:SetPoint("CENTER")
+    mark:SetSize(12, 12)
+    mark.Dot = mark:CreateTexture(nil, "OVERLAY")
+    mark.Dot:SetPoint("CENTER")
+    mark.Dot:SetSize(7, 7)
     mark:SetScript("OnEnter", function(self)
       local step = self.step
       if not step then return end
       GameTooltip:SetOwner(self, "ANCHOR_TOP")
       GameTooltip:SetText(step.k == "buyTab" and L.BANK_MARK_TAB:format(Who(step.w)) or Who(step.w))
-      GameTooltip:AddDoubleLine(Verb(step.k), Money(math.abs(step.c - step.b)), 1, 1, 1, 1, 1, 1)
-      GameTooltip:AddDoubleLine(L.BANK_COL_AFTER, Money(step.c), 0.6, 0.6, 0.6, 0.840, 0.850, 0.870)
+      GameTooltip:AddDoubleLine(Verb(step.k), ChartAmount(math.abs(step.c - step.b)), 1, 1, 1, 1, 1, 1)
+      GameTooltip:AddDoubleLine(L.BANK_COL_AFTER, ChartAmount(step.c), 0.6, 0.6, 0.6, 0.840, 0.850, 0.870)
       GameTooltip:AddLine(Ago(step.ts), 0.6, 0.6, 0.6)
       if step.w then GameTooltip:AddLine(L.BANK_MARK_CLICK, 0.6, 0.6, 0.6) end
       GameTooltip:Show()
@@ -253,155 +271,189 @@ local function Chart(parent)
     return mark
   end
 
-  function box:Draw(bank)
-    self.bank = bank
-    -- the chart's ink resolved live for the mode in force (see BANK_PALETTES)
+  local chart, now, days
+  function box:Draw(bank, resizing)
+    local range = UI.BankDays()
+    if not resizing or self.bank ~= bank or days ~= range then
+      self.bank, now, days = bank, ns.Now(), range
+      chart = bank and B.Chart(bank, now, days)
+    end
+    local width, height = plot:GetWidth(), plot:GetHeight()
+    local available = (self.opts or {}).bars ~= false
+    local daily = available and self.daily ~= false
+    local compact = self:GetWidth() < 340
+    local ink = W.OLY.dark.muted
+    local dark = W.OLY.dark.heading[1] > 0.5
+    local incoming = dark and "|cff53dda0" or "|cff087247"
+    local outgoing = dark and "|cffff8275" or "|cffb6322c"
+    -- On narrow boards combine complete days rather than draw overlapping subpixel bars.
+    local group = math.min(days, math.ceil(days * 6 / math.max(1, width)))
+    while group < days and days % group ~= 0 do group = group + 1 end
+    local bucket = width / days
+    switch:SetShown(available)
+    switch:SetText(daily and "Show balance" or "Show daily")
+    title:SetText(daily and (compact and "Daily" or "Daily movements") or "Balance")
+    if daily then
+      local key = incoming .. "In|r  " .. outgoing .. "Out|r"
+      if self:GetWidth() >= 440 then key = incoming .. "Money in|r    " .. outgoing .. "Money out|r" end
+      hint:SetText(group > 1 and (group .. (compact and "d  " or " days per pair    ") .. key) or key)
+      if group > 1 then title:SetText(compact and "Totals" or "Movement totals") end
+    else
+      hint:SetText(chart and ((compact and "" or "Latest: ") .. ChartAmount(bank.money)) or "")
+    end
+    local space = self:GetWidth() - (available and switch:GetWidth() or 0) - 30
+    if title:GetStringWidth() + hint:GetStringWidth() > space and daily then
+      title:SetText(group > 1 and "Totals" or "Daily")
+      if title:GetStringWidth() + hint:GetStringWidth() > space then title:SetText("") end
+    end
+    hint:SetShown(title:GetStringWidth() + hint:GetStringWidth() <= space)
     BankTint(title, "heading")
-    BankTint(hint, "muted")
+    BankTint(hint, "heading")
     BankTint(self.Empty, "muted")
-    BankTint(self.Now, "heading")
-    BankTint(self.Today, "muted")
-    for _, label in ipairs(self.Scale) do BankTint(label, "muted") end
-    for _, label in ipairs(self.Axis) do BankTint(label, label.part == 0 and "heading" or "muted") end
-    local width, height = plot:GetWidth() or 0, plot:GetHeight() or 0
-    local now = ns.Now()
-    local days = UI.BankDays()
-    hint:SetText(L.BANK_CHART_HINT:format(days))
-    local chart = bank and B.Chart(bank, now, days)
     used = 0
-    local marked = 0
-    local known = chart ~= nil and width > 20 and height > 20
-    self.Empty:SetShown(chart == nil)
-    self.Now:SetShown(known)
-    self.Today:SetShown(known and bank.money ~= nil and (bank.money - (chart.low or 0)) > 0)
-    for _, label in ipairs(self.Scale) do label:SetShown(known) end
-    for _, line in ipairs(self.Grid) do line:SetShown(known) end
+    for _, line in ipairs(self.Lines) do line:Hide() end
+    for _, mark in ipairs(self.Marks) do mark:Hide() end
     for _, bar in pairs(self.Bars) do
       bar.plus:Hide()
       bar.minus:Hide()
+      bar.hit:Hide()
     end
-    if known then
-      local since, span = now - days * 86400, days * 86400
-      local pad = math.max((chart.high - chart.low) * 0.15, chart.high * 0.02, 10000)
-      local low, high = math.max(0, chart.low - pad), chart.high + pad
-      local function X(ts) return math.max(0, math.min(width, (ts - since) / span * width)) end
-      -- (never outside the plot: a log that does not add up to the gold read would draw below it)
-      local function Y(copper) return math.max(0, math.min(height, (copper - low) / (high - low) * height)) end
-      for i, label in ipairs(self.Scale) do
-        local value = low + (high - low) * (i - 1) / 2
-        local y = Y(value)
-        self.Grid[i]:ClearAllPoints()
-        self.Grid[i]:SetPoint("BOTTOMLEFT", plot, "BOTTOMLEFT", 0, y)
-        self.Grid[i]:SetWidth(width)
-        label:ClearAllPoints()
-        label:SetPoint("RIGHT", plot, "BOTTOMLEFT", -6, y)
-        label:SetText(Number(math.floor(value / 10000)))
-      end
-      -- the days' sums, scaled to the largest of them
+    for _, set in ipairs({ self.Grid, self.Scale, self.Axis }) do
+      for _, item in ipairs(set) do item:Hide() end
+    end
+    self.Empty:Hide()
+    if width < 40 or height < 14 then return end
+    if not chart then
+      self.Empty:SetText(L.BANK_CHART_EMPTY)
+      self.Empty:Show()
+      return
+    end
+
+    local low, high
+    if daily then
       local most = 0
-      for _, day in pairs(chart.days) do most = math.max(most, day.plus, day.minus) end
-      local dayWidth = width / days
-      for day, sums in pairs(chart.days) do
-        local bar = self.Bars[day]
-        if bar and most > 0 and (self.opts or {}).bars ~= false then
-          local x = width - (day + 1) * dayWidth
-          if sums.plus > 0 then
-            bar.plus:ClearAllPoints()
-            bar.plus:SetPoint("BOTTOMLEFT", plot, "BOTTOMLEFT", x + 1, 0)
-            bar.plus:SetSize(math.max(1, dayWidth - 2), math.max(1, sums.plus / most * height * 0.4))
-            bar.plus:Show()
-          end
-          if sums.minus > 0 then
-            bar.minus:ClearAllPoints()
-            bar.minus:SetPoint("BOTTOMLEFT", plot, "BOTTOMLEFT", x + 1, 0)
-            bar.minus:SetSize(math.max(1, dayWidth / 2 - 1), math.max(1, sums.minus / most * height * 0.4))
-            bar.minus:Show()
+      for day = 0, days - 1, group do
+        local hit = self.Bars[day].hit
+        hit.income, hit.spent = 0, 0
+        for d = day, math.min(days, day + group) - 1 do
+          local sums = chart.days[d]
+          if sums then
+            hit.income = hit.income + sums.plus
+            hit.spent = hit.spent + sums.minus
           end
         end
+        most = math.max(most, hit.income, hit.spent)
       end
-      -- the line: flat until a step, then straight up or down
-      local steps = chart.steps
-      local first = math.max(1, #steps - 199)
-      local x, value
-      if first > 1 then
-        x, value = X(steps[first - 1].ts), steps[first - 1].c
-      elseif chart.start then
-        x, value = 0, chart.start
-      elseif steps[1] then
-        x, value = X(steps[1].ts), steps[1].c
-        first = 2
-      else
-        x, value = X(bank.at or now), bank.money
+      if most == 0 then
+        self.Empty:SetText("No recorded movements in the last " .. days .. " days")
+        self.Empty:Show()
+        return
       end
-      for index = first, #steps do
-        local step = steps[index]
-        local nextX = X(step.ts)
-        Line(x, Y(value) - 1, nextX - x, 2)
-        Line(nextX - 1, math.min(Y(value), Y(step.c)) - 1, 2, math.abs(Y(step.c) - Y(value)) + 2)
-        x, value = nextX, step.c
-      end
-      Line(x, Y(value) - 1, width - x, 2)
-      self.Now:ClearAllPoints()
-      self.Now:SetPoint("LEFT", plot, "BOTTOMRIGHT", 8, Y(bank.money) + 5)
-      self.Now:SetText(Money(bank.money))
-      -- the movements that stand out: above the line, a row higher where two stand close together
-      if (self.opts or {}).marks ~= false then
-        -- "Name +10 g" above its step with a thin stem down to it, a row higher where two steps
-        -- stand close together. Where the plot ends above: beside the step, left of its rise.
-        local lastX, row
-        for _, step in ipairs(B.Marks(steps, UI.BankSetting("share") or 0.25, MAX_MARKS)) do
-          marked = marked + 1
-          local mark = Mark(marked)
-          mark.step = step
-          local plus = step.c > step.b
-          local text = step.k == "buyTab" and L.BANK_MARK_TAB:format(Who(step.w))
-            or (Who(step.w) .. " " .. (plus and GREEN .. "+|r" or RED .. "-|r") .. Money(math.abs(step.c - step.b)))
-          BankTint(mark.Text, "heading")
-          local markStem = BankMode().muted
-          mark.Stem:SetColorTexture(markStem[1], markStem[2], markStem[3], 0.45)
-          mark.Text:SetText(text)
-          local textWidth = math.max(40, (mark.Text:GetStringWidth() or 100) + 8)
-          local sx = X(step.ts)
-          row = (lastX and sx - lastX < 150) and ((row or 0) + 1) % 3 or 0
-          lastX = sx
-          local top, bottom = math.max(Y(step.c), Y(step.b)), math.min(Y(step.c), Y(step.b))
-          local y = top + 8 + row * 14
-          local left = math.max(0, math.min(width - textWidth, sx - textWidth / 2))
-          local stem = true
-          if y + 12 > height then
-            stem = false
-            if top - bottom >= 22 + row * 14 and sx - 6 - textWidth >= 0 then
-              -- in the corner the rise leaves free, a row lower where two steps stand close together
-              left, y = sx - 6 - textWidth, top - 17 - row * 14
-            else
-              y = math.max(2, bottom - 22 - row * 14)
-            end
-          end
-          mark:ClearAllPoints()
-          mark:SetPoint("BOTTOMLEFT", plot, "BOTTOMLEFT", left, y)
-          mark:SetSize(textWidth, 14)
-          mark.Stem:ClearAllPoints()
-          mark.Stem:SetPoint("BOTTOMLEFT", plot, "BOTTOMLEFT", sx, top + 1)
-          mark.Stem:SetHeight(math.max(1, y - top - 1))
-          mark.Stem:SetShown(stem)
-          mark:Show()
-        end
-      end
+      low, high = ChartRange(0, most)
+    else
+      group = 1
+      local pad = math.max(1, math.ceil((chart.high - chart.low) * 0.1))
+      if chart.high == chart.low then pad = math.max(pad, math.ceil(chart.high * 0.02)) end
+      low, high = ChartRange(math.max(0, chart.low - pad), chart.high + pad)
     end
-    for index = used + 1, #self.Lines do self.Lines[index]:Hide() end
-    for index = marked + 1, #self.Marks do
-      self.Marks[index]:Hide()
-      self.Marks[index].Stem:Hide()
-    end
-    for _, label in ipairs(self.Axis) do
-      label:SetShown(chart ~= nil)
+    local function X(ts) return math.max(0, math.min(width, width - (now - ts) / 86400 * bucket)) end
+    local function Y(c) return math.max(0, math.min(height, (c - low) / (high - low) * height)) end
+    for i, label in ipairs(self.Scale) do
+      local value = low + (high - low) * (i - 1) / 2
+      local y, grid = Y(value), self.Grid[i]
+      grid:ClearAllPoints()
+      grid:SetPoint("BOTTOMLEFT", plot, "BOTTOMLEFT", 0, y)
+      grid:SetWidth(width)
+      grid:SetColorTexture(ink[1], ink[2], ink[3], 0.32)
+      grid:Show()
       label:ClearAllPoints()
+      label:SetPoint("RIGHT", plot, "BOTTOMLEFT", -5, y)
+      label:SetText(value == 0 and "0" or ChartAmount(value))
+      BankTint(label, "heading")
+      label:SetShown(i ~= 2 or height >= 36)
+    end
+    for i, label in ipairs(self.Axis) do
       local day = math.floor(days * label.part + 0.5)
-      if label.part > 0 then label:SetText(L.DAYS_AGO:format(day)) end
-      label:SetPoint("TOP", plot, "BOTTOMLEFT", width * (1 - day / days), -6)
+      label:ClearAllPoints()
+      label:SetText(day == 0 and "Now" or day .. "d ago")
+      label:SetPoint("TOP", plot, "BOTTOMLEFT", width - bucket * day, -6)
+      BankTint(label, "muted")
+      label:SetShown(i == 1 or i == 4 or (width >= 190 and days >= 3 and group == 1))
+    end
+
+    local function RGB(colour)
+      return tonumber(colour:sub(5, 6), 16) / 255, tonumber(colour:sub(7, 8), 16) / 255,
+        tonumber(colour:sub(9, 10), 16) / 255, 1
+    end
+    local function Bar(tex, x, w, amount, colour)
+      if amount <= 0 then return end
+      tex:SetColorTexture(RGB(colour))
+      tex:ClearAllPoints()
+      tex:SetPoint("BOTTOMLEFT", plot, "BOTTOMLEFT", x, 0)
+      tex:SetSize(w, math.max(1, Y(amount)))
+      tex:Show()
+    end
+    local steps, index, closing = chart.steps, 1, chart.start
+    for day = math.floor((days - 1) / group) * group, 0, -group do
+      local bar = self.Bars[day]
+      local hit = bar.hit
+      local oldest = math.min(day + group, days)
+      local x, w = width - oldest * bucket, (oldest - day) * bucket
+      hit.period = day == 0 and (oldest == 1 and "Last 24 hours" or "Last " .. oldest .. " days")
+        or oldest .. " to " .. day .. " days ago"
+      hit:ClearAllPoints()
+      hit:SetPoint("BOTTOMLEFT", plot, "BOTTOMLEFT", x, 0)
+      hit:SetSize(w, height)
+      hit:Show()
+      if daily then
+        local size = math.min(20, w * 0.4)
+        Bar(bar.plus, x + w / 2 - size, size, hit.income, incoming)
+        Bar(bar.minus, x + w / 2, size, hit.spent, outgoing)
+      else
+        while steps[index] and steps[index].ts <= now - day * 86400 do
+          closing = steps[index].c
+          index = index + 1
+        end
+        hit.income = nil
+        hit.balance = closing or ((bank.at or now) <= now - day * 86400 and bank.money or nil)
+      end
+    end
+    if daily then return end
+
+    -- Start at the first known reading. Collapse changes in a single pixel to their range.
+    local x, value = 0, chart.start
+    index = 1
+    if not value and steps[1] then
+      x, value, index = X(steps[1].ts), steps[1].c, 2
+    elseif not value then
+      x, value = X(bank.at or now), bank.money
+    end
+    while steps[index] do
+      local nextX = X(steps[index].ts)
+      Line(x, Y(value) - 1, nextX - x, 2)
+      local minY, maxY = Y(value), Y(value)
+      repeat
+        value = steps[index].c
+        minY, maxY = math.min(minY, Y(value)), math.max(maxY, Y(value))
+        index = index + 1
+      until not steps[index] or X(steps[index].ts) >= nextX + 1
+      Line(nextX - 1, minY - 1, 2, maxY - minY + 2)
+      x = nextX
+    end
+    Line(x, Y(value) - 1, width - x, 2)
+    Line(width - 3, Y(bank.money) - 3, 6, 6)
+    if (self.opts or {}).marks ~= false then
+      for i, step in ipairs(B.Marks(steps, UI.BankSetting("share") or 0.25, MAX_MARKS)) do
+        local mark = Mark(i)
+        mark.step = step
+        mark.Dot:SetColorTexture(0.95, 0.66, 0.18, 1)
+        mark:ClearAllPoints()
+        mark:SetPoint("CENTER", plot, "BOTTOMLEFT", X(step.ts), Y(step.c))
+        mark:Show()
+      end
     end
   end
-  plot:SetScript("OnSizeChanged", function() box:Draw(box.bank) end)
+  plot:SetScript("OnSizeChanged", function() box:Draw(box.bank, true) end)
   return box
 end
 
@@ -564,7 +616,6 @@ local function Build(panel)
     row.Icon = row:CreateTexture(nil, "ARTWORK")
     row.Icon:SetSize(20, 20)
     row.Icon:SetPoint("LEFT", 4, 0)
-    row.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     row.Name = W.Text(row, "GameFontHighlightSmall")
     row.Name:SetPoint("TOPLEFT", 32, -1)
     row.Name:SetPoint("RIGHT", -60, 0)
@@ -817,7 +868,6 @@ local function Build(panel)
     row.Action:SetWordWrap(false)
     row.Icon = row:CreateTexture(nil, "ARTWORK")
     row.Icon:SetSize(ROW - 4, ROW - 4)
-    row.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     row.What = W.Text(row, "GameFontHighlightSmall")
     row.What:SetWordWrap(false)
     row.Tab = W.Text(row, "GameFontDisableSmall")
@@ -1004,8 +1054,6 @@ local function Build(panel)
     if board.editing then board:SetEditing(false) end
   end
 
-  -- segmented labels repainted from our literals (Widgets recolours them from the shared
-  -- slots, which a light pass leaves holding light values); value = the selected one
   local function TintSegmented(group, value)
     if not group or not group.buttons then return end
     for _, button in ipairs(group.buttons) do
@@ -1014,9 +1062,6 @@ local function Build(panel)
     end
   end
 
-  -- every bank text of this tab repainted from our own literals for the mode in force:
-  -- titles, the big figure and values in the heading ink; labels, captions, counts and
-  -- the ledger column heads in the muted ink (see BANK_PALETTES)
   local function Retint()
     BankTint(totalTitle, "heading")
     BankTint(view.Money, "heading")
@@ -1196,7 +1241,7 @@ local function Build(panel)
     for key, box in pairs(self.More) do
       if placed[key] then box:Fill(ctx) end
     end
-    Retint() -- the ink re-resolved from the live mode on every refresh
+    Retint()
   end
 
   board:Apply()
@@ -1204,4 +1249,4 @@ local function Build(panel)
   return view
 end
 
-UI.RegisterTab("bank", 6, "TAB_BANK", Build)
+UI.RegisterTab("bank", 7, "TAB_BANK", Build)

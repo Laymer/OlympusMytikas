@@ -33,23 +33,6 @@ local HANDLERS = {
       ns.Locale.Apply(ns.Locale.Resolve(GuildyDB.settings.language, GetLocale()))
       ns.Chat.InitSeen(GuildyDB.settings, ns.Now())
       ns.Perf.Enable(GuildyDB.settings.perf) -- /guildy perf on: measuring from the login on
-      -- Olympus Guild: our addon's saved variables are read by now - take its dark mode, and
-      -- follow its theme toggle live (our addon calls OnThemeChanged; we re-apply before it)
-      if ns.Widgets and ns.Widgets.OlyApplyTheme then pcall(ns.Widgets.OlyApplyTheme) end
-      do
-        local om = rawget(_G, "OlympusMytikas")
-        local w = type(om) == "table" and om.Widgets or nil
-        if w and not w.OlyHooked then
-          w.OlyHooked = true
-          local prev = om.OnThemeChanged
-          if type(prev) == "function" then
-            om.OnThemeChanged = function(...)
-              pcall(w.OlyApplyTheme)
-              return prev(...)
-            end
-          end
-        end
-      end
     end
   end,
   TRADE_SKILL_CLOSE = function() ns.TradeSkill.OnClose() end,

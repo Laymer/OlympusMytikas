@@ -10,140 +10,7 @@
 local _, ns = ...
 local W = ns.Widgets
 
--- Olympus Guild: the palette is read live. W.Text and W.Box freeze the mode's colours when a
--- page is built (UI/Widgets.lua resolves the mode once), so a theme toggle left every page
--- already built in the other mode's ink: the dark mode's near-black text over the dark paper.
--- The labels carry no slot of their own, so the repaint reads each text's colour back, matches
--- it against OUR two palettes and repaints it in the same slot of the CURRENT mode
--- (OlympusMytikasDB.darkMode, read live). Colours of their own - class, rarity, the greens and
--- oranges of state - match no palette slot and are left alone. W.Box cards are matched by their
--- hairline border, the floating panels by their accent border over a paper fill. Shared by our
--- UI files (the first one loaded defines it; every page repaints when it shows or the mode turns).
-local Tint = ns.OlyTint
-if not Tint then
-  Tint = { watch = {} }
-  ns.OlyTint = Tint
-  local SLOTS = { "heading", "muted", "accent", "soft" }
-  local EPS = 2 / 255 -- (colours are kept as 8-bit values: a match must survive the rounding)
-
-  local function Palettes()
-    if not (W and W.OLY and W.OLY.dark and W.OLY.light and W.OlyDark) then return nil end
-    return W.OLY.dark, W.OLY.light, W.OlyDark() and W.OLY.dark or W.OLY.light
-  end
-
-  local function Same(c, r, g, b)
-    return c ~= nil and math.abs(c[1] - r) < EPS and math.abs(c[2] - g) < EPS and math.abs(c[3] - b) < EPS
-  end
-
-  -- which palette slot a text colour stands for (nil: a colour of its own - never repainted)
-  local function RoleOf(dark, light, r, g, b)
-    for _, slot in ipairs(SLOTS) do
-      if Same(dark[slot], r, g, b) or Same(light[slot], r, g, b) then return slot end
-    end
-    return nil
-  end
-
-  local function RepaintText(text, mode, dark, light)
-    if type(text.GetTextColor) ~= "function" or type(text.SetTextColor) ~= "function" then return end
-    local ok, r, g, b = pcall(text.GetTextColor, text)
-    if not ok or type(r) ~= "number" then return end
-    local slot = RoleOf(dark, light, r, g, b)
-    if slot and mode[slot] then
-      local c = mode[slot]
-      text:SetTextColor(c[1], c[2], c[3])
-    end
-  end
-
-  -- W.Box: a hairline border over a card fill; the floating panels: an accent border over paper
-  local function RepaintBox(frame, mode, dark, light)
-    if type(frame.GetBackdropBorderColor) ~= "function" or type(frame.GetBackdropColor) ~= "function" then return end
-    local ok, br, bg, bb, ba = pcall(frame.GetBackdropBorderColor, frame)
-    if not ok or type(br) ~= "number" then return end
-    local ok2, fr, fg, fb, fa = pcall(frame.GetBackdropColor, frame)
-    if not ok2 or type(fr) ~= "number" then return end
-    if (Same(dark.hair, br, bg, bb) or Same(light.hair, br, bg, bb))
-      and (Same(dark.card, fr, fg, fb) or Same(light.card, fr, fg, fb)) then
-      frame:SetBackdropColor(mode.card[1], mode.card[2], mode.card[3], fa or 1)
-      frame:SetBackdropBorderColor(mode.hair[1], mode.hair[2], mode.hair[3], ba or 1)
-    elseif (Same(dark.accent, br, bg, bb) or Same(light.accent, br, bg, bb))
-      and (Same(dark.ground, fr, fg, fb) or Same(light.ground, fr, fg, fb)) then
-      frame:SetBackdropColor(mode.ground[1], mode.ground[2], mode.ground[3], fa or 1)
-      frame:SetBackdropBorderColor(mode.accent[1], mode.accent[2], mode.accent[3], ba or 1)
-    end
-  end
-
-  -- a frame with everything under it: its own card, its own texts, then every child
-  local function Walk(frame, mode, dark, light)
-    RepaintBox(frame, mode, dark, light)
-    local ok, regions = pcall(frame.GetRegions, frame)
-    if ok and type(regions) == "table" then
-      for _, region in ipairs(regions) do
-        if type(region) == "table" then RepaintText(region, mode, dark, light) end
-      end
-    end
-    local okKids, kids = pcall(frame.GetChildren, frame)
-    if okKids and type(kids) == "table" then
-      for _, child in ipairs(kids) do
-        if type(child) == "table" and child.GetObjectType then Walk(child, mode, dark, light) end
-      end
-    end
-  end
-
-  -- one watched page, with everything it holds
-  function Tint.One(frame)
-    local dark, light, mode = Palettes()
-    if not (dark and light and mode) or type(frame) ~= "table" then return end
-    Walk(frame, mode, dark, light)
-  end
-
-  -- every page ever built (a theme turn repaints them all)
-  function Tint.Run()
-    for i = #Tint.watch, 1, -1 do
-      local frame = Tint.watch[i]
-      if type(frame) ~= "table" or not frame.GetObjectType then
-        table.remove(Tint.watch, i)
-      else
-        Tint.One(frame)
-      end
-    end
-  end
-
-  -- a page tells us about itself once it is built; it repaints whenever it shows again
-  function Tint.Watch(frame)
-    if type(frame) ~= "table" or not frame.GetObjectType or rawget(frame, "OlyTintWatch") then return end
-    rawset(frame, "OlyTintWatch", true)
-    Tint.watch[#Tint.watch + 1] = frame
-    if type(frame.HookScript) == "function" then
-      pcall(frame.HookScript, frame, "OnShow", function() Tint.One(frame) end)
-    end
-  end
-
-  -- our palette application (UI/Widgets.lua) runs on every show and theme turn: repaint with it
-  if W.OlyApplyTheme and not rawget(W, "OlyTintWrapped") then
-    rawset(W, "OlyTintWrapped", true)
-    local base = W.OlyApplyTheme
-    W.OlyApplyTheme = function(...)
-      local ok, dark = pcall(base, ...)
-      pcall(Tint.Run)
-      if ok then return dark end
-    end
-  end
-end
--- Olympus Guild: the tab's own ink, resolved LIVE at every fill/refresh with palette values of
--- our own (the OlyStats pattern). The cells were frozen in the build-time mode and repainted
--- white/grey per row, so online rows vanished on the light card and built-once labels (search
--- hint, checks, column headings, the count) stayed near-black on the dark card. Colours of
--- their own - class names, the green online mark, version colours - stay untouched.
-local function MemberInkRGB(slot)
-  if W and W.OlyDark and W.OlyDark() then
-    if slot == "muted" then return 0.620, 0.650, 0.690 end
-    if slot == "soft" then return 0.580, 0.600, 0.640 end
-    return 0.840, 0.850, 0.870
-  end
-  if slot == "muted" then return 0.450, 0.470, 0.500 end
-  if slot == "soft" then return 0.500, 0.520, 0.550 end
-  return 0.078, 0.082, 0.090
-end
+local MemberInkRGB = W.InkRGB
 local function MemberInk(text, slot)
   if not text or type(text.SetTextColor) ~= "function" then return end
   pcall(text.SetTextColor, text, MemberInkRGB(slot))
@@ -356,16 +223,23 @@ local function ItemLevel(guild, m)
 end
 
 -- Whether the member has an end boss kill in the raid with that key (Stats.DUNGEONS)
-local function HasRaidKill(guild, m, raidKey)
+local function RaidStats(raidKey)
+  if not raidKey then return end
+  local ids = {}
+  for _, dungeon in ipairs(ns.Stats.DUNGEONS) do
+    if dungeon.key == raidKey then
+      for _, id in ipairs(dungeon.stats) do ids[#ids + 1] = id end
+    end
+  end
+  return ids
+end
+
+local function HasRaidKill(guild, m, ids)
   local record = guild and guild.members[m.key]
   local values = record and type(record.stats) == "table" and record.stats.v
   if type(values) ~= "table" then return false end
-  for _, dungeon in ipairs(ns.Stats.DUNGEONS) do
-    if dungeon.key == raidKey then
-      for _, id in ipairs(dungeon.stats) do
-        if (values[id] or 0) > 0 then return true end
-      end
-    end
+  for _, id in ipairs(ids) do
+    if (values[id] or 0) > 0 then return true end
   end
   return false
 end
@@ -379,7 +253,6 @@ end
 
 local function Build(panel)
   local L = ns.L
-  ns.OlyTint.Watch(panel)
   local view = { filter = {}, query = "", sort = "level", desc = true }
 
   -- The sort the player chose last (settings.memberSort = { key, desc }), kept across sessions; level,
@@ -403,7 +276,12 @@ local function Build(panel)
   search:SetScript("OnTextChanged", function(self)
     view.query = self:GetText() or ""
     self.Hint:SetShown(view.query == "")
-    view:Refresh()
+    if view.searchPending then return end
+    view.searchPending = true
+    C_Timer.After(0.10, function()
+      view.searchPending = nil
+      if panel:IsVisible() then view:Refresh() end
+    end)
   end)
   search:SetScript("OnEnterPressed", search.ClearFocus)
 
@@ -958,11 +836,11 @@ local function Build(panel)
     c.myNote:SetText(m.myNote or "")
     for key, cell in pairs(c) do
       if key ~= "name" and key ~= "note" and key ~= "officerNote" and key ~= "myNote" then
-        MemberInk(cell, dim and "soft" or "heading") -- online ink, offline soft, in the current mode
+        MemberInk(cell, dim and "soft" or "heading")
       end
     end
     for _, cell in ipairs({ c.note, c.officerNote, c.myNote }) do
-      MemberInk(cell, dim and "soft" or "heading") -- (the white here vanished on the light card)
+      MemberInk(cell, dim and "soft" or "heading")
     end
     if item.via then
       c.lastOnline:SetText(L.ONLINE_ON_ALT)
@@ -1164,7 +1042,7 @@ local function Build(panel)
   end
 
   function view:Refresh()
-    MemberInk(search.Hint, "soft") -- the built-once labels follow the mode live
+    MemberInk(search.Hint, "soft")
     MemberInk(self.OnlineCheck.Label, "heading")
     MemberInk(self.NoNoteCheck.Label, "heading")
     MemberInk(self.NoOfficerNoteCheck.Label, "heading")
@@ -1200,6 +1078,7 @@ local function Build(panel)
     local members = ns.Roster.Members()
     local guild, db = ns.GuildData(), ns.DB()
     local mains = ns.Family.Mains(members, guild and guild.families, db and db.ownChars, ns.Family.Manual(db))
+    local raidIds = RaidStats(self.filter.raidKill)
     local rankNames, noNote, noOfficerNote, byKey = {}, 0, 0, {}
     for _, m in ipairs(members) do
       byKey[m.key] = m
@@ -1209,7 +1088,7 @@ local function Build(panel)
       m.score = ns.GameActivity.ScoreOf(m.key)
       m.scoreBucket = ns.Activity.Bucket(m.score)
       m.myNote = ns.MyNotes.Get(db, m.key)
-      m.raidKill = self.filter.raidKill and HasRaidKill(guild, m, self.filter.raidKill) or nil
+      m.raidKill = raidIds and HasRaidKill(guild, m, raidIds) or nil
       if type(m.rankIndex) == "number" and not rankNames[m.rankIndex] then rankNames[m.rankIndex] = m.rank or "" end
       if not m.note or m.note == "" then noNote = noNote + 1 end
       if not m.officerNote or m.officerNote == "" then noOfficerNote = noOfficerNote + 1 end
@@ -1349,4 +1228,4 @@ function UI.Age(ts)
   return ns.L.DAYS_AGO:format(days)
 end
 
-UI.RegisterTab("members", 2, "TAB_MEMBERS", Build)
+UI.RegisterTab("members", 5, "TAB_MEMBERS", Build)

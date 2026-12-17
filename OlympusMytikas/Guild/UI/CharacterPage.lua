@@ -7,125 +7,6 @@
 local _, ns = ...
 local W = ns.Widgets
 
--- Olympus Guild: the palette is read live. W.Text and W.Box freeze the mode's colours when a
--- page is built (UI/Widgets.lua resolves the mode once), so a theme toggle left every page
--- already built in the other mode's ink: the dark mode's near-black text over the dark paper.
--- The labels carry no slot of their own, so the repaint reads each text's colour back, matches
--- it against OUR two palettes and repaints it in the same slot of the CURRENT mode
--- (OlympusMytikasDB.darkMode, read live). Colours of their own - class, rarity, the greens and
--- oranges of state - match no palette slot and are left alone. W.Box cards are matched by their
--- hairline border, the floating panels by their accent border over a paper fill. Shared by our
--- UI files (the first one loaded defines it; every page repaints when it shows or the mode turns).
-local Tint = ns.OlyTint
-if not Tint then
-  Tint = { watch = {} }
-  ns.OlyTint = Tint
-  local SLOTS = { "heading", "muted", "accent", "soft" }
-  local EPS = 2 / 255 -- (colours are kept as 8-bit values: a match must survive the rounding)
-
-  local function Palettes()
-    if not (W and W.OLY and W.OLY.dark and W.OLY.light and W.OlyDark) then return nil end
-    return W.OLY.dark, W.OLY.light, W.OlyDark() and W.OLY.dark or W.OLY.light
-  end
-
-  local function Same(c, r, g, b)
-    return c ~= nil and math.abs(c[1] - r) < EPS and math.abs(c[2] - g) < EPS and math.abs(c[3] - b) < EPS
-  end
-
-  -- which palette slot a text colour stands for (nil: a colour of its own - never repainted)
-  local function RoleOf(dark, light, r, g, b)
-    for _, slot in ipairs(SLOTS) do
-      if Same(dark[slot], r, g, b) or Same(light[slot], r, g, b) then return slot end
-    end
-    return nil
-  end
-
-  local function RepaintText(text, mode, dark, light)
-    if type(text.GetTextColor) ~= "function" or type(text.SetTextColor) ~= "function" then return end
-    local ok, r, g, b = pcall(text.GetTextColor, text)
-    if not ok or type(r) ~= "number" then return end
-    local slot = RoleOf(dark, light, r, g, b)
-    if slot and mode[slot] then
-      local c = mode[slot]
-      text:SetTextColor(c[1], c[2], c[3])
-    end
-  end
-
-  -- W.Box: a hairline border over a card fill; the floating panels: an accent border over paper
-  local function RepaintBox(frame, mode, dark, light)
-    if type(frame.GetBackdropBorderColor) ~= "function" or type(frame.GetBackdropColor) ~= "function" then return end
-    local ok, br, bg, bb, ba = pcall(frame.GetBackdropBorderColor, frame)
-    if not ok or type(br) ~= "number" then return end
-    local ok2, fr, fg, fb, fa = pcall(frame.GetBackdropColor, frame)
-    if not ok2 or type(fr) ~= "number" then return end
-    if (Same(dark.hair, br, bg, bb) or Same(light.hair, br, bg, bb))
-      and (Same(dark.card, fr, fg, fb) or Same(light.card, fr, fg, fb)) then
-      frame:SetBackdropColor(mode.card[1], mode.card[2], mode.card[3], fa or 1)
-      frame:SetBackdropBorderColor(mode.hair[1], mode.hair[2], mode.hair[3], ba or 1)
-    elseif (Same(dark.accent, br, bg, bb) or Same(light.accent, br, bg, bb))
-      and (Same(dark.ground, fr, fg, fb) or Same(light.ground, fr, fg, fb)) then
-      frame:SetBackdropColor(mode.ground[1], mode.ground[2], mode.ground[3], fa or 1)
-      frame:SetBackdropBorderColor(mode.accent[1], mode.accent[2], mode.accent[3], ba or 1)
-    end
-  end
-
-  -- a frame with everything under it: its own card, its own texts, then every child
-  local function Walk(frame, mode, dark, light)
-    RepaintBox(frame, mode, dark, light)
-    local ok, regions = pcall(frame.GetRegions, frame)
-    if ok and type(regions) == "table" then
-      for _, region in ipairs(regions) do
-        if type(region) == "table" then RepaintText(region, mode, dark, light) end
-      end
-    end
-    local okKids, kids = pcall(frame.GetChildren, frame)
-    if okKids and type(kids) == "table" then
-      for _, child in ipairs(kids) do
-        if type(child) == "table" and child.GetObjectType then Walk(child, mode, dark, light) end
-      end
-    end
-  end
-
-  -- one watched page, with everything it holds
-  function Tint.One(frame)
-    local dark, light, mode = Palettes()
-    if not (dark and light and mode) or type(frame) ~= "table" then return end
-    Walk(frame, mode, dark, light)
-  end
-
-  -- every page ever built (a theme turn repaints them all)
-  function Tint.Run()
-    for i = #Tint.watch, 1, -1 do
-      local frame = Tint.watch[i]
-      if type(frame) ~= "table" or not frame.GetObjectType then
-        table.remove(Tint.watch, i)
-      else
-        Tint.One(frame)
-      end
-    end
-  end
-
-  -- a page tells us about itself once it is built; it repaints whenever it shows again
-  function Tint.Watch(frame)
-    if type(frame) ~= "table" or not frame.GetObjectType or rawget(frame, "OlyTintWatch") then return end
-    rawset(frame, "OlyTintWatch", true)
-    Tint.watch[#Tint.watch + 1] = frame
-    if type(frame.HookScript) == "function" then
-      pcall(frame.HookScript, frame, "OnShow", function() Tint.One(frame) end)
-    end
-  end
-
-  -- our palette application (UI/Widgets.lua) runs on every show and theme turn: repaint with it
-  if W.OlyApplyTheme and not rawget(W, "OlyTintWrapped") then
-    rawset(W, "OlyTintWrapped", true)
-    local base = W.OlyApplyTheme
-    W.OlyApplyTheme = function(...)
-      local ok, dark = pcall(base, ...)
-      pcall(Tint.Run)
-      if ok then return dark end
-    end
-  end
-end
 local UI = ns.UI
 
 local TEXTURES = "Interface\\AddOns\\OlympusMytikas\\Guild\\Textures\\"
@@ -175,23 +56,7 @@ local RACE_ICON = { NightElf = "Nightelf", Human = "Human", Dwarf = "Dwarf", Gno
 
 local page
 
--- Olympus Guild: the page's own ink, resolved LIVE at every render with palette values of our
--- own (the OlyStats pattern). W.Text froze the build-time mode, and several labels took the
--- shared GOLD snapshot (a pale hairline in light mode), so the hero name, tile numbers, gear
--- levels and section headings stayed near-black or washed out on the wrong card. CharRetint
--- repaints every static text at the top of Render; colours of their own - class names, the
--- bucket colour of a tile's line, an enchantment's green, the gain - are set by the renders
--- after it and stay untouched.
-local function CharInkRGB(slot)
-  if W and W.OlyDark and W.OlyDark() then
-    if slot == "muted" then return 0.620, 0.650, 0.690 end
-    if slot == "soft" then return 0.580, 0.600, 0.640 end
-    return 0.840, 0.850, 0.870
-  end
-  if slot == "muted" then return 0.450, 0.470, 0.500 end
-  if slot == "soft" then return 0.500, 0.520, 0.550 end
-  return 0.078, 0.082, 0.090
-end
+local CharInkRGB = W.InkRGB
 local function CharInk(text, slot)
   if not text or type(text.SetTextColor) ~= "function" then return end
   pcall(text.SetTextColor, text, CharInkRGB(slot))
@@ -325,14 +190,11 @@ local function ClassIconString(classFile, size)
 end
 
 local function SetClassIcon(texture, classFile)
-  local coords = rawget(_G, "CLASS_ICON_TCOORDS")
-  if classFile and coords and coords[classFile] then
-    texture:SetTexture("Interface\\TargetingFrame\\UI-Classes-Circles")
-    texture:SetTexCoord(unpack(coords[classFile]))
+  if classFile and classFile ~= "" then
+    texture:SetTexture("Interface\\Icons\\ClassIcon_" .. classFile)
     return true
   end
   texture:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
-  texture:SetTexCoord(0, 1, 0, 1)
   return false
 end
 
@@ -377,10 +239,8 @@ local function Portrait(parent, size, badge)
     local info = RaceInfo(m)
     if info and info.icon then
       self.Picture:SetTexture(info.icon)
-      self.Picture:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     elseif info and info.atlas then
       self.Picture:SetAtlas(info.atlas)
-      self.Picture:SetTexCoord(0, 1, 0, 1)
     else
       SetClassIcon(self.Picture, m.classFile)
     end
@@ -699,18 +559,12 @@ local function TextHeight(text, width)
 end
 
 -- Browsing to the previous and next online member (community wish, 2026-11-27) ----------------------
--- The arrows of Blizzard's square buttons (SquareButton_SetIcon), on a small red panel button in gold,
--- grey while it is off. The tooltip names the member it leads to.
-local ARROWS = { LEFT = { 0.234375, 0.421875, 0.015625, 0.203125 }, RIGHT = { 0.421875, 0.234375, 0.015625, 0.203125 } }
-
 local function NavButton(parent, direction, title, onClick)
   local button = W.Button(parent, "", onClick, 28, { small = true })
   local arrow = button:CreateTexture(nil, "ARTWORK")
-  arrow:SetTexture("Interface\\Buttons\\SquareButtonTextures")
-  local known = rawget(_G, "SQUARE_BUTTON_TEXCOORDS")
-  local c = (known and known[direction]) or ARROWS[direction]
-  arrow:SetTexCoord(c[1], c[2], c[3], c[4])
-  arrow:SetSize(12, 12)
+  local side = direction == "LEFT" and "Prev" or "Next"
+  arrow:SetTexture("Interface\\Buttons\\UI-SpellbookIcon-" .. side .. "Page-Up")
+  arrow:SetSize(20, 20)
   arrow:SetPoint("CENTER", 0, 0)
   button.Arrow = arrow
   button.ShowTip = function(self)
@@ -766,7 +620,6 @@ end
 local function Build()
   local L = ns.L
   page = ns.CreateFrame("Frame", nil, UI.Content())
-  ns.OlyTint.Watch(page)
   UI.ItemTips.Get()
   page:SetAllPoints()
   page:Hide()
@@ -793,6 +646,7 @@ local function Build()
   hero.ModelArea:SetSize(HERO_WIDTH - 2 * MODEL_INSET, 200)
   page.ModelArea = hero.ModelArea
   -- the race's dressing room art behind the model (Game/Gear.lua), up to four pieces, the bottom shaded
+  if hero.ModelArea.SetClipsChildren then hero.ModelArea:SetClipsChildren(true) end
   hero.BgPieces = {}
   for i = 1, 4 do
     hero.BgPieces[i] = hero.ModelArea:CreateTexture(nil, "BACKGROUND", nil, 0)
@@ -828,7 +682,7 @@ local function Build()
   hero.HintLayer:SetAllPoints()
   hero.HintLayer:SetFrameLevel((model and model:GetFrameLevel() or hero.ModelArea:GetFrameLevel()) + 2)
   hero.ModelHint = W.Text(hero.HintLayer, "GameFontHighlightSmall", L.MODEL_HINT)
-  ns.OlyCharInk(hero.ModelHint, "muted") -- the hint over the model shades follows the mode live
+  ns.OlyCharInk(hero.ModelHint, "muted")
   hero.ModelHint:SetPoint("BOTTOM", 0, 6)
   hero.ModelHint:Hide()
   -- while the portrait stands in for want of a body of the member's sex: when the figure comes, small and
@@ -921,7 +775,7 @@ local function Build()
   for _, key in ipairs(FACTS) do
     local row = ns.CreateFrame("Frame", nil, hero)
     row.Label = W.Text(row, "GameFontNormalSmall")
-    ns.OlyCharInk(row.Label, "muted") -- the fact labels follow the mode live (GOLD is a pale hairline in light)
+    ns.OlyCharInk(row.Label, "muted")
     row.Label:SetPoint("TOPLEFT", 0, 0)
     row.Label:SetWordWrap(false)
     row.Value = W.Text(row, "GameFontHighlightSmall")
@@ -936,7 +790,7 @@ local function Build()
         if not self.badges or #self.badges == 0 then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(L.CHAR_BADGES)
-        local hr, hg, hb = ns.OlyCharInkRGB("heading") -- the tooltip body follows the mode live
+        local hr, hg, hb = ns.OlyCharInkRGB("heading")
         for line in (UI.BadgeLines(self.badges, self.values) .. "\n"):gmatch("(.-)\n") do GameTooltip:AddLine(line, hr, hg, hb) end
         GameTooltip:Show()
       end)
@@ -950,7 +804,7 @@ local function Build()
   for key, title in pairs({ note = L.NOTE, officer = L.OFFICER_NOTE, mine = L.MY_NOTE }) do
     local block = ns.CreateFrame("Frame", nil, hero)
     block.Heading = W.Text(block, "GameFontNormalSmall", title)
-    ns.OlyCharInk(block.Heading, "muted") -- the note headings follow the mode live
+    ns.OlyCharInk(block.Heading, "muted")
     block.Heading:SetPoint("TOPLEFT", 0, 0)
     block.Text = W.Text(block, "GameFontHighlightSmall")
     block.Text:SetSpacing(1)
@@ -1089,7 +943,7 @@ local function Build()
     local text = ns.Upgrades.DiffText(row.diff, ns.GameGear.StatName)
     if text then
       tip:AddLine(" ")
-      local hr, hg, hb = ns.OlyCharInkRGB("heading") -- the tooltip lines follow the mode live
+      local hr, hg, hb = ns.OlyCharInkRGB("heading")
       tip:AddLine(L.UPGRADE_COMPARE, hr, hg, hb)
       tip:AddLine(text, hr, hg, hb, true)
     end
@@ -1121,7 +975,6 @@ local function Build()
     row.Icon = row.Item:CreateTexture(nil, "ARTWORK")
     row.Icon:SetPoint("TOPLEFT", 1, -1)
     row.Icon:SetPoint("BOTTOMRIGHT", -1, 1)
-    row.Icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
     row.Gain = W.Text(row, "GameFontNormalLarge")
     row.Gain:SetPoint("TOPRIGHT", 0, -5)
     row.Gain:SetJustifyH("RIGHT")
@@ -1574,7 +1427,7 @@ local function Build()
   local TILES = { { 0, 0, 256, 256 }, { 256, 0, 64, 256 }, { 0, 256, 256, 128 }, { 256, 256, 64, 128 } }
 
   -- The picture behind the model of member m (Game/Gear.lua), scaled to fill the model area with its
-  -- shape kept: what sticks out is cut off through the texture coordinates
+  -- shape kept: the model area clips the excess
   function page:RenderBackground(m)
     local area = hero.ModelArea
     local guild = ns.GuildData()
@@ -1587,43 +1440,36 @@ local function Build()
     self.bgKey = w > 0 and h > 0 and key or nil -- a size not known yet is drawn again next time
     local bg = ns.GameGear.ModelBackground(raceFile, m.classFile, hero.BgPieces[1])
     hero.Background = bg or {}
-    local pieces, picW, picH = {}, 0, 0
-    if bg and bg.info then
-      local a = bg.info
-      local file = a.file or a.filename
-      if file and type(a.width) == "number" and type(a.height) == "number" and a.width > 0 and a.height > 0 then
-        picW, picH = a.width, a.height
-        pieces[1] = { file = file, x = 0, y = 0, w = picW, h = picH, l = a.leftTexCoord or 0, r = a.rightTexCoord or 1,
-          t = a.topTexCoord or 0, b = a.bottomTexCoord or 1 }
-      end
-    elseif bg then
-      -- the art fades to black in its lowest 64 rows (made for the old dressing room's bottom bar): only
-      -- the 320 rows above count as the picture, so no dark band sits under the model
-      picW, picH = 320, 320
-      for i, tile in ipairs(TILES) do
-        pieces[i] = { file = bg.path .. i, x = tile[1], y = tile[2], w = tile[3], h = tile[4], l = 0, r = 1, t = 0, b = 1 }
-      end
+    local any = bg ~= nil and w > 0 and h > 0
+    for _, texture in ipairs(hero.BgPieces) do
+      texture:Hide()
+      texture:ClearAllPoints()
     end
-    local s = picW > 0 and w > 0 and h > 0 and math.max(w / picW, h / picH)
-    local vw, vh = s and w / s or 0, s and h / s or 0
-    local vx, vy = (picW - vw) / 2, (picH - vh) / 2
-    local any = false
-    for i, texture in ipairs(hero.BgPieces) do
-      local p = pieces[i]
-      local x0, x1 = p and math.max(p.x, vx), p and math.min(p.x + p.w, vx + vw)
-      local y0, y1 = p and math.max(p.y, vy), p and math.min(p.y + p.h, vy + vh)
-      if not (s and p and x1 > x0 and y1 > y0) then
-        texture:Hide()
+    if any and bg.info then
+      local texture = hero.BgPieces[1]
+      texture:SetAtlas(bg.name)
+      texture:SetPoint("CENTER", area, "CENTER")
+      local pw, ph = bg.info.width or 0, bg.info.height or 0
+      if area.SetClipsChildren and pw > 0 and ph > 0 then
+        local scale = math.max(w / pw, h / ph)
+        texture:SetSize(pw * scale, ph * scale)
       else
-        texture:SetTexture(p.file)
-        texture:ClearAllPoints()
-        texture:SetPoint("TOPLEFT", area, "TOPLEFT", (x0 - vx) * s, -(y0 - vy) * s)
-        texture:SetSize((x1 - x0) * s, (y1 - y0) * s)
-        local function U(x) return p.l + (x - p.x) / p.w * (p.r - p.l) end
-        local function V(y) return p.t + (y - p.y) / p.h * (p.b - p.t) end
-        texture:SetTexCoord(U(x0), U(x1), V(y0), V(y1))
+        texture:SetSize(w, h)
+      end
+      texture:Show()
+    elseif any then
+      -- Keep the bottom fade outside the visible 320x320 portion when clipping is available.
+      local scale = math.max(w, h) / 320
+      local sx = area.SetClipsChildren and scale or w / 320
+      local sy = area.SetClipsChildren and scale or h / 384
+      local x = (w - 320 * sx) / 2
+      local y = area.SetClipsChildren and (h - 320 * sy) / 2 or 0
+      for i, tile in ipairs(TILES) do
+        local texture = hero.BgPieces[i]
+        texture:SetTexture(bg.path .. i)
+        texture:SetPoint("TOPLEFT", area, "TOPLEFT", x + tile[1] * sx, -y - tile[2] * sy)
+        texture:SetSize(tile[3] * sx, tile[4] * sy)
         texture:Show()
-        any = true
       end
     end
     hero.BgShade:SetShown(any)
@@ -2142,7 +1988,7 @@ local function Build()
     self.member = m
     self.dirty = false
     if not m then return end
-    if ns.OlyCharRetint then ns.OlyCharRetint(self) end -- the page's texts follow the mode live
+    if ns.OlyCharRetint then ns.OlyCharRetint(self) end
     self.waiting = false
     self:UpdateNav()
     local y, areaH, gearW = self:Layout()

@@ -1311,4 +1311,4 @@ function UI.ShowEvents(key)
   if view and key and view.Pick then view:Pick(key) end
 end
 
-UI.RegisterTab("events", 3, "TAB_EVENTS", Build)
+UI.RegisterTab("events", 8, "TAB_EVENTS", Build)

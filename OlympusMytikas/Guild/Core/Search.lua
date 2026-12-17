@@ -108,16 +108,41 @@ local function LastOnlineValue(m)
   return type(m.daysOffline) == "number" and m.daysOffline or math.huge
 end
 
--- The date a guild note starts with ("12/15 - Eng/Min", optionally "12/15/2026 - ...") as one
--- sortable number, or nil when the note carries no leading date. Skill counts like "(200/254)"
--- sit mid-note, so only a date at the very start counts.
+-- The first valid date anywhere in a guild note ("12/15 - Eng/Min", "LW/Herb 12/12", optionally
+-- with a year) as one sortable number, or nil when the note carries no date. Range-validated,
+-- so skill counts like "(200/254)" or "(3/300)" never read as dates.
 local function NoteDateKey(note)
   if type(note) ~= "string" then return nil end
-  local mo, dy, yr = note:match("^%s*(%d+)%s*/%s*(%d+)%s*/%s*(%d+)")
-  if not mo then mo, dy = note:match("^%s*(%d+)%s*/%s*(%d+)") end
-  mo, dy = tonumber(mo), tonumber(dy)
-  if not mo or not dy or mo < 1 or mo > 12 or dy < 1 or dy > 31 then return nil end
-  return (tonumber(yr) or 0) * 10000 + mo * 100 + dy
+  local function valid(mo, dy)
+    mo, dy = tonumber(mo), tonumber(dy)
+    return mo and dy and mo >= 1 and mo <= 12 and dy >= 1 and dy <= 31, mo, dy
+  end
+  -- search the whole note for the first valid date; a pair wrapped in parentheses is a
+  -- skill count ("(200/254)", "(1/1)"), never a date, so those are skipped outright
+  local function isSkillPair(at, after)
+    return note:sub(at - 1, at - 1) == "(" and note:sub(after, after) == ")"
+  end
+  local init = 1
+  while true do
+    local at, after, mo, dy, yr = note:find("(%d+)%s*/%s*(%d+)%s*/%s*(%d+)", init)
+    if not at then break end
+    local ok, m, d = valid(mo, dy)
+    if ok and not isSkillPair(at, after + 1) then
+      yr = tonumber(yr)
+      if yr and yr < 100 then yr = yr + 2000 end
+      return (yr or 0) * 10000 + m * 100 + d
+    end
+    init = after + 1
+  end
+  init = 1
+  while true do
+    local at, after, mo, dy = note:find("(%d+)%s*/%s*(%d+)", init)
+    if not at then break end
+    local ok, m, d = valid(mo, dy)
+    if ok and not isSkillPair(at, after + 1) then return m * 100 + d end
+    init = after + 1
+  end
+  return nil
 end
 
 -- The leading note date as display text ("12/15", with the year when the note carries one)

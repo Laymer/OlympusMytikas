@@ -64,7 +64,7 @@ ns.Enabled = function()
 end
 
 local PREFIX = ns.PREFIX
-local DEATH_WINDOW = 5
+local DEATH_WINDOW = 10
 local MSG_MAX = 250
 local CHUNK = 210
 local SEND_INTERVAL = 1.2
@@ -505,6 +505,7 @@ ns.SetEnabled = function(on)
 	ns.warned = {}
 	MapLib.pinDirty = true
 	if not on then pcall(MapLib.Release, nil) end
+	if ns.RefreshMarks then pcall(ns.RefreshMarks) end
 	return on
 end
 
@@ -1132,14 +1133,40 @@ local function ApplyDeath(d)
 	return true
 end
 
+-- A login without a readable realm writes to ?|Faction. Include that history
+-- only when one named realm group can own it. Keep the actual stores separate.
 local function SortedDeaths(mineOnly)
-	local list = Deaths()
-	local out = {}
-	local me = MyName()
-	for i = 1, #list do
-		if not mineOnly or SameName(list[i].vname, me) then out[#out + 1] = list[i] end
-	end
-	return out
+    local active, faction = Scope(), Faction()
+    local unknown = "?|" .. faction
+    local scopes, other = DB().scopes
+    if faction ~= "?" then
+        for id in pairs(scopes) do
+            if id ~= unknown and id:match("|([^|]+)$") == faction then
+                if other then other = nil; break end
+                other = id
+            end
+        end
+    end
+    local out, seen, me = {}, {}, MyName()
+    local function collect(rows)
+        for _, d in ipairs(rows or {}) do
+            local key = DeathKey(d)
+            if not seen[key] and (not mineOnly or SameName(d.vname, me)) then
+                out[#out+1], seen[key] = d, true
+            end
+        end
+    end
+    collect(Deaths())
+    if other and (active == unknown or active == other) then
+        local alt = scopes[active == unknown and other or unknown]
+        if alt then collect(alt.deaths) end
+    end
+    table.sort(out, function(a,b)
+        if a.at == b.at then return DeathKey(a) < DeathKey(b) end
+        return a.at > b.at
+    end)
+    while #out > MAX_DEATHS do out[#out] = nil end
+    return out
 end
 
 local function Ago(at)
@@ -1814,6 +1841,18 @@ ns.RememberLevel = function(unit)
 	-- over dozens of units, and a hidden level costs a tooltip read.
 	ns.levelProbed = ns.levelProbed or {}
 	local nowM = Mono()
+	-- Probe cooldowns use uptime; sighting evidence uses server time.
+	-- Sweep once per interval, including failed reads, not once per plate.
+	if not ns.nextLevelSweep or nowM >= ns.nextLevelSweep then
+		ns.nextLevelSweep = nowM + 15
+		local cutoff = Clock() - 120
+		for g, row in pairs(ns.seenLevels) do
+			if (tonumber(row.at) or 0) < cutoff then ns.seenLevels[g] = nil end
+		end
+		for g, at in pairs(ns.levelProbed) do
+			if nowM - at >= 5 then ns.levelProbed[g] = nil end
+		end
+	end
 	local lastTry = ns.levelProbed[guid]
 	if lastTry and nowM - lastTry < 5 then
 		local row = ns.seenLevels[guid]
@@ -1823,9 +1862,6 @@ ns.RememberLevel = function(unit)
 	local lv = ns.ReadLevel(unit)
 	if not lv then return nil end
 	ns.seenLevels[guid] = { level = lv, at = Clock() }
-	for g, row in pairs(ns.seenLevels) do
-		if now - (tonumber(row.at) or 0) > 120 then ns.seenLevels[g] = nil end
-	end
 	return lv
 end
 
@@ -1981,7 +2017,7 @@ ns.LayerJoinBeat = function()
 	local beat = function(mode, k)
 		st.mode, st.k = mode, k
 		if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
-			C_Timer.After(0.35, function() pcall(ns.LayerJoinBeat) end)
+			C_Timer.After(0.35, function() if ns.LayerJoinState == st then pcall(ns.LayerJoinBeat) end end)
 		end
 	end
 	-- Success: joined behind General. Release the holds, hide the channel.
@@ -2010,13 +2046,12 @@ ns.LayerJoinBeat = function()
 		return
 	end
 	if st.mode == "hold" then
-		if st.k > 12 then
-			-- Too many placeholders: accept the plain join (it lands behind
-			-- all the holds anyway) and clean up.
-			pcall(JoinPermanentChannel or JoinChannelByName, ns.LAYER_CHANNEL)
+		-- A full channel list or rejected join may never return a slot.
+		-- Count attempts as well as holds; never fall back to stealing slot 1.
+		if st.k > 12 or (st.attempts or 0) >= 12 then
+			if mine then pcall(LeaveChannelByName, ns.LAYER_CHANNEL) end
 			ns.LayerJoinState = nil
 			ns.ReleaseLayerHolds()
-			if ns.HideLayerChannel then pcall(ns.HideLayerChannel) end
 			return
 		end
 		if mine then
@@ -2034,6 +2069,7 @@ ns.LayerJoinBeat = function()
 		return
 	end
 	if st.mode == "rejoin" then
+		st.attempts = (st.attempts or 0) + 1
 		if not mine then
 			pcall(JoinPermanentChannel or JoinChannelByName, ns.LAYER_CHANNEL)
 		end
@@ -2054,6 +2090,7 @@ ns.JoinLayerChannel = function()
 	-- Otherwise run the join machine: it waits for the defaults, leaves a
 	-- badly-placed channel, holds the low slots with placeholders, rejoins
 	-- behind General and releases the holds - all on its own.
+	if ns.LayerJoinState then return false end
 	ns.LayerJoinState = { mode = "start", k = 0 }
 	if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
 		C_Timer.After(0.35, function() pcall(ns.LayerJoinBeat) end)
@@ -2715,7 +2752,7 @@ local function SendDigest(urgent)
 	for guid, stamp in pairs(s.removed) do rows[#rows + 1] = "R~" .. guid .. "~" .. tostring(stamp) end
 	-- history too, newest first, so a member who just installed the addon still sees who has been
 	-- killing the guild (a sane cap: the whole feed would not fit in one chunk set)
-	local deaths = s.deaths or {}
+	local deaths = SortedDeaths(false)
 	for i = 1, math.min(#deaths, DIGEST_DEATHS) do rows[#rows + 1] = DeathRow(deaths[i]) end
 	-- the monthly credits and the payment travel too, so a member who installs mid-month sees the
 	-- same ranking, the same prize pool and the same settlement
@@ -3005,7 +3042,11 @@ local spitClaims = {}
 local function Handle(payload, sender)
 	stats.recv = stats.recv + 1
 	if type(payload) ~= "string" or payload == "" then return end
-	if sender and SameName(sender, MyName()) then return end
+	if type(sender) == "string" then
+        local from = sender:lower()
+        local me = MyName():lower()
+        if from == me or from == me .. "-" .. Realm():lower() then return end
+    end
 	for row in payload:gmatch("[^;]+") do
 		local kind = row:sub(1, 1)
 		if kind == "E" then
@@ -3056,7 +3097,7 @@ local function Handle(payload, sender)
 				Say("%s is not their group leader, so no invite arrived - whisper them and ask their leader to invite you.", ns.ShortName(nf[3] or ""))
 			end
 		elseif kind == "Q" or kind == "H" then
-			if Mono() - (ns.lastDigest or 0) > 25 then
+			if not ns.lastDigest or Mono() - ns.lastDigest > 25 then
 				ns.lastDigest = Mono()
 				SendDigest(false)
 			end
@@ -3644,7 +3685,7 @@ end
 -- ============================================================================ deaths
 
 local deathSerial, lastDeathKey, lastWhy = 0, nil, "no death seen yet"
-local lastCaptureAt = 0
+local lastCaptureAt = nil
 local lastRecap, lastDeathAt = nil, nil
 local lastNoticeKey = nil
 
@@ -3807,11 +3848,6 @@ local function CaptureDeath(serial)
 	end
 	local key = guid .. "@" .. (kb.stamp and tostring(kb.stamp) or ("d" .. tostring(serial or deathSerial)))
 	if key == lastDeathKey then return true end
-	lastDeathKey = key
-	-- A capture that just succeeded must not re-parse the whole death
-	-- recap every 2s for the rest of the death screen (the watch and the
-	-- retry chain both keep calling while the recap is on screen).
-	lastCaptureAt = Mono()
 	local name = kb.name
 	if name == "" or not name:find(" ") then
 		local known = NameFromGUID(guid)
@@ -3823,10 +3859,14 @@ local function CaptureDeath(serial)
 	local spot = CaptureSpot(guid, name, true)
 	-- Read level and layer now, before the client drops the killer's plate after the death.
 	local level, layer = ns.KillerInfo(guid, name, true)
-	local e = AddKill(guid, name, ClassFromGUID(guid) or "", "death", nil, spot, level, layer)
+	-- The history must still be recorded if an unrelated board update fails.
+    local added, e = pcall(AddKill, guid, name, ClassFromGUID(guid) or "", "death", nil, spot, level, layer)
+    if not added then e = nil end
 	-- The guild's death feed: who killed whom, so every member sees the same history and can click
 	-- the killer's name to ask for a bounty (the click is where the money rule begins, not here).
-	RecordDeath(guid, name, (e and e.class) or ClassFromGUID(guid) or "", MyName(), myGuid, spot, level, layer)
+    local recorded = RecordDeath(guid, name, (e and e.class) or ClassFromGUID(guid) or "", MyName(), myGuid, spot, level, layer)
+    if not recorded and not e then return Refuse("the feed could not save the death") end
+    lastDeathKey, lastCaptureAt = key, Mono()
 	-- The death screen often hides the killer's plate. Try again while he may still be on screen;
 	-- only a real reading is kept - an unread layer stays unknown, never this player's layer.
 	if e and type(C_Timer) == "table" and type(C_Timer.After) == "function" then
@@ -3837,7 +3877,7 @@ local function CaptureDeath(serial)
 		end
 	end
 	lastWhy = e and ("counted: " .. e.name .. (ns.KillerLine(e) and (" (" .. ns.KillerLine(e) .. ")") or ""))
-		or "the board refused the kill"
+		or "death recorded in feed only"
 	if DB().notices ~= false then
 		if e then
 			local where = SpotLine(e)
@@ -3847,13 +3887,14 @@ local function CaptureDeath(serial)
 				info and (" Killer: " .. info .. ".") or "",
 				where or "no readable map point - /kos where shows what the client exposed")
 		elseif playerLike then
-			Notice("died to %s, but nothing was recorded: %s.", name, tostring(lastWhy))
+            Notice("died to %s: %s.", name, tostring(lastWhy))
 		end
 	end
-	return e ~= nil
+    return true
 end
 
 local function OnPlayerDead()
+	lastCaptureAt = nil
 	deathSerial = deathSerial + 1
 	local serial = deathSerial
 	if CaptureDeath(serial) then return end
@@ -3866,15 +3907,16 @@ local function OnPlayerDead()
 	end
 end
 
--- PLAYER_DEAD is not raised by every build of this client, and the recap can land after it. This
--- asks the same question twice a second while the player is dead, with the same dedupe
--- (killer@stamp), so whichever path gets there first records the death and the other is a no-op.
+-- Polling-only clients need a fresh serial after resurrection, even
+-- if the next death has the same killer and no timestamp.
 local function WatchDeath()
-	if Ask(UnitIsDeadOrGhost, "player") ~= true then return end
-	-- a death captured in the last 30s is already recorded: skip the
-	-- full recap re-parse the watch would otherwise repeat while dead
-	if lastCaptureAt > 0 and Mono() - lastCaptureAt < 30 then return end
-	pcall(CaptureDeath)
+    local dead = Ask(UnitIsDeadOrGhost, "player")
+    if dead == false and lastCaptureAt then
+        lastCaptureAt = nil
+        deathSerial = deathSerial + 1
+    elseif dead == true and not lastCaptureAt then
+        pcall(CaptureDeath)
+    end
 end
 
 local function OnPartyKill(attackerGUID, targetGUID)
@@ -4187,7 +4229,7 @@ end
 -- turn a plain right-click into a permanent kill order.
 ns.shiftDown, ns.shiftPat = nil, nil
 
-function ns.Now()
+function ns.KosNow()
 	if type(GetTime) ~= "function" then return nil end
 	local ok, now = pcall(GetTime)
 	if ok and type(now) == "number" then return now end
@@ -4205,7 +4247,7 @@ end
 
 function ns.ShiftFresh()
 	if ns.shiftDown ~= true then return false end
-	local now = ns.Now()
+	local now = ns.KosNow()
 	if ns.shiftPat == nil or now == nil then return true end
 	return (now - ns.shiftPat) <= 60
 end
@@ -4216,7 +4258,7 @@ function ns.ShiftHeld()
 	-- Kept only so /kos shift can prove what the client said at the moment of the click.
 	ns.shiftLast = { live = live, mod = mod, cache = ns.shiftDown, fresh = ns.ShiftFresh() }
 	if live == true or mod == true then
-		ns.shiftDown, ns.shiftPat = true, ns.Now()
+		ns.shiftDown, ns.shiftPat = true, ns.KosNow()
 		return true
 	end
 	return ns.ShiftFresh()
@@ -4349,7 +4391,7 @@ local function ShowWelcome(force)
 	warn:SetWordWrap(true)
 
 	local card = OM.Card(f, 24, -130, -24, -(130 + 380))
-	local body = OM.Label(card, 11, "", ink and ink[1] or 0.078, 0.082, 0.09)
+	local body = OM.Label(card, 11, "", OM.INK[1], OM.INK[2], OM.INK[3])
 	body:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -12)
 	body:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -16, 12)
 	body:SetJustifyH("LEFT")
@@ -4408,7 +4450,9 @@ local function Status()
 	for _ in pairs(s.entries) do count = count + 1 end
 	local money = BankMoney()
 	Say("board: %d entries, %d queued - scope %s", count, #queue, Scope())
-	Say("death recap: %s (ready now: %s) - last death: %s",
+	local history = SortedDeaths(false)
+    Say("guild feed: %d reports, latest: %s", #history, history[1] and Ago(history[1].at) or "none")
+    Say("death recap: %s (ready now: %s) - last death: %s",
 		type(recap) == "table" and "present" or "MISSING", has, lastWhy)
 	Say("kill event: %s - in a guild: %s - sharing: %s - sent %d, refused %d, failed %d, heard %d",
 		ns.partyKill and "registered" or "not registered", tostring(Ask(IsInGuild)),
@@ -4606,6 +4650,10 @@ local function Handler(msg)
 	local cmd, rest = msg:match("^%s*(%S*)%s*(.*)$")
 	cmd = (cmd or ""):lower()
 	rest = rest or ""
+	if (cmd == "on" or cmd == "off") and ns.SetKosEnabled then
+		ns.SetKosEnabled(cmd == "on")
+		return
+	end
 	if cmd == "on" then
 		ns.SetEnabled(true)
 		Say("Kill on Sight is ON.")
@@ -4909,8 +4957,8 @@ local function Handler(msg)
 		return
 	end
 	if cmd == "sync" then
-		SendDigest(true)
 		QueueParts("Q", true)
+		SendDigest(true)
 		Say("asked the guild for its board and sent ours.")
 		return
 	end
@@ -4959,7 +5007,7 @@ local function Handler(msg)
 			return "cannot read"
 		end
 		local ev = ns.shiftDown == nil and "never seen" or (ns.shiftDown and "down" or "up")
-		local now = ns.Now()
+		local now = ns.KosNow()
 		if ns.shiftPat ~= nil and now ~= nil then
 			ev = ev .. (", " .. math.floor(now - ns.shiftPat) .. "s ago")
 		end
@@ -5210,7 +5258,8 @@ local handlers = {}
 local function On(event, fn)
 	handlers[event] = handlers[event] or {}
 	table.insert(handlers[event], fn)
-	pcall(frame.RegisterEvent, frame, event)
+	local ok = pcall(frame.RegisterEvent, frame, event)
+	if event == "PARTY_KILL" then ns.partyKill = ok end
 end
 
 frame:SetScript("OnEvent", function(self, event, ...)
@@ -5233,20 +5282,12 @@ end)
 On("MODIFIER_STATE_CHANGED", function(key, state)
 	if key ~= "LSHIFT" and key ~= "RSHIFT" and key ~= "SHIFT" then return end
 	ns.shiftDown = (state == "DOWN")
-	ns.shiftPat = ns.Now()
+	ns.shiftPat = ns.KosNow()
 end)
 
+-- Saved variables are ready here. Welcome, prefix and timers belong to PLAYER_LOGIN.
 On("ADDON_LOADED", function(name)
-	if name ~= ADDON then return end
-	Init()
-	if not ns.Enabled() then return end
-	ShowWelcome()
-	ns.partyKill = pcall(frame.RegisterEvent, frame, "PARTY_KILL")
-	ns.prefixRegistered = false
-	if type(C_ChatInfo) == "table" and type(C_ChatInfo.RegisterAddonMessagePrefix) == "function" then
-		ns.prefixRegistered = pcall(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX)
-	end
-	if DB().minimap and not OlympusMytikasLoaded then BuildMinimap() end
+	if name == "OlympusMytikas" then DB() end
 end)
 
 -- The gquit spit: the game posts "<Name> has left the guild." as a system
@@ -5313,7 +5354,11 @@ On("PLAYER_LOGIN", function()
 	if ns.Enabled() then ShowWelcome() end
 	ns.prefixRegistered = false
 	if type(C_ChatInfo) == "table" and type(C_ChatInfo.RegisterAddonMessagePrefix) == "function" then
-		ns.prefixRegistered = pcall(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX)
+		local ok, result = pcall(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX)
+        ns.prefixRegistered = ok and result ~= false
+        if type(C_ChatInfo.IsAddonMessagePrefixRegistered) == "function" then
+            ns.prefixRegistered = Ask(C_ChatInfo.IsAddonMessagePrefixRegistered, PREFIX) == true
+        end
 	end
 	if type(C_Timer) == "table" and type(C_Timer.NewTicker) == "function" then
 		local live = function() return ns.Enabled() end
@@ -5324,7 +5369,7 @@ On("PLAYER_LOGIN", function()
 		-- A death watch, so a client that raises no PLAYER_DEAD still records who killed you.
 		C_Timer.NewTicker(2, function() if live() then pcall(WatchDeath) end end)
 		-- Nameplates come and go (and are recycled), so the bounty badge is reconciled often.
-		C_Timer.NewTicker(0.5, function() pcall(RefreshMarks) end)
+		C_Timer.NewTicker(0.5, function() if live() then pcall(RefreshMarks) end end)
 		-- The map pins are changed by board updates and input-mode switches, not every frame.
 		-- A pin also ages out on its own 30 minutes after the last sighting.
 		C_Timer.NewTicker(1, function()
@@ -5475,7 +5520,8 @@ ns.ReopenEntry = ReopenEntry
 ns.PayoutOf = PayoutOf
 ns.CutOf = CutOf
 ns.Scope = Scope
-ns.Store = Store
+ns.KosStore = Store
+ns.Store = Store -- legacy export until the guild store loads
 ns.Entry = Entry
 ns.Pump = Pump
 ns.QueueParts = QueueParts
@@ -5519,6 +5565,15 @@ end
 ns.Toggle = Toggle
 
 OM.RegisterPage("kos", function(pf)
+    local wide = (tonumber(pf:GetWidth()) or 0) >= 1087
+    local function column(x)
+        if not wide then return pf end
+        local frame = CreateFrame("Frame", nil, pf)
+        frame:SetSize(560, 444)
+        frame:SetPoint("TOPLEFT", pf, "TOPLEFT", x, 0)
+        return frame
+    end
+    local left, right = column(-8), column(536)
     ui.frame = pf
     ui.tab = "board"
     ui.offset = 0
@@ -5534,18 +5589,11 @@ OM.RegisterPage("kos", function(pf)
     local function ink3() return ink[1], ink[2], ink[3] end
     local function grey3() return sub[1], sub[2], sub[3] end
 
-    -- header line: the chips own the top row entirely. The old right-anchored
-    -- summary label rendered behind the chips AND past the window edge - the
-    -- "double text" - so every count now lives on the bottom totals line.
-    local chipsRow = CreateFrame("Frame", nil, pf)
-    chipsRow:SetPoint("TOPLEFT", pf, "TOPLEFT", 24, -22)
-    chipsRow:SetPoint("TOPRIGHT", pf, "TOPRIGHT", -24, -56)
-
     -- the four views, stacked: exactly one is on screen per chip
     local views = {}
 
     ---------------------------------------------------------------- board view
-    local boardCard = OM.Card(pf, 24, -60, -24, -(60 + 300))
+    local boardCard = OM.Card(left, 24, -60, -24, wide and -396 or -360)
     views.board = boardCard
     local heads = { "ENEMY", "BOUNTY", "KILLS", "STATE" }
     -- one clean line per row: ENEMY is wide, BOUNTY only ever holds "-", "KILL"
@@ -5601,7 +5649,7 @@ OM.RegisterPage("kos", function(pf)
         row.state = OM.Label(row, 10, "", 1, 1, 1)
         row.state:SetPoint("RIGHT", row, "RIGHT", -6, 0)
         row.state:SetJustifyH("RIGHT")
-        row.state:SetWidth(190)
+        row.state:SetWidth(146)
         row.state:SetWordWrap(false)
         ui.rows[i] = row
     end
@@ -5629,7 +5677,7 @@ OM.RegisterPage("kos", function(pf)
     ui.pageLabel = pageLabel
 
     ---------------------------------------------------------------- feed view data
-    local feedCard = OM.Card(pf, 24, -(60 + 312), -24, -(60 + 312 + 140))
+    local feedCard = OM.Card(right, 24, wide and -22 or -372, -24, wide and -162 or -512)
     views.feed = feedCard
     ui.feedTitle = OM.Label(feedCard, 11, "", ink[1], ink[2], ink[3])
     ui.feedTitle:SetPoint("TOPLEFT", feedCard, "TOPLEFT", 16, -6)
@@ -5637,7 +5685,21 @@ OM.RegisterPage("kos", function(pf)
     mineBtn:SetPoint("TOPRIGHT", feedCard, "TOPRIGHT", -10, -4)
     mineBtn:SetScript("OnClick", function()
         ui.mineOnly = not ui.mineOnly
+        ui.feedOffset = 0
+        mineBtn:SetText(ui.mineOnly and "All" or "Mine")
         refresh()
+    end)
+    local older = OM.Button(feedCard, "Older", 52, 18, "ghost")
+    local newer = OM.Button(feedCard, "Newer", 52, 18, "ghost")
+    older:SetPoint("RIGHT", mineBtn, "LEFT", -4, 0)
+    newer:SetPoint("RIGHT", older, "LEFT", -4, 0)
+    older:SetScript("OnClick", function()
+        ui.feedOffset = ui.feedOffset + DEATH_ROWS
+        ui.refreshFeed()
+    end)
+    newer:SetScript("OnClick", function()
+        ui.feedOffset = math.max(0, ui.feedOffset - DEATH_ROWS)
+        ui.refreshFeed()
     end)
     ui.deaths = {}
     for i = 1, DEATH_ROWS do
@@ -5646,7 +5708,9 @@ OM.RegisterPage("kos", function(pf)
         row:SetPoint("TOPLEFT", feedCard, "TOPLEFT", 10, -(26 + (i - 1) * 18))
         row:RegisterForClicks("LeftButtonUp")
         row:SetScript("OnClick", function()
-            if row.death then ns.SelectKiller(row.death) end
+            if not row.death then return end
+            if wide and ui.tab ~= "board" then ui.chips.board:GetScript("OnClick")() end
+            ns.SelectKiller(row.death)
         end)
         row.killer = OM.Label(row, 11, "", 1, 1, 1)
         row.killer:SetPoint("LEFT", row, "LEFT", 4, 0)
@@ -5664,10 +5728,12 @@ OM.RegisterPage("kos", function(pf)
     end
 
     ---------------------------------------------------------------- detail view
-    local detailCard = OM.Card(pf, 24, -(60 + 464), -24, -(60 + 464 + 96))
+    local detailCard = OM.Card(right, 24, wide and -174 or -524, -24, wide and -322 or -620)
     views.detail = detailCard
     ui.killerLine = OM.Label(detailCard, 11, "", ink[1], ink[2], ink[3])
     ui.killerLine:SetPoint("TOPLEFT", detailCard, "TOPLEFT", 16, -8)
+    ui.killerLine:SetWidth(344)
+    ui.killerLine:SetWordWrap(false)
     ui.detail = OM.Label(detailCard, 11, "select an enemy on the board", sub[1], sub[2], sub[3])
     ui.detail:SetPoint("TOPLEFT", detailCard, "TOPLEFT", 16, -24)
     ui.detail:SetWidth(330)
@@ -5675,13 +5741,14 @@ OM.RegisterPage("kos", function(pf)
     local swapBtn = OM.Button(detailCard, "Ask layer invite", 130, 24, "ghost")
     swapBtn:SetPoint("TOPRIGHT", detailCard, "TOPRIGHT", -10, -10)
     swapBtn:SetScript("OnClick", function()
-        if ui.selected and ns.SwapToLayer then ns.SwapToLayer(ui.selected) end
+        local e = ui.tab == "ledger" and Store().entries[ui.ledgerSel] or ui.selected
+        if e and ns.SwapToLayer then ns.SwapToLayer(e) end
     end)
     OM.Tip(swapBtn, "Ask layer invite",
         "Hidden-whispers the person who set the bounty (like LayerSwap): their addon invites you straight onto their layer.")
 
     ---------------------------------------------------------------- ledger view
-    local ledgerCard = OM.Card(pf, 24, -60, -24, -(60 + 460))
+    local ledgerCard = OM.Card(left, 24, -60, -24, wide and -396 or -520)
     views.ledger = ledgerCard
     -- empty state: a bare white card reads as broken, so say why it is empty
     ui.ledgerEmpty = OM.Label(ledgerCard, 12, "Nothing owed - every bounty is settled.",
@@ -5702,7 +5769,7 @@ OM.RegisterPage("kos", function(pf)
         row:SetScript("OnClick", function()
             if row.guid then
                 ui.ledgerSel = row.guid
-                if ui.refreshLedger then ui.refreshLedger() end
+                if wide then refresh() else ui.refreshLedger() end
             end
         end)
         row.who = OM.Label(row, 11, "", ink[1], ink[2], ink[3])
@@ -5715,6 +5782,7 @@ OM.RegisterPage("kos", function(pf)
         row.when:SetPoint("LEFT", row, "LEFT", 296, 0) row.when:SetWidth(60) row.when:SetJustifyH("LEFT")
         row.status = OM.Label(row, 11, "", ink[1], ink[2], ink[3])
         row.status:SetPoint("LEFT", row, "LEFT", 360, 0) row.status:SetWidth(110) row.status:SetJustifyH("LEFT")
+        for _, label in ipairs({row.who, row.gold, row.target, row.when, row.status}) do label:SetWordWrap(false) end
         ui.ledgerRows[i] = row
     end
     ui.ledgerTotal = OM.Label(ledgerCard, 10, "", ink[1], ink[2], ink[3])
@@ -5735,7 +5803,7 @@ OM.RegisterPage("kos", function(pf)
     end)
 
     ---------------------------------------------------------------- hunters view
-    local hunterCard = OM.Card(pf, 24, -60, -24, -(60 + 460))
+    local hunterCard = OM.Card(left, 24, -60, -24, wide and -396 or -520)
     views.hunters = hunterCard
     ui.hunterTitle = OM.Label(hunterCard, 12, "", ink[1], ink[2], ink[3], "LEFT", nil, true)
     ui.hunterTitle:SetPoint("TOPLEFT", hunterCard, "TOPLEFT", 16, -8)
@@ -5769,7 +5837,7 @@ OM.RegisterPage("kos", function(pf)
     end
 
     ---------------------------------------------------------------- permanent view
-    local permCard = OM.Card(pf, 24, -60, -24, -(60 + 460))
+    local permCard = OM.Card(left, 24, -60, -24, wide and -396 or -520)
     views.perm = permCard
     -- header: the raw name list needs one line of context
     local permHead = OM.Label(permCard, 12, "Permanent kill orders", ink[1], ink[2], ink[3])
@@ -5827,19 +5895,9 @@ OM.RegisterPage("kos", function(pf)
     local cx = 24
     for i = 1, #chipDefs do
         local key = chipDefs[i][1]
-        local c = OM.Button(pf, chipDefs[i][2], 122, 26, key == ui.tab and "chip-on" or "chip")
-        c:SetPoint("TOPLEFT", pf, "TOPLEFT", cx, -22)
+        local c = OM.Button(left, chipDefs[i][2], 122, 26, key == ui.tab and "chip-on" or "chip")
+        c:SetPoint("TOPLEFT", left, "TOPLEFT", cx, -22)
         c:SetWidth(122) c:SetHeight(26)
-        c:SetScript("OnClick", function()
-            ui.tab = key
-            for k2, cc in pairs(ui.chips) do
-                cc:SetStyle(k2 == key and "chip-on" or "chip")
-            end
-            for k2, v in pairs(views) do
-                if k2 == key or (k2 == "feed" and key == "board") or (k2 == "detail" and key == "board") then v:Show() else v:Hide() end
-            end
-            refresh()
-        end)
         OM.Tip(c, chipDefs[i][2], key == "board" and "The bounty board and the death feed."
             or key == "hunters" and "The monthly prize pool standings."
             or key == "ledger" and "Who owes what to the bank. Click a player, then Start refund, Delete or Mark paid act on them."
@@ -5899,7 +5957,7 @@ OM.RegisterPage("kos", function(pf)
           "Clears the requester's debt: only after the 1g was handed to the bank. GM or Valar.", 74 },
         { "Post owed",    function() PostOwed(OfficerChannel()) end,
           "Posts the debt list to the officers, so the people who owe see it.", 74 },
-        { "Sync",         function() SendDigest(true) end,
+        { "Sync",         function() QueueParts("Q", true); SendDigest(true) end,
           "Asks every guildmate for their board, so the lists agree.", 52 },
         { "Delete",       function()
               local e = needSel("delete him")
@@ -5913,50 +5971,45 @@ OM.RegisterPage("kos", function(pf)
     -- starting at the same left margin and both ending flush with the cards.
     -- Row 1 carries four buttons, row 2 the remaining three stretched to the
     -- same span, so there is no ragged edge under the card edge.
-    local ax, ay = 24, 34
+    local ax, ay = 24, wide and 46 or 34
     for i = 1, #actions do
         local a = actions[i]
         local firstRow = i <= 4
         local w = firstRow and 122 or ((512 - 16) / 3)
         local pitch = firstRow and 130 or (w + 8)
-        local btn = OM.Button(pf, a[1], w, 30, i == 1 and "primary" or "ghost")
-        btn:SetPoint("BOTTOMLEFT", pf, "BOTTOMLEFT", ax, ay)
+        local btn = OM.Button(right, a[1], w, 30, i == 1 and "primary" or "ghost")
+        btn:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", ax, ay)
         -- this client sometimes drops SetSize: the width is pinned explicitly
         btn:SetWidth(w) btn:SetHeight(30)
         btn:SetScript("OnClick", a[2])
         OM.Tip(btn, a[1], a[3])
         ui.actionBtns = ui.actionBtns or {}
         ui.actionBtns[i] = btn
-        if i == 4 then ax, ay = 24, 68 else ax = ax + pitch end
+        if i == 4 then ax, ay = 24, wide and 12 or 68 else ax = ax + pitch end
     end
     -- footer strip: hairline, then totals and owed lines both
     -- left-aligned at the same margin so they read as one tidy summary
-    local footLine = pf:CreateTexture(nil, "ARTWORK", nil, 1)
+    local footLine = left:CreateTexture(nil, "ARTWORK", nil, 1)
     footLine:SetColorTexture(ink[1], ink[2], ink[3], 0.35)
     footLine:SetHeight(1)
-    footLine:SetPoint("BOTTOMLEFT", pf, "BOTTOMLEFT", 24, 33)
-    footLine:SetPoint("BOTTOMRIGHT", pf, "BOTTOMRIGHT", -24, 33)
-    local owed = OM.Label(pf, 10, "", sub[1], sub[2], sub[3], "LEFT")
-    owed:SetPoint("BOTTOMLEFT", pf, "BOTTOMLEFT", 24, 3)
+    footLine:SetPoint("BOTTOMLEFT", left, "BOTTOMLEFT", 24, 33)
+    footLine:SetPoint("BOTTOMRIGHT", left, "BOTTOMRIGHT", -24, 33)
+    local owed = OM.Label(left, 10, "", sub[1], sub[2], sub[3], "LEFT")
+    owed:SetPoint("BOTTOMLEFT", left, "BOTTOMLEFT", 24, 3)
     ui.owedLine = owed
-    local totals = OM.Label(pf, 10, "", ink[1], ink[2], ink[3], "LEFT", nil, true)
-    totals:SetPoint("BOTTOMLEFT", pf, "BOTTOMLEFT", 24, 19)
+    local totals = OM.Label(left, 10, "", ink[1], ink[2], ink[3], "LEFT", nil, true)
+    totals:SetPoint("BOTTOMLEFT", left, "BOTTOMLEFT", 24, 19)
     ui.totals = totals
 
     -- view switching
     local function ShowView(which)
         for k2, v in pairs(views) do
             local on = (k2 == which)
-            if which == "board" and (k2 == "feed" or k2 == "detail") then on = true end
+            if (wide or which == "board") and (k2 == "feed" or k2 == "detail") then on = true end
             if on then v:Show() else v:Hide() end
         end
     end
     ui.ShowView = ShowView
-    for i = 1, #chipDefs do
-        local key = chipDefs[i][1]
-        local c = ui.chips[key]
-        local oldClick = c:GetScript("OnClick")
-    end
 
     ---------------------------------------------------------------- refreshers
     ui.refreshBoard = function()
@@ -6019,7 +6072,7 @@ OM.RegisterPage("kos", function(pf)
         end
         ui.pageLabel:SetText((ui.offset + 1) .. "-" .. math.min(ui.offset + ROWS, #list)
             .. " of " .. #list)
-        local e = ui.selected
+        local e = ui.tab == "ledger" and Store().entries[ui.ledgerSel] or ui.selected
         if e then
             ui.spot:SetText("LAST KNOWN LOCATION: " .. (ns.SpotPlace and ns.SpotPlace(e) or "unavailable"))
             ui.killerLine:SetText(ns.KillerLine(e) or "")
@@ -6236,10 +6289,13 @@ OM.RegisterPage("kos", function(pf)
 
     ui.refreshFeed = function()
         local list = SortedDeaths(ui.mineOnly)
-        local maxOff = math.max(0, #list - DEATH_ROWS)
-        if ui.feedOffset > maxOff then ui.feedOffset = maxOff end
-        ui.feedTitle:SetText("Killed who on " .. Realm() .. " - "
-            .. (ui.mineOnly and "my deaths" or "the whole guild"))
+        local maxOff = math.floor(math.max(0, #list - 1) / DEATH_ROWS) * DEATH_ROWS
+        ui.feedOffset = math.min(ui.feedOffset, maxOff)
+        if ui.feedOffset < maxOff then older:Enable() else older:Disable() end
+        if ui.feedOffset > 0 then newer:Enable() else newer:Disable() end
+        local range = #list > 0 and ("%d-%d of %d"):format(ui.feedOffset + 1,
+            math.min(ui.feedOffset + DEATH_ROWS, #list), #list) or "no reports yet"
+        ui.feedTitle:SetText((ui.mineOnly and "My deaths" or "Guild deaths") .. "   /   " .. range)
         for i = 1, DEATH_ROWS do
             local row = ui.deaths[i]
             local d = list[ui.feedOffset + i]
@@ -6254,7 +6310,7 @@ OM.RegisterPage("kos", function(pf)
                 if mine then
                     row.victim:SetTextColor(ink[1], ink[2], ink[3])
                 else
-                    row.victim:SetTextColor(0.30, 0.32, 0.35)
+                    row.victim:SetTextColor(sub[1], sub[2], sub[3])
                 end
                 row.when:SetText(Ago(d.at))
                 row.when:SetTextColor(sub[1], sub[2], sub[3])
@@ -6279,7 +6335,13 @@ OM.RegisterPage("kos", function(pf)
     -- THE refresh hook the engine calls through RefreshIfShown
     refresh = function()
         if not ui.frame or not ui.frame:IsShown() then return end
-        if ui.tab == "ledger" then
+        if wide then
+            if ui.tab == "ledger" then ui.refreshLedger() end
+            ui.refreshBoard()
+            ui.refreshFeed()
+            if ui.tab == "hunters" then ui.refreshHunters()
+            elseif ui.tab == "perm" then ui.refreshPerm() end
+        elseif ui.tab == "ledger" then
             ui.refreshLedger()
             ui.refreshFeed()
         elseif ui.tab == "hunters" then
