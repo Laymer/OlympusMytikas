@@ -1,5 +1,5 @@
 name: Bug report
-description: Report a problem in Olympus Mytikas.
+description: Report a problem in Mytikas.
 body:
   - type: input
     id: addon

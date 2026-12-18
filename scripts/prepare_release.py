@@ -27,7 +27,7 @@ def prepare(tag, directory, *, existing_only):
     if release["draft"] or release["prerelease"] or release["tag_name"] != tag:
         raise ValueError("Choose a published, stable GitHub release.")
 
-    name = f"OlympusMytikas-{tag[1:]}.zip"
+    name = f"Mytikas-{tag[1:]}.zip"
     path = directory / name
     packager = [sys.executable, str(Path(__file__).with_name("package_addon.py"))]
     assets = {asset["name"]: asset for asset in release["assets"]}

@@ -1,12 +1,12 @@
 -- Run from the repository root with lua5.1 tests/addon-load.lua.
 -- Loads every file the TOC lists into a stubbed WoW client, fires the login
 -- events, and opens each tab of the 2.0 window. The checks:
---   * the TOC names the addon "OlympusMytikas" and nothing says V2 any more
+--   * the TOC names the addon "Mytikas" and nothing says V2 any more
 --   * every file loads and every login event handler runs without an error
 --   * the Start here, Recruit and Kill on Sight pages build without error
 --   * the slash commands and keybind globals exist, and /v2 is gone
 --   * the minimap button drag saves its spot under the 1.x keys
-local ADDON = "OlympusMytikas"
+local ADDON = "Mytikas"
 local dir = ADDON .. "/"
 
 local function readAll(path)
@@ -19,8 +19,8 @@ end
 -- ---------------------------------------------------------------- the TOC
 local toc = readAll(dir .. ADDON .. ".toc")
 local version = assert(toc:match("## Version:%s*([^\r\n]+)"), "TOC has no version")
-assert(toc:match("## IconTexture:%s*Interface\\AddOns\\OlympusMytikas\\Media\\"),
-    "IconTexture must point into Interface\\AddOns\\OlympusMytikas")
+assert(toc:match("## IconTexture:%s*Interface\\AddOns\\Mytikas\\Media\\"),
+    "IconTexture must point into Interface\\AddOns\\Mytikas")
 local files = {}
 for line in toc:gmatch("[^\r\n]+") do
     if not line:match("^%s*#") and line:match("%S") then
@@ -33,7 +33,7 @@ assert(#files > 0, "TOC lists no files")
 for _, file in ipairs(files) do
     if not file:match("^libs/") then
         local code = readAll(dir .. file)
-        assert(not code:find("OlympusMytikasV2", 1, true), file .. " still names OlympusMytikasV2")
+        assert(not code:find("MytikasV2", 1, true), file .. " still names MytikasV2")
         for path in code:gmatch("Interface\\\\AddOns\\\\([%w_%-%.\\]+)") do
             local rel = path:gsub("\\\\", "/")
             assert(rel:sub(1, #ADDON + 1) == ADDON .. "/", file .. " points outside the addon: " .. path)
@@ -169,15 +169,15 @@ local function metadata(name, key)
 end
 
 local saved = {
-    OlympusMytikasDB = { kosEnabled = true, lastTab = "recruit" },
-    OlympusRecruitDB = {},
+    MytikasDB = { kosEnabled = true, lastTab = "recruit" },
+    MytikasRecruitDB = {},
     KillOnSightDB = {},
 }
 
 local api = {
     -- saved variables
-    OlympusMytikasDB = saved.OlympusMytikasDB,
-    OlympusRecruitDB = saved.OlympusRecruitDB,
+    MytikasDB = saved.MytikasDB,
+    MytikasRecruitDB = saved.MytikasRecruitDB,
     KillOnSightDB = saved.KillOnSightDB,
     -- frames
     CreateFrame = function(kind, name, parent, template)
@@ -214,7 +214,7 @@ local api = {
     GetRealmName = function() return "Fixture" end,
     GetNormalizedRealmName = function() return "Fixture" end,
     IsInGuild = function() return true end,
-    GetGuildInfo = function() return "Olympus Mytikas", "Member", 3 end,
+    GetGuildInfo = function() return "Mytikas", "Member", 3 end,
     GetNumGuildMembers = function() return 0, 0, 0 end,
     GuildRoster = noop, C_GuildInfo = { GuildRoster = noop },
     IsInGroup = function() return false end, IsInRaid = function() return false end,
@@ -336,23 +336,23 @@ fire("PLAYER_LOGIN")
 fire("PLAYER_ENTERING_WORLD", true, false)
 
 -- ---------------------------------------------------------------- checks
-local OM = env.OlympusMytikas
-assert(type(OM) == "table", "the namespace is published as _G.OlympusMytikas")
+local OM = env.Mytikas
+assert(type(OM) == "table", "the namespace is published as _G.Mytikas")
 assert(OM == ns, "the namespace is the addon's own table")
-assert(env.OlympusMytikas2 == nil, "no OlympusMytikas2 global remains")
-assert(env.OlympusMytikasVersion and env.OlympusMytikasVersion.mine == version,
-    "the version is read from the TOC: " .. tostring(env.OlympusMytikasVersion and env.OlympusMytikasVersion.mine))
+assert(env.Mytikas2 == nil, "no Mytikas2 global remains")
+assert(env.MytikasVersion and env.MytikasVersion.mine == version,
+    "the version is read from the TOC: " .. tostring(env.MytikasVersion and env.MytikasVersion.mine))
 
 local slashes = {}
 for k, v in pairs(env) do
     if type(k) == "string" and k:match("^SLASH_") then slashes[v] = k:match("^SLASH_(.-)%d+$") end
 end
-for _, cmd in ipairs({ "/mytikas", "/omg", "/om", "/olympus", "/kos" }) do
+for _, cmd in ipairs({ "/mytikas", "/omg", "/om", "/mytikas", "/kos" }) do
     local key = slashes[cmd]
     assert(key and type(env.SlashCmdList[key]) == "function", cmd .. " is registered")
 end
 assert(slashes["/v2"] == nil and slashes["/mytikas2"] == nil, "/v2 and /mytikas2 are gone")
-assert(type(env.OlympusRecruit_Post) == "function" and type(env.OlympusRecruit_UI) == "function",
+assert(type(env.MytikasRecruit_Post) == "function" and type(env.MytikasRecruit_UI) == "function",
     "the 1.x keybind globals exist")
 
 -- Open each tab and make sure its page built without the on-screen error card.
@@ -369,23 +369,23 @@ for _, tab in ipairs({ "guide", "recruit", "kos" }) do
     if not ok then report("opening " .. tab, err) end
     local failed = pageFailed()
     assert(not failed, tab .. " page: " .. tostring(failed))
-    assert(OM.UI.Current() == "olympus" and OM.UI.IsShown(), tab .. " opens in the guild window")
+    assert(OM.UI.Current() == "mytikas" and OM.UI.IsShown(), tab .. " opens in the guild window")
     local close = OM.UI.frame.Close
     assert(close.OlyCloseMark:GetText() == "X" and close.scripts.OnClick, "visible close control")
-    assert(saved.OlympusMytikasDB.lastTab == tab, tab .. " is remembered as the last tab")
+    assert(saved.MytikasDB.lastTab == tab, tab .. " is remembered as the last tab")
 end
 local ok, err = pcall(env.SlashCmdList[slashes["/mytikas"]], "")
 if not ok then report("/mytikas", err) end
 
 -- The minimap button: a drag stores angle and radius under the 1.x keys.
-local button = rawget(_G, "__frame_OlympusMytikasMinimap")
+local button = rawget(_G, "__frame_MytikasMinimap")
 assert(button, "the minimap button is created at login")
 assert(button.scripts.OnDragStart and button.scripts.OnDragStop, "the minimap button can be dragged")
 button.scripts.OnDragStart(button)
 cursor[1], cursor[2] = 0, 120
 button.scripts.OnUpdate(button)
 button.scripts.OnDragStop(button)
-local db = saved.OlympusMytikasDB
+local db = saved.MytikasDB
 assert(math.abs((db.minimapAngle or 0) - 90) < 0.001, "drag saves minimapAngle: " .. tostring(db.minimapAngle))
 assert(math.abs((db.minimapRadius or 0) - 120) < 0.001, "drag saves minimapRadius: " .. tostring(db.minimapRadius))
 for k in pairs(db) do

@@ -1,0 +1,126 @@
+## Interface: 11509, 16001, 20506
+## Title: |cffca9455Mytikas|r
+## Notes: Press J for the guild window. Mytikas contains Start here, Recruit, Kill on Sight and Leadership. Bank, Dickheads and Stats have their own tabs.
+## Author: Blessington
+## IconTexture: Interface\AddOns\Mytikas\Media\mytikas-logo
+## Version: 2.3.0
+## SavedVariables: MytikasRecruitDB, KillOnSightDB, MytikasDB, BigBookDB, GuildyDB
+## X-Category: Guild
+
+libs\LibStub.lua
+libs\CallbackHandler-1.0.lua
+libs\HereBeDragons-2.0.lua
+libs\HereBeDragons-Pins-2.0.lua
+Whitepaper.lua
+Shell.lua
+Recruit.lua
+KoS.lua
+BigBook.lua
+RankDragons.lua
+
+# The guild window, rebuilt for the Mytikas guild from GuildY by conoar
+# (GPL-3.0-or-later): https://github.com/svengabr/Guildy
+# Licensed under GPL-3.0-or-later; bundled with the full license text in Guild\LICENSE
+Guild\Libs\LibDeflate\LibDeflate.lua
+Guild\Libs\json\json.lua
+Guild\Locales\enUS.lua
+Guild\Locales\deDE.lua
+Guild\Locales\frFR.lua
+Guild\Locales\esES.lua
+Guild\Locales\ruRU.lua
+Guild\Locales\ukUA.lua
+Guild\Locales\ptBR.lua
+Guild\Locales\koKR.lua
+Guild\Locales\Locales.lua
+Guild\Core\Perf.lua
+Guild\Core\Names.lua
+Guild\Core\Store.lua
+Guild\Core\MyNotes.lua
+Guild\Core\Census.lua
+Guild\Core\Professions.lua
+Guild\Core\Specs.lua
+Guild\Core\Cooldowns.lua
+Guild\Core\Search.lua
+Guild\Core\Protocol.lua
+Guild\Core\Manage.lua
+Guild\Core\Bank.lua
+Guild\Core\Grid.lua
+Guild\Core\Columns.lua
+Guild\Core\Stats.lua
+Guild\Core\Gear.lua
+Guild\Core\Upgrades.lua
+Guild\Core\StatWeights.lua
+Guild\Core\Talents.lua
+Guild\Core\TalentTreeNames.lua
+Guild\Core\Family.lua
+Guild\Core\Activity.lua
+Guild\Core\Ding.lua
+Guild\Core\Tenure.lua
+Guild\Core\Blacklist.lua
+Guild\Core\Events.lua
+Guild\Core\EventRoles.lua
+Guild\Core\GuildLog.lua
+Guild\Core\News.lua
+Guild\Core\Away.lua
+Guild\Core\FameStandard.lua
+Guild\Core\EventHint.lua
+Guild\Core\Asks.lua
+Guild\Core\Anon.lua
+Guild\Core\Stress.lua
+Guild\Core\ShotRun.lua
+Guild\Core\Runtime.lua
+Guild\Core\API.lua
+Guild\Game\Roster.lua
+Guild\Game\Blacklist.lua
+Guild\Game\Events.lua
+Guild\Game\Chat.lua
+Guild\Game\Communities.lua
+Guild\Game\TradeSkill.lua
+Guild\Game\Cooldowns.lua
+Guild\Game\Harvest.lua
+Guild\Game\Sync.lua
+Guild\Game\Bank.lua
+Guild\Game\Prices.lua
+Guild\Game\Stats.lua
+Guild\Game\GearProbe.lua
+Guild\Game\Gear.lua
+Guild\Game\Talents.lua
+Guild\Game\ModelPool.lua
+Guild\Game\CpuProbe.lua
+Guild\Game\Activity.lua
+Guild\Game\Ding.lua
+Guild\Game\News.lua
+Guild\Game\Away.lua
+Guild\Game\Creator.lua
+Guild\UI\Skin.lua
+Guild\UI\Gamepad.lua
+Guild\UI\Widgets.lua
+Guild\UI\Main.lua
+Guild\UI\Ding.lua
+Guild\UI\Board.lua
+Guild\UI\Popups.lua
+Guild\UI\Away.lua
+Guild\UI\ScorePanel.lua
+Guild\UI\CharacterPage.lua
+Guild\UI\Commands.lua
+Guild\UI\Notes.lua
+Guild\UI\ChatTimeline.lua
+Guild\UI\TabChat.lua
+Guild\UI\TabMembers.lua
+Guild\UI\TabOverview.lua
+Guild\UI\OverviewEndgame.lua
+Guild\UI\FamePicker.lua
+Guild\UI\TabFame.lua
+Guild\UI\TabProfessions.lua
+Guild\UI\TabInfo.lua
+Guild\UI\TabRanks.lua
+Guild\UI\TabBank.lua
+Guild\UI\TabBlacklist.lua
+Guild\UI\TabEvents.lua
+Guild\UI\BankWidgets.lua
+Guild\UI\BankContents.lua
+Guild\UI\TabCommunities.lua
+Guild\UI\OlyStats.lua
+Guild\UI\Options.lua
+Guild\UI\Shots.lua
+Guild\Core\Init.lua

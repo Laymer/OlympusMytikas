@@ -10,7 +10,7 @@ from scripts import prepare_release as publisher
 
 class PrepareReleaseTests(unittest.TestCase):
     tag = "v1.2.3"
-    name = "OlympusMytikas-1.2.3.zip"
+    name = "Mytikas-1.2.3.zip"
     archive = b"example ZIP"
     digest = "sha256:" + hashlib.sha256(archive).hexdigest()
 

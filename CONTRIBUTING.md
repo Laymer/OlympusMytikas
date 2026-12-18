@@ -1,4 +1,4 @@
-# Contributing to Olympus Mytikas
+# Contributing to Mytikas
 
 Report a bug using the bug report form on the repository’s Issues tab. Include the addon version (`/mytikas version`) and the WoW build from the login screen.
 
@@ -16,7 +16,7 @@ The command runs the same Lua syntax, addon load and map-library checks, and the
 
 ## Try the addon in Forever
 
-Exit WoW and back up your existing `_forever_/Interface/AddOns/OlympusMytikas` folder. Copy the checkout’s inner `OlympusMytikas` folder into `_forever_/Interface/AddOns`. The TOC should sit directly inside the installed addon folder. Keep the `WTF` directory in place to exercise the upgrade with your saved settings. Enable Olympus Mytikas at character selection, enter the world, open the window with `/mytikas` and exercise the changed command or control. Restore your backup after testing.
+Exit WoW and back up your existing `_forever_/Interface/AddOns/Mytikas` folder. Copy the checkout’s inner `Mytikas` folder into `_forever_/Interface/AddOns`. The TOC should sit directly inside the installed addon folder. Keep the `WTF` directory in place to exercise the upgrade with your saved settings. Enable Mytikas at character selection, enter the world, open the window with `/mytikas` and exercise the changed command or control. Restore your backup after testing.
 
 Keep Lua readable. Blizzard requires visible addon code and prohibits excessive chat use. In this addon a player click, key press or slash command starts a recruitment post. Echo handlers and timers only observe delivery. [Blizzard UI Add-On Development Policy](https://us.forums.blizzard.com/en/wow/t/ui-add-on-development-policy/24534/1)
 

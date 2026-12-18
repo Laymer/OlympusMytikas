@@ -2,9 +2,9 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-luac5.1 -p OlympusMytikas/*.lua OlympusMytikas/libs/*.lua
-if grep -rIl 'OlympusMytikasV2' OlympusMytikas; then
-    echo "The files above still name OlympusMytikasV2" >&2
+luac5.1 -p Mytikas/*.lua Mytikas/libs/*.lua
+if grep -rIl 'MytikasV2' Mytikas; then
+    echo "The files above still name MytikasV2" >&2
     exit 1
 fi
 lua5.1 tests/addon-load.lua

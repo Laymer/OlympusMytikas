@@ -1,4 +1,4 @@
-"""Submit the canonical GitHub Release ZIP to the Olympus Mytikas CurseForge project."""
+"""Submit the canonical GitHub Release ZIP to the Mytikas CurseForge project."""
 
 import argparse
 import hashlib
@@ -60,10 +60,10 @@ def forever_game_id(versions):
 
 def verify_package(tag, path):
     version = tag[1:]
-    if path.name != f"OlympusMytikas-{version}.zip":
+    if path.name != f"Mytikas-{version}.zip":
         raise PublishError("The ZIP filename must match the release tag.")
     with zipfile.ZipFile(path) as archive:
-        toc = archive.read("OlympusMytikas/OlympusMytikas.toc").decode("utf-8-sig")
+        toc = archive.read("Mytikas/Mytikas.toc").decode("utf-8-sig")
     fields = dict(re.findall(r"^## (Version|Interface):[ \t]*([^\r\n]*)", toc, re.M))
     if fields.get("Version", "").strip() != version:
         raise PublishError("The ZIP's TOC version must match the release tag.")
@@ -116,7 +116,7 @@ def publish(tag, path):
     if "\n" in token or "\r" in token:
         raise PublishError("Invalid CurseForge author token.")
     game_id = forever_game_id(curseforge_request(token, "game/versions"))
-    metadata = {"changelog": notes, "changelogType": "markdown", "displayName": f"Olympus Mytikas {tag}",
+    metadata = {"changelog": notes, "changelogType": "markdown", "displayName": f"Mytikas {tag}",
                 "gameVersions": [game_id], "releaseType": "release", "isMarkedForManualRelease": False}
 
     write_asset(tag, PENDING, identity)

@@ -12,7 +12,7 @@ local env = setmetatable({
         GetMapChildrenInfo = function(id) root = id end,
     },
 }, {__index = _G})
-setfenv(assert(loadfile("OlympusMytikas/libs/HereBeDragons-2.0.lua")), env)()
+setfenv(assert(loadfile("Mytikas/libs/HereBeDragons-2.0.lua")), env)()
 assert(root == 947)
 local x, y = lib:GetWorldCoordinatesFromAzerothWorldMap(0.5, 0.5, 0)
 assert(math.abs(x - 10256.765) < 0.001 and math.abs(y + 5002.63) < 0.001)

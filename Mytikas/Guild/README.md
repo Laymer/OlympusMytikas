@@ -1,0 +1,1 @@
+Mytikas - the guild window module of Mytikas. Built on GuildY by conoar (GPL-3.0-or-later): https://github.com/svengabr/Guildy. Bundled with the Mytikas addon; the original stays free and updated on CurseForge.

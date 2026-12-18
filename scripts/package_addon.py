@@ -1,4 +1,4 @@
-"""Build and verify the installable OlympusMytikas ZIP from a stable Git tag."""
+"""Build and verify the installable Mytikas ZIP from a stable Git tag."""
 
 import argparse
 import hashlib
@@ -13,7 +13,7 @@ import zlib
 from pathlib import Path
 
 
-ADDON = "OlympusMytikas"
+ADDON = "Mytikas"
 COMPONENT = r"(?:0|[1-9][0-9]{0,7})"
 TAG = re.compile(rf"v{COMPONENT}\.{COMPONENT}\.{COMPONENT}")
 MAX_ZIP_BYTES = 8_000_000
@@ -21,7 +21,7 @@ MAX_EXPANDED_BYTES = 16_000_000
 ORIGINAL_DIGEST = "05466fd4f0c90eb54ee732fa8018df7a1928df9ad07b49709806fe8d0032ffd5"
 # A TOC must load one complete layout: 1.x (v1.0.0-v1.1.4) or 2.0 and later.
 REQUIRED_LAYOUTS = (
-    {"Bootstrap.lua", "OlympusMytikas.lua", "OlympusRecruit.lua", "KillOnSight.lua"},
+    {"Bootstrap.lua", "Mytikas.lua", "MytikasRecruit.lua", "KillOnSight.lua"},
     {"Whitepaper.lua", "Shell.lua", "Recruit.lua", "KoS.lua"},
 )
 
@@ -73,7 +73,7 @@ def archive_files(data):
 def check_manifest(files, version):
     manifest = files.get(f"{ADDON}/{ADDON}.toc", b"")
     if not manifest or len(manifest) > 1_000_000:
-        raise ValueError("ZIP must contain the addon TOC at OlympusMytikas/OlympusMytikas.toc")
+        raise ValueError("ZIP must contain the addon TOC at Mytikas/Mytikas.toc")
     lines = [line.strip() for line in manifest.decode("utf-8-sig").splitlines()]
     versions = [line.split(":", 1)[1].strip() for line in lines if re.match(r"^##\s*Version\s*:", line, re.I)]
     if versions != [version]:

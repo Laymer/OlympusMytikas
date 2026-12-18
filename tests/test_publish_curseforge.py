@@ -15,7 +15,7 @@ class PublishTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.zip = Path(self.tmp.name, "OlympusMytikas-1.2.3.zip")
+        self.zip = Path(self.tmp.name, "Mytikas-1.2.3.zip")
         self.write_toc("11509, 16001, 20506", "1.2.3")
         self.digest = "sha256:" + hashlib.sha256(self.zip.read_bytes()).hexdigest()
         self.release = {"tag_name": "v1.2.3", "body": "Fix guild window.\n* Keep settings.",
@@ -34,7 +34,7 @@ class PublishTests(unittest.TestCase):
 
     def write_toc(self, interfaces, version):
         with zipfile.ZipFile(self.zip, "w") as archive:
-            archive.writestr("OlympusMytikas/OlympusMytikas.toc",
+            archive.writestr("Mytikas/Mytikas.toc",
                              f"## Interface: {interfaces}\r\n## Version: {version}\r\n")
 
     def github(self, *args):
@@ -59,7 +59,7 @@ class PublishTests(unittest.TestCase):
         self.assertIn(cf.PENDING, self.markers)
         self.assertEqual(endpoint, "projects/456/upload-file")
         self.assertEqual(args[0], "--form-string")
-        self.assertEqual(args[2:], ("--form", "file=@OlympusMytikas-1.2.3.zip"))
+        self.assertEqual(args[2:], ("--form", "file=@Mytikas-1.2.3.zip"))
         self.assertEqual(cwd, self.zip.parent)
         self.posts.append(json.loads(args[1].removeprefix("metadata=")))
         return {"id": 789}
@@ -70,7 +70,7 @@ class PublishTests(unittest.TestCase):
     def test_accept_then_rerun(self):
         self.run_publish()
         self.assertEqual(self.posts, [{"changelog": self.release["body"], "changelogType": "markdown",
-                                      "displayName": "Olympus Mytikas v1.2.3", "gameVersions": [111],
+                                      "displayName": "Mytikas v1.2.3", "gameVersions": [111],
                                       "releaseType": "release", "isMarkedForManualRelease": False}])
         self.assertEqual(self.markers[cf.RECEIPT], {**self.markers[cf.PENDING], "fileId": 789})
         self.run_publish()

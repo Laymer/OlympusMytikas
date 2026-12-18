@@ -1,0 +1,14 @@
+<Bindings>
+	<!-- Do NOT list this file in the .toc: this client loads Bindings.xml from the
+	     addon folder by itself. The literal names and the functions they call are
+	     the same as in 1.x, so a player's existing keybinds keep working. -->
+	<Binding name="Post a recruitment ad" category="Mytikas">
+		if MytikasRecruit_Post then MytikasRecruit_Post() end
+	</Binding>
+	<Binding name="Open the Mytikas Recruit window" category="Mytikas">
+		if MytikasRecruit_UI then MytikasRecruit_UI() end
+	</Binding>
+	<Binding name="Open the Big Book of Dickheads" category="Mytikas">
+		if MytikasBigBook_UI then MytikasBigBook_UI() end
+	</Binding>
+</Bindings>

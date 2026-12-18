@@ -41,7 +41,7 @@ jobs:
       - name: Run tagged addon checks
         run: |
           sudo apt-get update && sudo apt-get install -y lua5.1
-          luac5.1 -p OlympusMytikas/*.lua OlympusMytikas/libs/*.lua
+          luac5.1 -p Mytikas/*.lua Mytikas/libs/*.lua
           # 2.0 and later carry tests/addon-load.lua; 1.x tags keep their own
           # suites; the original v1.0.1 release predates the Lua test suites.
           if [[ -f tests/addon-load.lua ]]; then
