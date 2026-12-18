@@ -235,7 +235,11 @@ function OM.BuildOlympusView(panel)
 	BuildShell(panel)
 	local function Show()
 		Resize(panel)
-		Render(requested or active or (OlympusMytikasDB and OlympusMytikasDB.lastTab) or "guide")
+		local first = GuildyDB and GuildyDB.firstOlympusGuide
+		Render(requested or (first and "guide") or active or (OlympusMytikasDB and OlympusMytikasDB.lastTab) or "guide")
+		if first and active == "guide" and pages.guide.frame and pages.guide.frame:IsVisible() then
+			GuildyDB.firstOlympusGuide = nil
+		end
 	end
 	return {
 		GamepadEntry = tabButtons.guide,
@@ -251,23 +255,17 @@ function OM.BuildOlympusView(panel)
 end
 
 -- ---------------------------------------------------------------- guide page
--- A real guide: every tab, every button, one short line each, plain words.
--- Written for people who do not like reading.
+-- Start here: the guild window first, with the longer board rules one click away.
 OM.RegisterPage("guide", function(p)
-	local ink, sub = OM.INK, OM.SUB
-
-	local title = OM.Label(p, 16, "Start here", ink[1], ink[2], ink[3], "LEFT", nil, true)
-	title:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -16)
-	-- live numbers + the money rules, so nobody has to ask
-	local dataCard = OM.Card(p, 16, -48, -560, -130)
-	local dataLine = OM.Label(dataCard, 12, "", ink[1], ink[2], ink[3])
-	dataLine:SetPoint("TOPLEFT", dataCard, "TOPLEFT", 16, -8)
-	dataLine:SetWidth(480)
-	dataLine:SetWordWrap(true)
-	local dataNote = OM.Label(dataCard, 9, "", sub[1], sub[2], sub[3])
-	dataNote:SetPoint("TOPLEFT", dataCard, "TOPLEFT", 16, -30)
-	dataNote:SetWidth(470)
-	dataNote:SetWordWrap(true)
+	local ink = OM.INK
+	local title = OM.Label(p, 16, "Start here", ink[1], ink[2], ink[3])
+	title:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -14)
+	local intro = OM.Button(p, "Guild window", 122, 26, "chip-on")
+	intro:SetPoint("TOPLEFT", p, "TOPLEFT", 144, -10)
+	local details = OM.Button(p, "Recruit & KoS", 122, 26, "chip")
+	details:SetPoint("TOPLEFT", p, "TOPLEFT", 274, -10)
+	local dataLine = OM.Label(p, 11, "", ink[1], ink[2], ink[3], "RIGHT")
+	dataLine:SetPoint("TOPRIGHT", p, "TOPRIGHT", -16, -16)
 	local function UpdateData()
 		local total, live, perm = 0, 0, 0
 		local db = rawget(_G, "KillOnSightDB")
@@ -292,83 +290,115 @@ OM.RegisterPage("guide", function(p)
 		dataLine:SetText(string.format(
 			"Your board right now: %d killers - %d live - %d permanent",
 			total, live, perm))
-		dataNote:SetText("A 1g bounty goes LIVE the moment you ask. On a kill the bank keeps 30%, the hunter's 70% joins the pool, and the top hunter wins it at month end.")
 	end
-	pcall(UpdateData)
-	p:SetScript("OnShow", function()
-		pcall(UpdateData)
-	end)
 
-	-- one numbered card per section; every line = one button, name first
-	local function Section(top, num, heading, lines)
-		local rh = 26 + #lines * 14 + 4
-		local x = num <= 2 and 16 or 560
-		local card = OM.Card(p, x, -top, x - 576, -(top + rh))
-		local sq = card:CreateTexture(nil, "BACKGROUND", nil, 2)
-		sq:SetColorTexture(OM.BADGE[1], OM.BADGE[2], OM.BADGE[3])
-		sq:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -10)
-		sq:SetPoint("BOTTOMRIGHT", card, "TOPLEFT", 42, -(rh - 10))
-		local numL = OM.Label(card, 14, tostring(num), 0.95, 0.96, 0.97, "CENTER")
-		numL:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -10)
-		numL:SetPoint("BOTTOMRIGHT", card, "TOPLEFT", 42, -(rh - 10))
-		local h = OM.Label(card, 12, heading, ink[1], ink[2], ink[3], "LEFT", nil, true)
-		h:SetPoint("TOPLEFT", card, "TOPLEFT", 54, -8)
-		local y = 26
-		for i = 1, #lines do
-			local L = OM.Label(card, 10, lines[i], ink[1], ink[2], ink[3], "LEFT", nil, false)
-			L:SetPoint("TOPLEFT", card, "TOPLEFT", 54, -y)
-			y = y + 14
+	local guild = {
+		{ "What's new: one guild window",
+			"Press J to open the guild window. Drag the bottom-right corner to resize it.",
+			"The top row holds all guild tools, including Bank, Dickheads and Stats.",
+			"Choose Olympus for Recruit and Kill on Sight. See Recruit & KoS above for help.",
+			"Leadership shows installs and monthly recruiter credits to the GM and Valar.",
+			"GuildY is built in. Disable the separate GuildY addon if you still have it." },
+		{ "Find a guildmate or a crafter",
+			"Members: search by name or note. Click a column heading to sort the list.",
+			"Date Joined reads dates in member notes. Click again to reverse the order.",
+			"Professions: search for a recipe to find someone who can craft it.",
+			"Overview: check the guild's classes, levels and recent activity.",
+			"Ranks: look up the permissions that come with each guild rank." },
+		{ "Catch up and sign up",
+			"Chat: read the guild messages you missed and check when they were sent.",
+			"Info & Log: check guild information, joins, departures and promotions.",
+			"Events: select an event in the calendar to see the details and sign up.",
+			"Hall of Fame: compare character records across the guild.",
+			"Settings: choose whether to receive reminders before guild events." },
+		{ "Check the bank and guild activity",
+			"Bank: visit a guild banker to refresh the tabs you have permission to see.",
+			"Check items and transactions, or follow the gold balance over time.",
+			"The charts now show daily deposits and withdrawals separately.",
+			"Stats: compare hunter rankings, monthly prizes and dangerous zones.",
+			"Look here for level gains and activity, or type /mytikas stats to jump in." },
+		{ "Dickheads: report an outsider",
+			"Right-click the player's portrait and choose Report dickhead.",
+			"Or open Dickheads > New report. Target the player first to show their portrait.",
+			"Check the name, enter a reason, choose a level from 1 to 5, then save.",
+			"Search by name, reason or location. Select a report to read or add notes.",
+			"Save + screenshot saves the full screen locally. Only reports and notes sync." },
+		{ "Shortcuts and personal settings",
+			"Left-click the minimap badge to open Olympus. Drag it to move it.",
+			"Right-clicking the badge posts a random recruitment ad immediately.",
+			"Use /mytikas guide to return here or /mytikas to open your last Olympus page.",
+			"Type /mytikas track on to share your map pin. Use /mytikas track off to stop.",
+			"Hide rank dragons with /mytikas dragons off. Restore them with /mytikas dragons on." },
+	}
+	local operations = {
+		{ "Recruit: post an ad",
+			"Open Recruit or type /om. Click Today's ad to browse without posting.",
+			"Post this ad sends it to /1 General and /2 Trade. Post a random ad picks one.",
+			"Use the Raid ad switch to include or exclude the raid message.",
+			"Type your own message and click Add ad to save it. Del removes the shown ad.",
+			"Ads only go out when you post them. There is no automatic posting." },
+		{ "Invite a player",
+			"Right-click the player and choose Invite to your guild, or type /om invite Name.",
+			"Use the player's full name. The box prepares a /ginvite command.",
+			"Select the command, copy it, paste it into chat and press Enter to send it.",
+			"You need guild invite permission. Opening the box sends nothing.",
+			"Leadership uses the guild log to count invites each month." },
+		{ "Kill on Sight: find a target",
+			"Open Kill on Sight or type /kos. If the tab is missing, click KoS OFF above.",
+			"Page through the death feed. Left-click a name to see the last known location.",
+			"Map pins fade after 30 minutes. Ask layer invite whispers the requester.",
+			"Announce shares the target's level, layer and location in guild chat.",
+			"Sync exchanges reports with guildmates. Use /kos chat to replay notices." },
+		{ "Set a bounty or a permanent order",
+			"Right-click a Board name or select it and click Put up 1g. It goes live at once.",
+			"You owe the bank 1g. Hand it over in game. The addon never moves gold.",
+			"Shift + right-click adds a permanent order instead, with no bounty fee.",
+			"Or open Permanent KoS, type a name and click Add name.",
+			"Post list to guild shares the entire permanent list in guild chat." },
+		{ "Hunter Board and Ledger",
+			"Hunter Board shows this month's standings and prize pool.",
+			"For each completed bounty, the bank keeps 30% and 70% goes into the pool.",
+			"The hunter with the most completed bounties wins the pool at month end.",
+			"Open Ledger or type /kos owed to see who still owes gold.",
+			"Paid entries stay in the Ledger. Post owed sends the debt list to officers." },
+		{ "Payments, refunds and sync",
+			"GM or Valar: select the requester in Ledger after payment and click Mark paid.",
+			"For an eligible unclaimed bounty, select the entry and click Start refund.",
+			"Return the gold in game before clicking Handed back.",
+			"Only the GM or Valar can delete a board entry. Deletion is final for everyone.",
+			"KoS OFF hides pins and alerts, and pauses sync for the board and Dickheads." },
+	}
+
+	-- Six fixed cards fit the minimum 1088 x 444 page. Reuse them on each switch.
+	local cards = {}
+	for i = 1, 6 do
+		local x = (i % 2 == 1) and 16 or 552
+		local top = 46 + math.floor((i - 1) / 2) * 132
+		local card = OM.Card(p, x, -top, x - 568, -top - 122)
+		local labels = {}
+		for j = 1, 6 do
+			local heading = j == 1
+			local y = heading and 9 or 32 + (j - 2) * 17
+			local line = OM.Label(card, heading and 13 or 10, "", ink[1], ink[2], ink[3], "LEFT", nil, heading)
+			line:SetPoint("TOPLEFT", card, "TOPLEFT", 14, -y)
+			line:SetWidth(492)
+			line:SetWordWrap(false)
+			labels[j] = line
 		end
-		return rh
+		cards[i] = labels
 	end
-
-	local y = 146
-	y = y + Section(y, 1, "RECRUIT - the ads", {
-		"Today's ad - click the card to flip through the ads",
-		"Post this ad - sends it to /1 General and /2 Trade",
-		"Post a random ad - picks a different one and posts it",
-		"Raid ad ON/OFF - the serious raid ad has its own switch",
-		"Your own ad - type it, press Add ad; Del removes the one shown",
-		"Nothing posts by itself - only a click by you posts",
-	}) + 16
-	y = y + Section(y, 2, "THE BOARD - kill on sight", {
-		"Left-click a name - see their details on the right",
-		"Right-click a name - a 1g bounty goes LIVE at once",
-		"Shift + right-click - put him on the Permanent list instead",
-		"< and > - page through the names",
-		"LAST KNOWN LOCATION - where he was last seen; pins fade in 30 min",
-		"Ask layer invite - privately ask the bounty requester for a layer invite",
-	})
-	y = 16
-	y = y + Section(y, 3, "FIND YOUR WAY AROUND", {
-		"Hunter Board - this month's prize pool and the top hunters",
-		"Ledger - who owes the bank; paid-up rows stay listed",
-		"Permanent KoS - standing kill orders; type a name, Add name",
-		"Post list to guild - posts the whole permanent list at once",
-		"Leadership - install checks and recruiter credits (guild master and Valar)",
-		"Dickheads - the Big Book of outsiders; /bog add <name> <1-5> <reason>",
-		"Guild tools - use the top row. Press J for Blizzard guild actions.",
-		"Stats - hunters and guild trends. Bank - items, gold and transactions.",
-	}) + 3
-	y = y + Section(y, 4, "KILL ON SIGHT - BOARD ACTIONS", {
-		"Put up 1g - the selected enemy gets a live bounty",
-		"Announce - posts him to guild chat: level, layer, place",
-		"Mark paid - the requester handed the gold; GM or Valar clears it",
-		"Start refund - 7 days unclaimed and the 1g goes back",
-		"Post owed - shows the officers exactly who owes",
-		"Sync - pulls every guildmate's board into one list",
-		"Delete - gone for everyone; GM or Valar only, never undo",
-	}) + 3
-	y = y + Section(y, 5, "SHORTCUTS AND SETTINGS", {
-		"Commands: /kos opens the board · /om recruitment · /kos owed who owes",
-		"Minimap badge: left click opens · right click posts an ad · drag moves it",
-		"The KoS ON pill top-right turns the whole kill-on-sight half off",
-		"Rank dragons: gold Eru Iluvatar, silver Valar, bronze Maiar, red Eonwe",
-		"Chode wears none. Chat, nameplates, portraits - /mytikas dragons on|off",
-		"Live locations - /mytikas track on shares your pin (off by default)",
-		"Overview - roster breakdown. Members - search names, notes and professions.",
-		"Recruiters - guild-log invites credited on the Install check page, monthly",
-	})
+	local function Display(page)
+		intro:SetStyle(page == guild and "chip-on" or "chip")
+		details:SetStyle(page == operations and "chip-on" or "chip")
+		for i, labels in ipairs(cards) do
+			for j, label in ipairs(labels) do label:SetText(page[i][j]) end
+		end
+	end
+	intro:SetScript("OnClick", function() Display(guild) end)
+	details:SetScript("OnClick", function() Display(operations) end)
+	Display(guild)
+	pcall(UpdateData)
+	p:SetScript("OnShow", function() pcall(UpdateData) end)
 end)
 
 -- ---------------------------------------------------------------- minimap
@@ -614,7 +644,7 @@ local function MyVersion()
 	if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
 		v = GetAddOnMetadata("OlympusMytikas", "Version")
 	end
-	if type(v) ~= "string" or v == "" then v = "2.2.4" end
+	if type(v) ~= "string" or v == "" then v = "2.2.5" end
 	return v
 end
 

@@ -27,7 +27,8 @@ Store.DEFAULTS = {
 }
 
 function Store.Init(db)
-  if type(db) ~= "table" then db = {} end
+  -- Persist across reloads until a new installation actually shows the guide.
+  if type(db) ~= "table" then db = { firstOlympusGuide = true } end
   db.version = db.version or Store.VERSION
   if type(db.settings) ~= "table" then db.settings = {} end
   -- where the window was left is session state now (UI/Main.lua, UI/TabFame.lua); drop old saves

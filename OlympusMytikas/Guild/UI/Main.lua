@@ -1018,6 +1018,11 @@ local function Open()
     UI.SelectTab("communities")
     return
   end
+  -- A direct shortcut can have selected another tab before the first J.
+  if GuildyDB.firstOlympusGuide and byKey.olympus and not ns.ChatLockdown() then
+    UI.SelectTab("olympus")
+    return
+  end
   -- back to where the window was left in this session: the open page (character page) or the tab
   if page then
     page:Show()
