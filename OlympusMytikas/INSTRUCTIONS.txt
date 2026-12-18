@@ -40,6 +40,10 @@ KILL ON SIGHT (the board)
 - Board: everyone who killed a guild member. Left-click selects,
   right-click puts up a live 1g bounty, shift + right-click puts the
   killer on the Permanent KoS list.
+- Ordinary killers and death reports stay visible for 7 days. Permanent
+  orders stay listed. Fresh reports go ahead of background sync traffic.
+- Unclaimed bounties default to 30 days from funding. Refunds stay on
+  the ledger until handed back in game. A claim stops the refund timer.
 - The requester owes the 1g to the guild bank until an officer clicks
   "Mark paid". The Ledger tab shows who owes what.
 - On a kill: the bank keeps 30%, the hunter's 70% joins ONE monthly
@@ -138,4 +142,4 @@ NOTES
   who have the addon (pins on the world map and minimap, expires after
   90 seconds). Off by default.
 
-- Olympus Mytikas 2.2.6
+- Olympus Mytikas 2.2.7

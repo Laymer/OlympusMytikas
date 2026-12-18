@@ -345,7 +345,7 @@ OM.RegisterPage("guide", function(p)
 			"Leadership uses the guild log to count invites each month." },
 		{ "Kill on Sight: find a target",
 			"Open Kill on Sight or type /kos. If the tab is missing, click KoS OFF above.",
-			"Page through the death feed. Left-click a name to see the last known location.",
+			"Board and feed cover 7 days. Click a name for its last known location.",
 			"Map pins fade after 30 minutes. Ask layer invite whispers the requester.",
 			"Announce shares the target's level, layer and location in guild chat.",
 			"Sync exchanges reports with guildmates. Use /kos chat to replay notices." },
@@ -363,7 +363,7 @@ OM.RegisterPage("guide", function(p)
 			"Paid entries stay in the Ledger. Post owed sends the debt list to officers." },
 		{ "Payments, refunds and sync",
 			"GM or Valar: select the requester in Ledger after payment and click Mark paid.",
-			"For an eligible unclaimed bounty, select the entry and click Start refund.",
+			"Unclaimed bounties are due for a refund after 30 days by default.",
 			"Return the gold in game before clicking Handed back.",
 			"Only the GM or Valar can delete a board entry. Deletion is final for everyone.",
 			"KoS OFF hides pins and alerts, and pauses sync for the board and Dickheads." },
@@ -644,7 +644,7 @@ local function MyVersion()
 	if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
 		v = GetAddOnMetadata("OlympusMytikas", "Version")
 	end
-	if type(v) ~= "string" or v == "" then v = "2.2.6" end
+	if type(v) ~= "string" or v == "" then v = "2.2.7" end
 	return v
 end
 

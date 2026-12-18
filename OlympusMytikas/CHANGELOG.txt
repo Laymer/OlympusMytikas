@@ -1,3 +1,11 @@
+Olympus Mytikas 2.2.7 for WoW Forever 1.60.1
+
+- Kill on Sight board and death feed now keep ordinary killers for 7 days.
+- Unclaimed bounties default to 30 days before refund due.
+- Fresh kill reports are sent ahead of background sync, so new deaths are
+  less likely to be delayed by a busy board transfer.
+- Permanent KoS, claimed kills, debts and pending refunds are kept.
+
 Olympus Mytikas 2.2.6 for WoW Forever 1.60.1
 
 - Added "Buy me a Thunderbrew" beside Settings.

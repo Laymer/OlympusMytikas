@@ -79,7 +79,7 @@ local MAX_NAME = 40
 local MAX_REASON = 70
 local DEFAULT_REWARD = 10000        -- copper: 1g, what every bounty asks for
 local DEFAULT_CUT = 30              -- percent the bank keeps from a bounty (the other 70% is pooled)
-local REFUND_DAYS = 7               -- an unclaimed bounty goes back to its payer after this long
+local REFUND_DAYS = 30              -- an unclaimed bounty goes back to its payer after this long
 local OFFICER_REMIND = 900          -- seconds between "the bank still owes" reminders in chat
 local OFFICER_LIST = 3              -- payments named in one officer-chat line before "+N more"
 local SPOT_GRID = 1000              -- a last-known map point is shared in tenths of a percent
@@ -99,7 +99,7 @@ MapLib.pinCount = 0
 MapLib.worldCount = 0
 
 -- One table holds the monthly-board helpers: Lua 5.1 gives the main chunk only 200 local slots.
-local Board = {}
+local Board = { week = 7 * 86400 }
 MapLib.miniCount = 0
 
 -- ============================================================================ small helpers
@@ -414,6 +414,10 @@ local function Init()
 	-- The old saved toggle is gone. The guild master and Valar are the only board authorities;
 	-- keeping a stale flag would only make an old profile look like it still does something.
 	db.master = nil
+	if not db.monthBounties then
+		if tonumber(db.refundDays) == 7 then db.refundDays = REFUND_DAYS end
+		db.monthBounties = true
+	end
 	-- One-time move to the new terms: a 30% bank cut and a 3g ask. Deliberately custom values
 	-- (anything other than the old defaults) are left alone. The v147 flag puts back a profile
 	-- that briefly saw the discarded 40% cut.
@@ -581,23 +585,63 @@ local function AddClaim(entry, name, at)
 	return true
 end
 
-local function Trim()
-	local s = Store()
-	local count, oldest, oldestAt = 0, nil, nil
-	for guid, e in pairs(s.entries) do
-		count = count + 1
-		if not e.paid and not e.kos and (tonumber(e.funded) or 0) == 0 then
-			local at = tonumber(e.at) or 0
-			if not oldestAt or at < oldestAt then oldest, oldestAt = guid, at end
+-- Age is based on the original event, never on when a sync was received.
+-- Expiry is not an officer deletion: the same player can kill again tomorrow.
+function Board.Ordinary(e)
+	return not (e.kos or e.paid or e.refundDue or e.refunded)
+		and (tonumber(e.funded) or 0) == 0 and not (type(e.claims) == "table" and next(e.claims))
+end
+
+function Board.Expired(e, now)
+	local at = ns.KillTime(e)
+	return at > 0 and at <= now - Board.week and Board.Ordinary(e)
+end
+
+function Board.MonthTerm(e)
+	if (tonumber(e.funded) or 0) > 0 and not (e.paid or e.refundDue or e.refunded)
+		and (e.refundDays == nil or (tonumber(e.refundDays) == 7 and tonumber(DB().refundDays) ~= 7)) then
+		e.refundDays = REFUND_DAYS
+	end
+end
+
+function Board.CleanScopes(now)
+	local changed = false
+	for _, scope in pairs(DB().scopes) do
+		local entries = type(scope) == "table" and scope.entries
+		if type(entries) == "table" then
+			for id, e in pairs(entries) do
+				if type(e) == "table" then
+					Board.MonthTerm(e)
+					if Board.Expired(e, now) then
+						entries[id] = nil
+						changed = true
+					end
+				end
+			end
 		end
 	end
-	if count > MAX_ENTRIES and oldest then
-		-- Keep the prune tombstone ahead of the row's own birth stamp, or an old copy could
-		-- walk straight back onto the board.
-		clock = clock + 1
-		DB().clock = clock
-		s.removed[oldest] = clock
-		s.entries[oldest] = nil
+	if changed then
+		MapLib.pinDirty = true
+		if QueueRefreshMarks then QueueRefreshMarks() end
+	end
+	return changed
+end
+
+local function Trim()
+	local s = Store()
+	-- The capacity limit applies only to ordinary rows. Never make a
+	-- permanent deletion marker just to make space for a newer report.
+	local ids = {}
+	for guid, e in pairs(s.entries) do
+		if Board.Ordinary(e) then ids[#ids + 1] = guid end
+	end
+	if #ids > MAX_ENTRIES then
+		table.sort(ids, function(a, b)
+			local ta, tb = ns.KillTime(s.entries[a]), ns.KillTime(s.entries[b])
+			if ta == tb then return a < b end
+			return ta < tb
+		end)
+		for i = 1, #ids - MAX_ENTRIES do s.entries[ids[i]] = nil end
 	end
 	local removed, seen = {}, 0
 	for guid in pairs(s.removed) do seen = seen + 1 removed[#removed + 1] = guid end
@@ -819,6 +863,12 @@ end
 -- ============================================================================ sending
 
 local queue = {}
+-- Live reports, interactive changes and a single background snapshot share
+-- one rate limiter. A new hello cannot evict an unfinished chunk set.
+Board.liveReports, Board.snapshot = {}, {}
+function Board.Pending()
+	return #Board.liveReports + #queue + #Board.snapshot
+end
 local stats = { sent = 0, refused = 0, failed = 0, recv = 0, applied = 0 }
 local backoff, backoffAt, warned = 0, 0, false
 local chunkID = 0
@@ -842,18 +892,23 @@ local function CanSend()
 	return Ask(IsInGuild) == true
 end
 
-local function QueueParts(payload, urgent)
+local function QueueParts(payload, urgent, target)
+	local out = target or queue
+	if payload == "H" or payload == "Q" then
+		for i = 1, #out do if out[i] == payload then return end end
+	end
+	if out == queue and #out >= MAX_QUEUE then return end
 	-- One payload is one chunk set: every part must carry the SAME id or the receiver files each part
 	-- under its own set and never assembles any of them. A payload that fits one message is sent as
 	-- exactly one message - a silent split into plain halves would corrupt the receiver's rows.
 	-- The receiver refuses to file a chunk set with more than 40 parts, so a large payload is sent
 	-- as several sets and rows are never split across two of them.
 	if #payload <= MSG_MAX then
-		queue[#queue + 1] = payload
+		out[#out + 1] = payload
 		if urgent then backoff, backoffAt = 0, 0 end
 		return
 	end
-	local limit = CHUNK * 40
+	local limit = CHUNK * (target == Board.snapshot and 8 or 40)
 	local blocks = {}
 	local current = nil
 	for row in payload:gmatch("[^;]+") do
@@ -878,19 +933,18 @@ local function QueueParts(payload, urgent)
 		local count = math.ceil(#block / CHUNK)
 		for i = 1, #block, CHUNK do
 			local index = math.floor((i - 1) / CHUNK) + 1
-			queue[#queue + 1] = ("C%d:%d:%d:%s"):format(cid, index, count, block:sub(i, i + CHUNK - 1))
+			out[#out + 1] = ("C%d:%d:%d:%s"):format(cid, index, count, block:sub(i, i + CHUNK - 1))
 		end
 	end
-	while #queue > MAX_QUEUE do table.remove(queue, 1) end
 	if urgent then backoff, backoffAt = 0, 0 end
 end
 
 local function Pump()
 	local now = Mono()
 	if now < backoffAt then return end
-	local part = table.remove(queue, 1)
-	if not part then return end
-	if not CanSend() then queue[#queue + 1] = part return end
+	local out = #Board.liveReports > 0 and Board.liveReports or (#queue > 0 and queue or Board.snapshot)
+	if not out[1] or not CanSend() then return end
+	local part = table.remove(out, 1)
 	local ok, res = pcall(SendFn(), PREFIX, part, "GUILD")
 	if ok and (res == nil or res == true or res == 0) then
 		stats.sent = stats.sent + 1
@@ -901,7 +955,7 @@ local function Pump()
 	if retryable then
 		backoff = math.min(backoff + 1, #RETRY_WAIT)
 		backoffAt = now + RETRY_WAIT[backoff]
-		queue[#queue + 1] = part
+		table.insert(out, 1, part)
 		stats.failed = stats.failed + 1
 		if backoff >= #RETRY_WAIT and not warned then
 			warned = true
@@ -1121,13 +1175,13 @@ local function RecordDeath(kguid, kname, kclass, vname, vguid, spot, klevel, kla
 	if not d.kguid or d.kname == "" or d.at <= 0 then return nil end
 	ns.RememberKillerInfo(d.kguid, d.klevel, d.klayer, d.klayerAt, d.layerNew)
 	if not StoreDeath(d) then return nil end
-	if CanSend() then QueueParts(DeathRow(d), false) end
+	if CanSend() then QueueParts(DeathRow(d), false, Board.liveReports) end
 	RefreshIfShown()
 	return d
 end
 
 local function ApplyDeath(d)
-	if not d then return false end
+	if not d or d.at <= Clock() - Board.week then return false end
 	if not StoreDeath(d) then return false end
 	RefreshIfShown()
 	return true
@@ -1147,11 +1201,14 @@ local function SortedDeaths(mineOnly)
             end
         end
     end
+    -- Keep the existing bounded local history for Stats. Only recent reports
+    -- belong on the board or in outbound history.
+    local cutoff = Clock() - Board.week
     local out, seen, me = {}, {}, MyName()
     local function collect(rows)
         for _, d in ipairs(rows or {}) do
             local key = DeathKey(d)
-            if not seen[key] and (not mineOnly or SameName(d.vname, me)) then
+            if (tonumber(d.at) or 0) > cutoff and not seen[key] and (not mineOnly or SameName(d.vname, me)) then
                 out[#out+1], seen[key] = d, true
             end
         end
@@ -2746,14 +2803,25 @@ end
 
 local function SendDigest(urgent)
 	if not CanSend() then return false end
-	local s = Store()
-	local rows = {}
-	for _, e in pairs(s.entries) do rows[#rows + 1] = RowFor(e, true) end
-	for guid, stamp in pairs(s.removed) do rows[#rows + 1] = "R~" .. guid .. "~" .. tostring(stamp) end
-	-- history too, newest first, so a member who just installed the addon still sees who has been
-	-- killing the guild (a sane cap: the whole feed would not fit in one chunk set)
+	-- Send recent reports first, independently of the slower board transfer.
+	-- A late joiner can still catch up while another snapshot is in flight.
 	local deaths = SortedDeaths(false)
-	for i = 1, math.min(#deaths, DIGEST_DEATHS) do rows[#rows + 1] = DeathRow(deaths[i]) end
+	local recent = math.min(#deaths, 5)
+	if #Board.snapshot > 0 then
+		if #queue == 0 and (not Board.lastCatchup or Mono() - Board.lastCatchup >= 25) then
+			Board.lastCatchup = Mono()
+			for i = 1, recent do QueueParts(DeathRow(deaths[i]), false) end
+		end
+		return true
+	end
+	local s = Store()
+	local rows, now = {}, Clock()
+	for i = 1, recent do QueueParts(DeathRow(deaths[i]), urgent, Board.snapshot) end
+	for i = recent + 1, math.min(#deaths, DIGEST_DEATHS) do rows[#rows + 1] = DeathRow(deaths[i]) end
+	for _, e in pairs(s.entries) do
+		if not Board.Expired(e, now) then rows[#rows + 1] = RowFor(e, true) end
+	end
+	for guid, stamp in pairs(s.removed) do rows[#rows + 1] = "R~" .. guid .. "~" .. tostring(stamp) end
 	-- the monthly credits and the payment travel too, so a member who installs mid-month sees the
 	-- same ranking, the same prize pool and the same settlement
 	local board = s.board or {}
@@ -2773,8 +2841,8 @@ local function SendDigest(urgent)
 			rows[#rows + 1] = Board.AuditRow(audit[i])
 		end
 	end
-	if #rows == 0 then return false end
-	QueueParts(table.concat(rows, ";"), urgent)
+	if #rows == 0 then return recent > 0 end
+	QueueParts(table.concat(rows, ";"), urgent, Board.snapshot)
 	return true
 end
 
@@ -2815,6 +2883,7 @@ local function Fund(entry)
 	e.funded = amount
 	e.fundedBy = MyName()
 	e.fundedAt = Clock()
+	e.refundDays = tonumber(DB().refundDays) or REFUND_DAYS
 	e.cutPct = tonumber(DB().cutPercent) or 0
 	e.paidUp = false
 	Bump(e)
@@ -2939,12 +3008,15 @@ local function KeepLocalProof(e)
 end
 
 local function ApplyEntry(remote, sender)
+	if Board.Expired(remote, Clock()) then return false end
+	Board.MonthTerm(remote)
 	local s = Store()
 	-- A manager's delete is final. An ordinary copy of the row never brings a deleted name back,
 	-- however new its stamp looks on another clock. Only a fresh add (reborn > the delete) can.
 	local tomb = tonumber(s.removed[remote.guid]) or 0
 	if tomb > 0 and (tonumber(remote.reborn) or 0) <= tomb then return false end
 	local mine = s.entries[remote.guid]
+	if mine and mine.kos then remote.kos = true end
 	-- A legacy row's "paid up" is an assumption from the old flat deposit, not a decision, so a
 	-- live row's debt state always wins. A row without a real clearance time (an old client's
 	-- plain copy, or one replayed by hand) can never wipe an officer's paid-up mark either.
@@ -2997,6 +3069,7 @@ local function ApplyEntry(remote, sender)
 		local looseKey = "n:" .. Clean(remote.name, MAX_NAME):lower()
 		local loose = s.entries[looseKey]
 		if loose and loose.guid == looseKey then
+			if loose.kos then remote.kos = true end
 			s.entries[looseKey] = nil
 			local stamp = tonumber(remote.stamp) or Clock()
 			if stamp > (tonumber(s.removed[looseKey]) or -1) then s.removed[looseKey] = stamp end
@@ -3262,6 +3335,8 @@ local PoolKill
 local function ClaimKill(guid, who)
 	local e = Entry(guid)
 	if not e or e.paid then return false, "paid" end
+	local due = RefundDue(e)
+	if e.refunded or e.refundDue or (due and Clock() >= due) then return false, "expired" end
 	who = Clean(who or MyName(), MAX_NAME)
 	if (tonumber(e.funded) or 0) <= 0 then
 		Notice("%s killed %s, but no bounty is funded - nothing joins the prize pool.", who, e.name)
@@ -3386,6 +3461,8 @@ local function Sweep()
 	local now = Clock()
 	if now <= 0 then return end
 	Board.BoardRollover(now)
+	Board.CleanScopes(now)
+	RefreshIfShown()
 	local s = Store()
 	for _, e in pairs(s.entries) do
 		local due = RefundDue(e)
@@ -4409,7 +4486,7 @@ local function ShowWelcome(force)
 		"   one prize pool - it is not paid at the kill.\n\n" ..
 		"5. PRIZE: at month end the top hunter (most completed bounties)\n" ..
 		"   wins the pool. An officer pays by hand; the addon never moves gold.\n\n" ..
-		"6. REFUND: after 7 days unclaimed, 1g goes back to the requester.\n\n" ..
+		"6. REFUND: unclaimed bounties enter refund due after 30 days by default.\n\n" ..
 		"7. DELETES: only the guild master or Valar deletes. A delete is\n" ..
 		"   final. Add the name again by hand to bring it back.")
 
@@ -4449,7 +4526,7 @@ local function Status()
 	local count = 0
 	for _ in pairs(s.entries) do count = count + 1 end
 	local money = BankMoney()
-	Say("board: %d entries, %d queued - scope %s", count, #queue, Scope())
+	Say("board: %d entries, %d queued - scope %s", count, Board.Pending(), Scope())
 	local history = SortedDeaths(false)
     Say("guild feed: %d reports, latest: %s", #history, history[1] and Ago(history[1].at) or "none")
     Say("death recap: %s (ready now: %s) - last death: %s",
@@ -5312,6 +5389,7 @@ ns.SpitOnLeave = SpitOnLeave
 
 On("PLAYER_LOGIN", function()
 	DB()
+	Board.CleanScopes(Clock())
 	Board.BoardRollover(Clock())
 	-- Permanent rows are ACCOUNT-WIDE: adopt any kos rows living in OTHER
 	-- scopes (an alt's realm/guild scope, or the "?" scope a row landed in
@@ -5382,7 +5460,7 @@ On("PLAYER_LOGIN", function()
 		-- Old rows stay in saved variables with 0 level/layer. Repair them from Olympus evidence and
 		-- LayerSwap's letter table on login so the board shows the fix without needing a new death.
 		C_Timer.After(2, function() if ns.Enabled() then pcall(ns.BackfillSavedInfo) end end)
-		C_Timer.After(8, function() if ns.Enabled() then SendDigest(false) QueueParts("H", false) end end)
+		C_Timer.After(8, function() if ns.Enabled() then pcall(Sweep) SendDigest(false) QueueParts("H", false) end end)
 		C_Timer.After(HELLO_EVERY, function() if ns.Enabled() then QueueParts("H", false) end end)
 		C_Timer.After(20, function()
 			-- Let other clients answer the first digest first, then remind debtors.
@@ -6294,7 +6372,7 @@ OM.RegisterPage("kos", function(pf)
         if ui.feedOffset < maxOff then older:Enable() else older:Disable() end
         if ui.feedOffset > 0 then newer:Enable() else newer:Disable() end
         local range = #list > 0 and ("%d-%d of %d"):format(ui.feedOffset + 1,
-            math.min(ui.feedOffset + DEATH_ROWS, #list), #list) or "no reports yet"
+            math.min(ui.feedOffset + DEATH_ROWS, #list), #list) or "none in 7 days"
         ui.feedTitle:SetText((ui.mineOnly and "My deaths" or "Guild deaths") .. "   /   " .. range)
         for i = 1, DEATH_ROWS do
             local row = ui.deaths[i]
