@@ -94,6 +94,49 @@ function UI.CursorAnchor()
   return cursorAnchor
 end
 
+-- Players copy the name and write their own message at a mailbox.
+local recipient = "Rafael Blessington"
+local authorContact
+function UI.ShowAuthorContact(owner)
+  if not authorContact then
+    local box = ns.Pad.Popup(W.Box(owner, 0.06, 0.95))
+    authorContact = box
+    box:SetFrameStrata("DIALOG")
+    box:SetSize(460, 248)
+    box:SetPoint("CENTER", owner, "CENTER", 0, 0)
+    box:EnableMouse(true)
+    local function Line(y, text, title)
+      local label = W.Text(box, title and "GameFontNormalLarge" or "GameFontHighlight", text)
+      label:SetPoint("TOPLEFT", box, "TOPLEFT", 18, -y)
+      PopInk(label, "heading")
+    end
+    Line(16, "|cffffd45cBuy me a Thunderbrew Lager|r", true)
+    Line(48, "Enjoying Olympus Mytikas? Raise a glass to " .. recipient .. "!")
+    Line(69, "If you like, buy me a round. Cheers!")
+    local edit = W.EditBox(box, 410)
+    box.Edit = edit
+    edit:SetPoint("TOPLEFT", box, "TOPLEFT", 24, -97)
+    PopInk(edit, "heading")
+    edit:SetScript("OnTextChanged", function(self, user)
+      if user and self:GetText() ~= recipient then self:SetText(recipient); self:HighlightText() end
+    end)
+    local function Close() box:Hide() end
+    edit:SetScript("OnEscapePressed", Close)
+    edit:SetScript("OnEnterPressed", Close)
+    box:HookScript("OnHide", function() edit:ClearFocus() end)
+    owner:HookScript("OnHide", Close)
+    Line(130, "1. Press Ctrl+C to copy the name, then close this window.")
+    Line(152, "2. At a mailbox, choose Send Mail and paste the name into To.")
+    Line(174, "3. Add a subject and gold. Check the name and amount, then send.")
+    box.Close = W.Button(box, "Close", Close, 100)
+    box.Close:SetPoint("BOTTOM", box, "BOTTOM", 0, 14)
+  end
+  authorContact:Show()
+  authorContact.Edit:SetText(recipient)
+  authorContact.Edit:SetFocus()
+  authorContact.Edit:HighlightText()
+end
+
 -- WoW has no clipboard access: a small box with the text selected, Ctrl+C copies and closes it.
 -- hint: the line above the text (default: how to copy)
 local copyBox
