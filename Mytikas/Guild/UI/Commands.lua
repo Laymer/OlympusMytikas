@@ -245,7 +245,13 @@ function UI.SecureAction(button, getAction, tooltip, onPlainClick)
   button:HookScript("OnEnter", Lay)
   if button.HasScript and button:HasScript("OnClick") then
     button:SetScript("OnClick", function(self)
-      if UI.AtBank and UI.AtBank() and not InCombatLockdown() then
+      -- A plain click only reaches here when no secure overlay lies over the
+      -- button. Internal {run} actions (the confirm dialog's OK) must still
+      -- run in direct/bank mode; only Blizzard click/macro actions need the
+      -- guild window, and those say so instead of silently doing nothing.
+      local ok, action = pcall(getAction, self)
+      if ok and type(action) == "table" and (action.click or action.macro)
+        and UI.AtBank and UI.AtBank() and not InCombatLockdown() then
         ns.Print(ns.WithGuildKey(ns.L.OPEN_WITH_J))
       elseif onPlainClick and not InCombatLockdown() then
         onPlainClick(self)

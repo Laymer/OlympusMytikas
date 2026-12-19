@@ -196,11 +196,13 @@ local function MenuName(context)
   if ns.AnySecret(context.name, context.server, context.unit) then return nil end
   local name
   if type(context.unit) == "string" and ns.Try(rawget(_G, "UnitIsPlayer"), context.unit) then
-    name = ns.Names.FromUnit(ns.Try(UnitName, context.unit))
+    name = ns.BigBook and ns.BigBook.UnitName and ns.BigBook.UnitName(context.unit)
+      or ns.Names.FromUnit(ns.Try(UnitName, context.unit))
   else
-    name = ns.Names.FromUnit(context.name, context.server)
+    name = ns.BigBook and ns.BigBook.JoinName and ns.BigBook.JoinName(context.name, context.surname or context.server)
+      or ns.Names.FromUnit(context.name, context.server)
   end
-  if name == "" or IsProtected(name) then return nil end
+  if not name or name == "" or IsProtected(name) then return nil end
   return name
 end
 
@@ -217,7 +219,12 @@ function GameBlacklist.HookMenu()
       if which ~= "ENEMY_PLAYER" and ns.Roster.Can().invite then
         root:CreateButton(ns.L.INVITE_TITLE, function() ns.UI.CopyInvite(name) end)
       end
-      root:CreateButton(ns.L.BL_MENU, function() ns.UI.BlacklistAdd(name) end)
+      local unit = type(context.unit) == "string" and context.unit or ""
+      local identity = ns.BigBook and ns.BigBook.MenuPortrait
+        and ns.BigBook.MenuPortrait(context, name, unit) or nil
+      root:CreateButton(ns.L.BL_MENU, function()
+        ns.UI.BlacklistAdd(name, { unit = unit, portrait = identity })
+      end)
     end)
   end
 end

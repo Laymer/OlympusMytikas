@@ -72,12 +72,12 @@ DICKHEADS (THE BIG BOOK OF DICKHEADS)
 --------------------------------------
 - Search Dickheads by name, reason, location, reporter, class or note.
   Filter by strike level. The witness log shows newest notes first.
-- Target the player before opening New report for a local portrait.
-  The portrait is temporary. Save + screenshot captures the full screen
-  after saving; Screenshot captures the open page. Look in the game's
-  Screenshots folder. Only the report and notes sync to the guild.
+- Target the player before opening New report: their portrait is captured
+  from the live unit and shown on the report page. The captured image is
+  temporary (this session); after a reload only the race/class portrait
+  remains. Only the report and notes sync to the guild.
 - Click a record to edit the reason, change its level, add a note or
-  strike the page. A strike is final and syncs to the guild.
+  delete the entry. Deleting is final and syncs to the guild.
 - Use New report, right-click an outsider or type /bog add to report.
   Name and reason are required; surname and location are optional.
 - The book syncs over guild chat like the board (it follows the

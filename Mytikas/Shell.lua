@@ -322,7 +322,7 @@ OM.RegisterPage("guide", function(p)
 			"Or open Dickheads > New report. Target the player first to show their portrait.",
 			"Check the name, enter a reason, choose a level from 1 to 5, then save.",
 			"Search by name, reason or location. Select a report to read or add notes.",
-			"Save + screenshot saves the full screen locally. Only reports and notes sync." },
+			"Target the player to capture their portrait. Only reports and notes sync." },
 		{ "Shortcuts and personal settings",
 			"Left-click the minimap badge to open Mytikas. Drag it to move it.",
 			"Right-clicking the badge posts a random recruitment ad immediately.",
@@ -644,7 +644,7 @@ local function MyVersion()
 	if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
 		v = GetAddOnMetadata("Mytikas", "Version")
 	end
-	if type(v) ~= "string" or v == "" then v = "2.3.2" end
+	if type(v) ~= "string" or v == "" then v = "2.3.3" end
 	return v
 end
 

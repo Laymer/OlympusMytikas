@@ -3,7 +3,7 @@
 ## Notes: Press J for the guild window. Mytikas contains Start here, Recruit, Kill on Sight and Leadership. Bank, Dickheads and Stats have their own tabs.
 ## Author: Blessington
 ## IconTexture: Interface\AddOns\Mytikas\Media\mytikas-logo
-## Version: 2.3.2
+## Version: 2.3.3
 ## SavedVariables: MytikasRecruitDB, KillOnSightDB, MytikasDB, BigBookDB, GuildyDB
 ## X-Category: Guild
 

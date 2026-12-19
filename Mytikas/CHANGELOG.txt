@@ -1,3 +1,13 @@
+Mytikas 2.3.3 for WoW Forever 1.60.1
+
+- Fixed Dickheads portraits when reporting from right-click menus.
+  Full first names and surnames now match correctly on Forever.
+- Reports retain the clicked player identity even if your target changes.
+- Character portraits now face forwards. Known race/class portraits
+  remain available when the player is absent.
+- Removed the screenshot buttons from Dickheads reports.
+- Renamed Strike page to Delete entry and fixed its confirmation.
+
 Mytikas 2.3.2 for WoW Forever 1.60.1
 
 - Fixed Dickheads portraits: visible players now show a live character

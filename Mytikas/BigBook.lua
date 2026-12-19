@@ -638,6 +638,47 @@ local BOG_MENUS = { "PLAYER", "PARTY", "RAID_PLAYER", "RAID",
 	"FRIEND", "CHAT_ROSTER", "COMMUNITIES_WOW_MEMBER", "RECENT_ALLY" }
 local menuHooked = false
 
+local function PlainNameValue(value)
+	if type(issecretvalue) == "function" and issecretvalue(value) then return nil end
+	return value
+end
+
+-- Forever uses the second UnitFullName return for a surname. Match the
+-- invite system's client detection; never shorten a full name to its first word.
+local function JoinPlayerName(first, second)
+	first, second = PlainNameValue(first), PlainNameValue(second)
+	if type(first) ~= "string" or first == "" then return nil end
+	if first:find(" ", 1, true) or first:find("-", 1, true) then return first end
+	if type(second) ~= "string" or second == "" then return first end
+	local ok, _, ownSecond = pcall(UnitFullName or function() end, "player")
+	ownSecond = ok and PlainNameValue(ownSecond) or nil
+	local home
+	if type(GetRealmName) == "function" then
+		local success, value = pcall(GetRealmName)
+		if success then home = PlainNameValue(value) end
+	end
+	local function realm(value)
+		return type(value) == "string" and value:lower():gsub("%s+", "") or nil
+	end
+	if type(ownSecond) == "string" and ownSecond ~= "" and home and realm(ownSecond) ~= realm(home) then
+		return first .. " " .. second
+	end
+	return first
+end
+
+local function FullUnitName(unit)
+	local first, second
+	if type(UnitFullName) == "function" then
+		local ok, a, b = pcall(UnitFullName, unit)
+		if ok then first, second = PlainNameValue(a), PlainNameValue(b) end
+	end
+	if (type(first) ~= "string" or first == "") and type(UnitName) == "function" then
+		local ok, a, b = pcall(UnitName, unit)
+		if ok then first, second = PlainNameValue(a), PlainNameValue(b) end
+	end
+	return JoinPlayerName(first, second)
+end
+
 local function MenuTargetName(ctx)
 	if type(ctx) ~= "table" then return nil, "" end
 	if ctx.isSelf or ctx.isOffline or ctx.bnetIDAccount or ctx.isMobile then return nil, "" end
@@ -651,30 +692,51 @@ local function MenuTargetName(ctx)
 			local ok, ing = pcall(UnitIsInGuild, unit)
 			if ok and ing then return nil, "" end
 		end
-		local first
-		if type(UnitFullName) == "function" then
-			local ok, a = pcall(UnitFullName, unit)
-			if ok then first = a end
-		end
-		if (type(first) ~= "string" or first == "") and type(UnitName) == "function" then
-			local ok, a = pcall(UnitName, unit)
-			if ok then first = a end
-		end
+		local first = FullUnitName(unit)
 		if type(first) ~= "string" or first == "" then return nil, "" end
 		return first, unit
 	end
 	local raw = ctx.name
 	if type(raw) ~= "string" or raw == "" then return nil, "" end
-	return NamePart(raw), ""
+	return NamePart(JoinPlayerName(raw, ctx.surname or ctx.server)), ""
+end
+
+-- Snapshot while the menu still refers to its original player. Opening the
+-- guild window can change mouseover/target before the report view exists.
+local function MenuPortrait(ctx, name, unit)
+	local function plain(value)
+		if type(issecretvalue) == "function" and issecretvalue(value) then return nil end
+		return value
+	end
+	local function read(fn, ...)
+		if type(fn) ~= "function" then return nil end
+		local ok, a, b = pcall(fn, ...)
+		if ok then return plain(a), plain(b) end
+	end
+	local info = {}
+	info.guid = plain(ctx.guid) or plain(ctx.playerGUID)
+	if unit ~= "" then
+		local actual = FullUnitName(unit)
+		if type(actual) == "string" and Key(actual) == Key(name) then
+			info.guid = read(UnitGUID, unit) or info.guid
+			info.className, info.classFile = read(UnitClass, unit)
+			info.raceName, info.raceFile = read(UnitRace, unit)
+			info.sex = read(UnitSex, unit)
+			info.level = read(UnitLevel, unit)
+		end
+	end
+	return info
 end
 
 local function MenuBuild(root, ctx)
 	if not root or type(root.CreateButton) ~= "function" then return end
 	local name, unit = MenuTargetName(ctx)
 	if not name then return end
+	local identity = MenuPortrait(ctx, name, unit)
 	pcall(root.CreateDivider, root)
 	local d = root:CreateButton("Report dickhead", function()
-		OpenForm({ name = name, class = ClassFromUnit(unit), unit = unit, fromUnit = unit ~= "" })
+		OpenForm({ name = name, class = identity.classFile or "", unit = unit,
+			portrait = identity, fromUnit = unit ~= "" })
 	end)
 	if (type(d) == "table" or type(d) == "userdata") and type(d.SetTooltip) == "function" then
 		pcall(d.SetTooltip, d, function(tooltip)
@@ -729,6 +791,7 @@ OM.BigBook = {
 	ApplyRecord = ApplyRecord, Receive = Receive, Command = Command,
 	Select = Select, OpenForm = OpenForm, Levels = LEVELS, State = state,
 	SetLevel = SetLevel, Note = WriteNote, SaveReport = SaveReport, Key = Key,
+	UnitName = FullUnitName, JoinName = JoinPlayerName, MenuPortrait = MenuPortrait,
 }
 
 end

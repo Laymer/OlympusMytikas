@@ -83,9 +83,13 @@ local function Place(parent, cells)
   cells.reason:SetPoint("RIGHT", cells.by, "LEFT", -8, 0)
 end
 
--- Report pictures are local: real unit portraits last for this session; only
--- identity/race/class metadata survives reload. Screenshots cannot be loaded as
--- addon textures. Never substitute the viewer's body for an unavailable player.
+-- Report pictures are local: a face captured from a live unit stays drawn in
+-- its texture for this session; only identity/race/class metadata survives a
+-- reload (the game gives addons no way to save the drawn face as a file, and
+-- no internet access to fetch an armory portrait). Never substitute the
+-- viewer's body for an unavailable player. The 2D portrait is captured first;
+-- the character page's ModelScene path (actor:SetModelByUnit) replaces it
+-- only once the actor reports loaded, so a blank model never covers the face.
 local function ReportPortrait(parent, caption, profile)
   local host = ns.CreateFrame("Frame", nil, parent)
   host:SetPoint("TOP", 0, -37)
@@ -93,64 +97,97 @@ local function ReportPortrait(parent, caption, profile)
   local fallback = UI.CharParts.Portrait(host, 108)
   fallback:SetAllPoints()
   local cache, serial, current, currentUnit = {}, 0
-  local model, modelKey, modelUnit
-  local ok, frame = pcall(ns.CreateFrame, "PlayerModel", nil, host)
-  if ok and frame and type(frame.SetUnit) == "function" and type(frame.ClearModel) == "function" then
-    model = frame
-    model:SetAllPoints()
-    model:Hide()
-  elseif ok and frame then
-    frame:Hide()
+  local scene, sceneKey, sceneUnit, scenePendingKey, scenePendingKind, scenePendingUnit
+  local okScene, createdScene = pcall(ns.CreateFrame, "ModelScene", nil, host, "ModelSceneMixinTemplate")
+  if okScene and createdScene and type(createdScene.TransitionToModelSceneID) == "function"
+    and type(createdScene.GetPlayerActor) == "function" then
+    scene = createdScene
+    scene:SetAllPoints()
+    if scene.EnableMouse then pcall(scene.EnableMouse, scene, false) end
+    if scene.EnableMouseWheel then pcall(scene.EnableMouseWheel, scene, false) end
+    scene:Hide()
+  elseif okScene and createdScene then
+    createdScene:Hide()
   end
+
 
   local function Store()
     MytikasDB = MytikasDB or {}
     if type(MytikasDB.reportPortraits) ~= "table" then MytikasDB.reportPortraits = {} end
     return MytikasDB.reportPortraits
   end
+  local function UnitFirstName(unit)
+    if type(book.UnitName) == "function" then return book.UnitName(unit) end
+    local name = ns.Try(UnitFullName, unit)
+    if ns.AnySecret(name) then return nil end
+    if type(name) ~= "string" or name == "" then name = ns.Try(UnitName, unit) end
+    if ns.AnySecret(name) then return nil end
+    return name
+  end
   local function Matches(unit, key)
     if type(unit) ~= "string" or unit == "" or ns.Try(UnitIsPlayer, unit) ~= true then return false end
-    local name = ns.Try(UnitName, unit)
+    local name = UnitFirstName(unit)
     return not ns.AnySecret(name) and type(name) == "string" and book.Key(name) == key
+  end
+  local function Candidates()
+    local list = { "target", "mouseover", "focus", "player" }
+    for i = 1, 4 do list[#list + 1] = "party" .. i end
+    if ns.Try(IsInRaid) == true then
+      for i = 1, 40 do list[#list + 1] = "raid" .. i end
+    end
+    local plates = rawget(_G, "C_NamePlate")
+    local found = plates and ns.Try(plates.GetNamePlates)
+    if type(found) == "table" then
+      for _, plate in ipairs(found) do
+        local unit = type(plate) == "table" and plate.namePlateUnitToken or nil
+        if unit then list[#list + 1] = unit end
+      end
+    end
+    return list
   end
   local function Resolve(key, preferred)
     if Matches(preferred, key) then return preferred end
-    for _, unit in ipairs({ "target", "mouseover", "focus", "player" }) do
+    local units = Candidates()
+    for _, unit in ipairs(units) do
       if Matches(unit, key) then return unit end
     end
-    for i = 1, 4 do
-      local unit = "party" .. i
-      if Matches(unit, key) then return unit end
-    end
-  end
-  local function Ready(unit)
-    for _, name in ipairs({ "UnitIsVisible", "UnitIsConnected", "IsUnitModelReadyForUI" }) do
-      local fn = rawget(_G, name)
-      if type(fn) == "function" then
-        local value = ns.Try(fn, unit)
-        if ns.AnySecret(value) or value ~= true then return false end
+    -- A unit whose name the client will not give up (secret values) can still
+    -- be the same player by the GUID remembered when they were seen clearly.
+    local info = Store()[key]
+    local guid = type(info) == "table" and info.guid or nil
+    if type(guid) == "string" and guid ~= "" then
+      for _, unit in ipairs(units) do
+        local unitGuid = ns.Try(UnitGUID, unit)
+        if not ns.AnySecret(unitGuid) and ns.Try(UnitIsPlayer, unit) == true and unitGuid == guid then
+          return unit
+        end
       end
     end
-    return true
   end
-  local function Remember(name, preferred)
+  local function MergeIdentity(key, values)
+    local info = Store()[key]
+    if type(info) ~= "table" then info = {} end
+    for _, field in ipairs({ "guid", "className", "classFile", "raceName", "raceFile" }) do
+      local value = values[field]
+      if not ns.AnySecret(value) and type(value) == "string" and value ~= "" then info[field] = value end
+    end
+    local sex, level = values.sex, values.level
+    if not ns.AnySecret(sex) and (sex == 2 or sex == 3) then info.sex = sex end
+    if not ns.AnySecret(level) and type(level) == "number" and level > 0 then info.level = level end
+    if next(info) then Store()[key] = info end
+    return info
+  end
+  local function Remember(name, preferred, identity)
     local key = book.Key(name)
     if key == "" then return end
+    if type(identity) == "table" then MergeIdentity(key, identity) end
     local unit = Resolve(key, preferred)
     if not unit then return Store()[key] end
     local class, token = ns.Try(UnitClass, unit)
     local race, raceFile = ns.Try(UnitRace, unit)
     local level, sex, guid = ns.Try(UnitLevel, unit), ns.Try(UnitSex, unit), ns.Try(UnitGUID, unit)
-    if ns.AnySecret(class, token, race, raceFile, level, sex, guid) then return Store()[key] end
-    local old = Store()[key]
-    local info = type(old) == "table" and old or {}
-    if type(class) == "string" then info.className = class end
-    if type(token) == "string" then info.classFile = token end
-    if type(race) == "string" then info.raceName = race end
-    if type(raceFile) == "string" then info.raceFile = raceFile end
-    if type(level) == "number" and level > 0 then info.level = level end
-    if sex == 2 or sex == 3 then info.sex = sex end
-    if type(guid) == "string" then info.guid = guid end
+    local info = MergeIdentity(key, { className = class, classFile = token,
+      raceName = race, raceFile = raceFile, level = level, sex = sex, guid = guid })
     info.seen = ns.Now()
     Store()[key] = info
     -- Limit persistent metadata independently of the much smaller texture cache.
@@ -187,14 +224,151 @@ local function ReportPortrait(parent, caption, profile)
     return entry
   end
   local function HideModel()
-    if model then model:Hide() end
-    modelKey, modelUnit = nil, nil
+    if scene then scene:Hide() end
+    sceneKey, sceneUnit, scenePendingKey, scenePendingKind, scenePendingUnit = nil, nil, nil, nil, nil
+  end
+  local function ActorLoaded(actor)
+    if actor and type(actor.IsLoaded) == "function" then
+      local ok, yes = pcall(actor.IsLoaded, actor)
+      return ok and yes == true
+    end
+    return true -- the client cannot say; LoadModel accepted the unit
+  end
+  local function LoadScene(key, route)
+    if not scene or not ns.GameGear or type(route) ~= "table" or not route.unit then return false end
+    if sceneKey == key then
+      scene:Show()
+      return true
+    end
+    local kind, unit = route.kind or "unit", route.unit
+    if scenePendingKey == key and scene.actor then
+      if not ActorLoaded(scene.actor) then
+        scene:Hide()
+        return false
+      end
+      kind, unit = scenePendingKind or kind, scenePendingUnit or unit
+    else
+      scene:Show()
+      pcall(scene.TransitionToModelSceneID, scene, 596, 1, 1, true)
+      local actor = ns.GameGear.PlayerActor(scene, route)
+      local loaded = false
+      if actor then
+        scene.actor = actor
+        loaded = ns.GameGear.LoadModel(actor, route)
+      end
+      if not loaded then
+        scene:Hide()
+        sceneKey, sceneUnit, scenePendingKey, scenePendingKind, scenePendingUnit = nil, nil, nil, nil, nil
+        return false
+      end
+      if not ActorLoaded(actor) then
+        scenePendingKey, scenePendingKind, scenePendingUnit = key, kind, unit
+        scene:Hide()
+        return false
+      end
+    end
+    sceneKey, sceneUnit, scenePendingKey, scenePendingKind, scenePendingUnit = key, unit, nil, nil, nil
+    if kind == "donor" and scene.actor and type(scene.actor.Undress) == "function" then
+      pcall(scene.actor.Undress, scene.actor) -- a borrowed body: never wear the donor's clothes as theirs
+    end
+    local camera = type(scene.GetActiveCamera) == "function" and ns.Try(scene.GetActiveCamera, scene) or nil
+    local distance = camera and ns.Try(camera.GetZoomDistance, camera) or nil
+    if type(distance) == "number" and not ns.IsSecret(distance)
+      and type(camera.SetZoomDistance) == "function" then
+      pcall(camera.SetZoomDistance, camera, distance * 0.85)
+    end
+    if scene.actor and type(scene.actor.SetYaw) == "function" then
+      pcall(scene.actor.SetYaw, scene.actor, -math.pi / 2)
+    end
+    scene:Show()
+    return true
+  end
+  local function RaceID(file)
+    local map = ns.GameGear and ns.GameGear.RACE_FILES
+    if type(map) ~= "table" or type(file) ~= "string" then return nil end
+    for id, name in pairs(map) do
+      if name == file then return id end
+    end
+  end
+  -- The character page's donor trick, for a report whose player is not here:
+  -- any nearby player of the right sex lends the body, re-raced to theirs.
+  local function LoadDonor(key, info)
+    if not (scene and ns.GameGear and type(ns.GameGear.FindDonor) == "function") then return false end
+    local raceID = RaceID(info.raceFile)
+    if not raceID or (info.sex ~= 2 and info.sex ~= 3) then return false end
+    local donor = ns.GameGear.FindDonor(info.sex)
+    if not donor then return false end
+    return LoadScene(key, { kind = "donor", unit = donor, race = raceID, sex = info.sex })
+  end
+  -- Fill what the book does not know from what the guild already knows: the
+  -- roster (a member's GUID, class and level, as the character page uses for
+  -- portraits without targeting), the Kill on Sight board (a killer's class,
+  -- level and GUID from the death recap), and the client's cached player
+  -- info for that GUID (race and sex). This gives the race/class fallback an
+  -- identity even for a player never targeted here; it cannot invent a face
+  -- for a player nobody has seen, and it needs a GUID from one of those
+  -- sources before the client can name a race at all.
+  local function Enrich(key, info, recName)
+    local filled = false
+    if ns.Roster and type(ns.Roster.Find) == "function" then
+      local m = ns.Roster.Find(recName or key)
+      if type(m) == "table" then
+        if not info.classFile and type(m.classFile) == "string" and m.classFile ~= "" then
+          info.classFile, filled = m.classFile, true
+        end
+        if not info.className and type(m.className) == "string" and m.className ~= "" then
+          info.className, filled = m.className, true
+        end
+        if not info.level and type(m.level) == "number" and m.level > 0 then
+          info.level, filled = m.level, true
+        end
+        if not info.guid and type(m.guid) == "string" and m.guid ~= "" then
+          info.guid, filled = m.guid, true
+        end
+      end
+    end
+    local om = rawget(_G, "Mytikas")
+    if om and type(om.KosList) == "function" then
+      local ok, list = pcall(om.KosList)
+      if ok and type(list) == "table" then
+        for _, e in ipairs(list) do
+          if type(e) == "table" and book.Key(e.name) == key then
+            if not info.classFile and type(e.class) == "string" and e.class ~= "" then
+              info.classFile, filled = e.class, true
+            end
+            if not info.level and type(e.level) == "number" and e.level > 0 then
+              info.level, filled = e.level, true
+            end
+            if not info.guid and type(e.guid) == "string" and e.guid ~= "" then
+              info.guid, filled = e.guid, true
+            end
+            break
+          end
+        end
+      end
+    end
+    if type(info.guid) == "string" and info.guid ~= "" then
+      local gi = rawget(_G, "GetPlayerInfoByGUID")
+      if gi then
+        local ok, locClass, engClass, locRace, engRace, sex, _, _, level =
+          pcall(gi, info.guid)
+        if ok then
+          Store()[key] = info
+          info = MergeIdentity(key, { className = locClass, classFile = engClass,
+            raceName = locRace, raceFile = engRace, sex = sex, level = level })
+        end
+      end
+    end
+    if filled then Store()[key] = info end
+    return info
   end
   local function Show(rec, preferred, refresh)
     current = rec
     local key = book.Key(rec.name)
     local info, unit = Remember(rec.name, preferred or currentUnit)
-    info = type(info) == "table" and info or {}
+    info = Enrich(key, type(info) == "table" and info or {}, rec.name)
+    unit = unit or Resolve(key, preferred)
+    if sceneKey ~= key or (sceneUnit and not unit) then HideModel() end
     local member = { key = key, guid = info.guid, classFile = info.classFile or rec.class,
       level = info.level, raceFile = info.raceFile, raceName = info.raceName, sex = info.sex }
     local race = fallback:SetMember(member)
@@ -205,32 +379,51 @@ local function ReportPortrait(parent, caption, profile)
       .. (info.className or (rec.class ~= "" and rec.class) or "Class unknown"))
     caption:SetText(race and "Saved race portrait" or "Class portrait")
     local entry = cache[key]
-    if host:IsVisible() and unit and Ready(unit) then
-      -- Rendering while the detail is hidden yields blank portraits on some
-      -- clients. Always show the texture/model before asking the engine.
-      entry = Texture(key)
-      entry.texture:Show()
-      if type(SetPortraitTexture) == "function" and (not entry.ready or refresh) then
-        local rendered, result = pcall(SetPortraitTexture, entry.texture, unit)
-        entry.ready = rendered and result ~= false
-      end
-      if model then
-        if modelKey ~= key or modelUnit ~= unit or refresh then
-          model:Show()
-          pcall(model.ClearModel, model)
-          if model.SetCamDistanceScale then pcall(model.SetCamDistanceScale, model, 1) end
-          if model.SetPortraitZoom then pcall(model.SetPortraitZoom, model, 1) end
-          if model.SetPosition then pcall(model.SetPosition, model, 0, 0, 0) end
-          local loaded, result = pcall(model.SetUnit, model, unit)
-          if loaded and result ~= false then modelKey, modelUnit = key, unit else HideModel() end
+    if host:IsVisible() then
+      if unit then
+        -- The 2D face first: SetPortraitTexture for a matched unit, with no
+        -- readiness gate (the method OneForAll uses on this client). Rendering
+        -- while the detail is hidden yields blank portraits, so it happens here,
+        -- on the shown texture. The 3D scene only replaces it once its actor
+        -- reports loaded; reloading a model on every retry kept it blank.
+        entry = Texture(key)
+        entry.texture:Show()
+        if type(SetPortraitTexture) == "function" and not entry.ready then
+          local rendered, result = pcall(SetPortraitTexture, entry.texture, unit)
+          entry.ready = rendered and result ~= false
+          if entry.ready then entry.unit = unit end
         end
-        if modelKey == key then
+        if LoadScene(key, { kind = "unit", unit = unit }) then
           fallback:Hide()
-          entry.texture:Hide()
-          model:Show()
+          if entry then entry.texture:Hide() end
           caption:SetText("Live character portrait")
           return
         end
+        entry = cache[key]
+        if entry and entry.ready then
+          entry.texture:Show()
+          fallback:Hide()
+          caption:SetText("Portrait from this session")
+          return
+        end
+        if entry then entry.texture:Hide() end
+        caption:SetText("Loading portrait...")
+      end
+      entry = cache[key]
+      if entry and entry.ready then
+        entry.texture:Show()
+        fallback:Hide()
+        caption:SetText("Portrait from this session")
+        return
+      end
+      -- Not here (or their own model would not load): the character page's
+      -- donor trick — a nearby player's body re-raced to theirs, undressed.
+      if LoadDonor(key, info) then
+        fallback:Hide()
+        entry = cache[key]
+        if entry then entry.texture:Hide() end
+        caption:SetText("Race model")
+        return
       end
     else
       HideModel()
@@ -243,9 +436,24 @@ local function ReportPortrait(parent, caption, profile)
       entry.texture:Hide()
     end
   end
+  local function CaptureSeen(unit)
+    if type(unit) ~= "string" or unit == "" or ns.Try(UnitIsPlayer, unit) ~= true then return end
+    local name = UnitFirstName(unit)
+    if ns.AnySecret(name) or type(name) ~= "string" or name == "" then return end
+    -- Remember every seen player's identity, book entry or not: a report is
+    -- often written moments after the sighting (right-click their name), and
+    -- the GUID/race/class captured here is what lets the page resolve them.
+    local _, found = Remember(name, unit)
+    if not found then return end
+    if type(book.Find) ~= "function" or not book.Find(name) then return end
+    local key = book.Key(name)
+    if current and book.Key(current.name) == key and host:IsVisible() then
+      Show(current, found, true)
+    end
+  end
   host:SetScript("OnHide", HideModel)
-  return { Remember = Remember, Show = Show, Hide = function() current = nil; HideModel() end,
-    Current = function() return current end }
+  return { Remember = Remember, Show = Show, CaptureSeen = CaptureSeen,
+    Hide = function() current = nil; HideModel() end, Current = function() return current end }
 end
 
 
@@ -377,12 +585,7 @@ local function Build(panel)
   view.AddSubmit = W.Button(add, L.BL_ADD, function() view:Submit() end, 100, { small = true })
   view.AddSubmit:SetPoint("RIGHT", view.AddCancel, "LEFT", -6, 0)
   view.AddFrom = W.Text(add, "GameFontDisableSmall")
-  local canShoot = type(Screenshot) == "function"
-  if canShoot then
-    view.AddShot = W.Button(add, "Save + screenshot", function() view:Submit(true) end, 132, { small = true })
-    view.AddShot:SetPoint("RIGHT", view.AddSubmit, "LEFT", -6, 0)
-  end
-  view.AddReason:SetPoint("RIGHT", view.AddShot or view.AddSubmit, "LEFT", -12, 0)
+  view.AddReason:SetPoint("RIGHT", view.AddSubmit, "LEFT", -12, 0)
   view.AddFrom:SetPoint("LEFT", view.AddWhere, "RIGHT", 12, 0)
   view.AddFrom:SetPoint("RIGHT", add, "RIGHT", -4, 0)
   view.AddFrom:SetWordWrap(false)
@@ -442,75 +645,49 @@ local function Build(panel)
     t:SetJustifyH("CENTER")
   end
   advice:SetWordWrap(true)
-  local shotPending, shotSerial = false, 0
-  local function shotStatus(text)
-    if detail.ShotStatus then detail.ShotStatus:SetText(text) end
-  end
-  local function capture()
-    if not canShoot or not view.detailKey or not detail:IsVisible() or shotPending then return end
-    GameTooltip:Hide()
-    shotPending = true
-    shotSerial = shotSerial + 1
-    local request = shotSerial
-    if detail.Shot then detail.Shot:SetEnabled(false) end
-    shotStatus("Saving screenshot...")
-    -- Keep this on the real button click, including Save + screenshot.
-    local ok, result = pcall(Screenshot)
-    if not ok or result == false then
-      shotPending = false
-      if detail.Shot then detail.Shot:SetEnabled(true) end
-      shotStatus("Screenshot failed")
-      ns.Print("Screenshot unavailable.")
-    elseif C_Timer and type(C_Timer.After) == "function" then
-      C_Timer.After(5, function()
-        if shotPending and shotSerial == request then
-          shotPending = false
-          if detail.Shot then detail.Shot:SetEnabled(true) end
-          shotStatus("No confirmation; check Screenshots")
-        end
-      end)
-    end
-  end
-  if canShoot then
-    detail.Shot = W.Button(detail, "Screenshot", capture, 108, { small = true })
-    detail.Shot:SetPoint("BOTTOMLEFT", 10, 8)
-    detail.ShotStatus = W.Text(detail, "GameFontDisableSmall", "Saves to WoW Screenshots")
-    detail.ShotStatus:SetPoint("LEFT", detail.Shot, "RIGHT", 8, 0)
-    detail.ShotStatus:SetWidth(200)
-    detail.ShotStatus:SetWordWrap(true)
-  end
 
   local picture = ReportPortrait(card, caption, profile)
   detail.PortraitCaption, detail.PortraitProfile = caption, profile
+  detail.CaptureSeen = picture.CaptureSeen
   local faceKey, faceClass
-  local function portrait(name, unit)
-    local info, found = picture.Remember(name, unit)
-    if found then faceKey, faceClass = book.Key(name), info.classFile end
+  local function portrait(name, unit, identity)
+    local info = picture.Remember(name, unit, identity)
+    if info then faceKey, faceClass = book.Key(name), info.classFile end
   end
   local function showFace(rec, unit, refresh)
     picture.Show(rec, unit, refresh)
     advice:SetText(aside(rec))
   end
   detail:SetScript("OnEvent", function(_, event, unit)
-    if event == "SCREENSHOT_SUCCEEDED" or event == "SCREENSHOT_FAILED" then
-      if shotPending then
-        shotPending = false
-        if detail.Shot then detail.Shot:SetEnabled(true) end
-        shotStatus(event == "SCREENSHOT_SUCCEEDED" and "Saved in WoW Screenshots" or "Screenshot failed")
-      end
-      return
-    end
     local rec = FindPage(view.detailKey)
-    if rec and type(unit) == "string" and unit ~= "" then
-      local name = ns.Try(UnitName, unit)
-      if ns.AnySecret(name) or type(name) ~= "string" or book.Key(name) ~= book.Key(rec.name) then return end
-    end
     if rec and detail:IsVisible() then showFace(rec, unit, true) end
   end)
   for _, event in ipairs({ "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED",
-    "UNIT_PORTRAIT_UPDATE", "PORTRAITS_UPDATED", "UNIT_MODEL_CHANGED", "UNIT_CONNECTION",
-    "SCREENSHOT_SUCCEEDED", "SCREENSHOT_FAILED" }) do
+    "UNIT_PORTRAIT_UPDATE", "PORTRAITS_UPDATED", "UNIT_MODEL_CHANGED", "UNIT_CONNECTION" }) do
     pcall(detail.RegisterEvent, detail, event)
+  end
+  -- Capture portraits in the background whenever a listed player is seen, so
+  -- the face is already drawn when their page opens later.
+  local watcher = ns.CreateFrame("Frame")
+  watcher:SetScript("OnEvent", function(_, event, unit)
+    if event == "PLAYER_TARGET_CHANGED" then
+      picture.CaptureSeen("target")
+      picture.CaptureSeen("mouseover")
+      picture.CaptureSeen("focus")
+    elseif event == "UPDATE_MOUSEOVER_UNIT" then
+      picture.CaptureSeen("mouseover")
+    elseif event == "GROUP_ROSTER_UPDATE" then
+      for i = 1, 4 do picture.CaptureSeen("party" .. i) end
+      if ns.Try(IsInRaid) == true then
+        for i = 1, 40 do picture.CaptureSeen("raid" .. i) end
+      end
+    elseif type(unit) == "string" and unit ~= "" then
+      picture.CaptureSeen(unit)
+    end
+  end)
+  for _, event in ipairs({ "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED",
+    "UNIT_PORTRAIT_UPDATE", "GROUP_ROSTER_UPDATE" }) do
+    pcall(watcher.RegisterEvent, watcher, event)
   end
   -- Allow the first visible frame to render, then retry briefly while a model
   -- is streaming. Late model/portrait events continue to refresh the page.
@@ -523,7 +700,7 @@ local function Build(panel)
         local rec = FindPage(view.detailKey)
         if rec then showFace(rec, nil, true) end
       end
-      if elapsed >= 1 then detail:SetScript("OnUpdate", nil) end
+      if elapsed >= 3 then detail:SetScript("OnUpdate", nil) end
     end)
   end)
   detail:SetScript("OnHide", function()
@@ -577,23 +754,23 @@ local function Build(panel)
   detail.NoteAdd = W.Button(detail, "Add note", function() detail.NoteBox:GetScript("OnEnterPressed")() end,
     90, { small = true })
   detail.NoteAdd:SetPoint("LEFT", detail.NoteBox, "RIGHT", 8, 0)
-  detail.Strike = W.Button(detail, "Strike page", function()
+  detail.Delete = W.Button(detail, "Delete entry", function()
     local rec = FindPage(view.detailKey)
     if not rec then return end
-    UI.Confirm("Strike " .. rec.name .. " from the book? The page is torn out for everyone and cannot come back.",
+    UI.Confirm("Delete " .. rec.name .. " from the book? The entry is removed for everyone and cannot come back.",
       { run = function()
           book.Forgive(rec.name)
           view:CloseDetail()
           view:Refresh()
-        end }, "Strike page", true)
-  end, 100, { small = true })
-  detail.Strike:SetPoint("BOTTOMRIGHT", -8, 8)
+        end }, "Delete entry", true)
+  end, 108, { small = true })
+  detail.Delete:SetPoint("BOTTOMRIGHT", -8, 8)
   local function ChangeLevel(delta)
     local rec = FindPage(view.detailKey)
     if rec then book.SetLevel(rec.name, rec.level + delta); view:Refresh() end
   end
   detail.Up = W.Button(detail, "+ Level", function() ChangeLevel(1) end, 80, { small = true })
-  detail.Up:SetPoint("RIGHT", detail.Strike, "LEFT", -6, 0)
+  detail.Up:SetPoint("RIGHT", detail.Delete, "LEFT", -6, 0)
   detail.Down = W.Button(detail, "- Level", function() ChangeLevel(-1) end, 80, { small = true })
   detail.Down:SetPoint("RIGHT", detail.Up, "LEFT", -6, 0)
   detail.Edit = W.Button(detail, "Edit report", function()
@@ -747,7 +924,7 @@ local function Build(panel)
     fields = fields or {}
     self.addSeen = seen
     self.seenKey = book.Key(name)
-    portrait(name, fields.unit or "target")
+    portrait(name, (type(fields.unit) == "string" and fields.unit ~= "") and fields.unit or "target", fields.portrait)
     local existing = FindPage(name)
     self.editing = existing and existing.name
     self.AddName:SetEnabled(not existing)
@@ -780,7 +957,7 @@ local function Build(panel)
     self.List:SetPoint("TOPLEFT", 4, -28)
   end
 
-  function view:Submit(withShot)
+  function view:Submit()
     local name = ns.Names.Trim(self.AddName:GetText() or "")
     if name == "" then self.AddFrom:SetText("Name required"); self.AddName:SetFocus(); return end
     local reason = ns.Names.Trim((self.AddReason:GetText() or ""):gsub("||", "|"))
@@ -801,7 +978,6 @@ local function Build(panel)
     self:CloseAdd()
     self:Refresh()
     self:ShowDetail(rec)
-    if withShot and canShoot then capture() end
   end
 
   local function Matches(rec, query)
@@ -844,12 +1020,13 @@ local function Build(panel)
 end
 
 -- /guildy bl: the add row, filled in with the target (a player not in the guild) or the given name
-function UI.BlacklistAdd(name)
+function UI.BlacklistAdd(name, fields)
   local seen
   if not name or name == "" then
     local unit = "target"
     if ns.Try(rawget(_G, "UnitIsPlayer"), unit) then
-      name = ns.Names.FromUnit(ns.Try(UnitName, unit))
+      name = type(book.UnitName) == "function" and book.UnitName(unit)
+        or ns.Names.FromUnit(ns.Try(UnitName, unit))
       local _, class = ns.Try(rawget(_G, "UnitClass"), unit)
       local faction = ns.Try(rawget(_G, "UnitFactionGroup"), unit)
       if not ns.AnySecret(class, faction) then
@@ -860,7 +1037,7 @@ function UI.BlacklistAdd(name)
   end
   UI.OpenGuildTab("blacklist")
   local view = UI.TabView("blacklist")
-  if view then view:OpenAdd(name ~= "" and name or nil, seen) end
+  if view then view:OpenAdd(name ~= "" and name or nil, seen, nil, nil, fields) end
 end
 
 UI.RegisterTab("blacklist", 10, "Dickheads", Build)
