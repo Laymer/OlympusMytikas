@@ -66,9 +66,9 @@ end
 function Communities.List()
   if not (C_Club and C_Club.GetSubscribedClubs) or ns.ChatLockdown() then return {} end
   local list = {}
-  for _, club in ipairs(ns.Try(C_Club.GetSubscribedClubs) or {}) do
+  for _, club in ipairs(ns.ClubTable(ns.Try(C_Club.GetSubscribedClubs)) or {}) do
     -- secret ids or types (battlegrounds) can be neither compared nor used as keys: left out there
-    if type(club) == "table" and club.clubId and not ns.AnySecret(club.clubId, club.clubType)
+    if ns.ClubTable(club) and club.clubId and not ns.AnySecret(club.clubId, club.clubType)
       and club.clubType ~= GuildType() then
       list[#list + 1] = {
         clubId = club.clubId, name = ns.Anon.Guild(club.name or "?"), clubType = club.clubType,
@@ -99,8 +99,8 @@ end
 function Communities.Streams(clubId)
   if not (clubId and C_Club and C_Club.GetStreams) or ns.ChatLockdown() then return {} end
   local list = {}
-  for _, stream in ipairs(ns.Try(C_Club.GetStreams, clubId) or {}) do
-    if type(stream) == "table" and stream.streamId and not ns.AnySecret(stream.streamId, stream.sortOrder) then
+  for _, stream in ipairs(ns.ClubTable(ns.Try(C_Club.GetStreams, clubId)) or {}) do
+    if ns.ClubTable(stream) and stream.streamId and not ns.AnySecret(stream.streamId, stream.sortOrder) then
       list[#list + 1] = { streamId = stream.streamId, name = Text(stream.name) or rawget(_G, "COMMUNITIES_DEFAULT_CHANNEL_NAME") or "?", sortOrder = stream.sortOrder }
     end
   end
@@ -181,8 +181,8 @@ end
 function Communities.Members(clubId)
   if not (clubId and C_Club and C_Club.GetClubMembers and C_Club.GetMemberInfo) or ns.ChatLockdown() then return {} end
   local list = {}
-  for _, memberId in ipairs(ns.Try(C_Club.GetClubMembers, clubId) or {}) do
-    local info = ns.Try(C_Club.GetMemberInfo, clubId, memberId)
+  for _, memberId in ipairs(ns.ClubTable(ns.Try(C_Club.GetClubMembers, clubId)) or {}) do
+    local info = ns.ClubTable(ns.Try(C_Club.GetMemberInfo, clubId, memberId))
     if type(info) == "table" and type(info.name) == "string" and not ns.IsSecret(info.name) and info.name ~= "" then
       list[#list + 1] = {
         name = ns.Anon.Name(ns.Names.Normalize(info.name)), full = info.name, level = info.level,
@@ -254,12 +254,12 @@ end
 
 -- Invitations to the player: { {clubId, name, inviter, memberCount} }
 function Communities.Invitations()
-  if not (C_Club and C_Club.GetInvitationsForSelf) then return {} end
+  if not (C_Club and C_Club.GetInvitationsForSelf) or ns.ChatLockdown() then return {} end
   local list = {}
-  for _, invitation in ipairs(ns.Try(C_Club.GetInvitationsForSelf) or {}) do
-    local club = type(invitation) == "table" and invitation.club
-    if type(club) == "table" and club.clubId and not ns.IsSecret(club.clubId) then
-      local inviter = type(invitation.inviter) == "table" and invitation.inviter.name or nil
+  for _, invitation in ipairs(ns.ClubTable(ns.Try(C_Club.GetInvitationsForSelf)) or {}) do
+    local club = ns.ClubTable(invitation) and invitation.club
+    if ns.ClubTable(club) and club.clubId and not ns.IsSecret(club.clubId) then
+      local inviter = ns.ClubTable(invitation.inviter) and invitation.inviter.name or nil
       if ns.IsSecret(inviter) then inviter = nil end
       list[#list + 1] = { clubId = club.clubId, name = ns.Anon.Guild(club.name or "?"), inviter = ns.Anon.Name(inviter),
         memberCount = club.memberCount, clubType = club.clubType, avatarId = club.avatarId,
