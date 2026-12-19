@@ -398,7 +398,18 @@ local function OlyClosePaint(button)
   mark:SetPoint("CENTER", button, "CENTER", 0, 0)
   mark:SetText("X")
   button.OlyCloseMark = mark
-  OlyHideArt(button)
+  -- WoW shows the template faces again on mouse-up and enable. Fade the pieces
+  -- and detach state textures, including faces missing from GetRegions().
+  for _, region in ipairs(OlyTextures(button)) do
+    pcall(region.SetAlpha, region, 0)
+    pcall(region.Hide, region)
+  end
+  for _, state in ipairs({ "Normal", "Pushed", "Disabled", "Highlight" }) do
+    local get, set = button["Get" .. state .. "Texture"], button["Set" .. state .. "Texture"]
+    local face = get and get(button)
+    if face then pcall(face.SetAlpha, face, 0) end
+    if set then pcall(set, button, nil) end
+  end
   OlyHover(button, 0.2)
 end
 
