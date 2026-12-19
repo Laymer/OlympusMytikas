@@ -316,15 +316,16 @@ end
 
 -- The two controls of an edit mode, the same on every tab: "Customize" / "Done", and left of it
 -- "Preset" while customizing (presets() gives its menu items). They stand in the window's title bar,
--- left of the cog, so the toolbar of the tab keeps its room; they belong to the page, so they show
+-- left of the version and tip button, so the toolbar keeps its room; they belong to the page and show
 -- with their tab only. Returns the frame that holds them (tools.Edit, tools.Presets, tools:Set(editing)).
 function W.EditTools(page, onToggle, presets, tip)
   local L = ns.L
   local tools = ns.CreateFrame("Frame", nil, page.Bar)
   tools:SetHeight(22)
-  local cog = ns.UI and ns.UI.frame and ns.UI.frame.OptionsButton
+  local window = ns.UI and ns.UI.frame
+  local cog = window and window.OptionsButton
   if cog then
-    tools:SetPoint("RIGHT", cog, "LEFT", -8, 0)
+    tools:SetPoint("RIGHT", window.Version or window.ContactButton or cog, "LEFT", -8, 0)
     tools:SetFrameLevel(cog:GetFrameLevel() or 1) -- on the title bar's level, like the cog
   else
     page:Right(tools) -- (no window around the page: at the right end of its toolbar)
