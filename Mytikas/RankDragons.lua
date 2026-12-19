@@ -1086,7 +1086,7 @@ function RD.RosterCount()
 end
 
 function RD.RefreshRoster()
-	local map = {}
+	local map, names = {}, {}
 	if type(GetNumGuildMembers) == "function" and type(GetGuildRosterInfo) == "function" then
 		local ok, total = pcall(GetNumGuildMembers)
 		if ok and not Secret(total) then total = tonumber(total) else total = nil end
@@ -1103,8 +1103,8 @@ function RD.RefreshRoster()
 						-- "vaelik deathtorque". Index the first word too.
 						local first = key:match("^(%S+)")
 						if first and first ~= key then
-							local list = firstNames[first]
-							if not list then list = {} firstNames[first] = list end
+							local list = names[first]
+							if not list then list = {} names[first] = list end
 							list[#list + 1] = key
 						end
 					end
@@ -1112,7 +1112,7 @@ function RD.RefreshRoster()
 			end
 		end
 	end
-	roster = map
+	roster, firstNames = map, names
 	local n = 0
 	for _ in pairs(map) do n = n + 1 end
 	rosterCount = n
