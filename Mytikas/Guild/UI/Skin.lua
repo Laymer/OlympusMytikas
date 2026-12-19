@@ -223,7 +223,18 @@ local function OlyCheckboxPaint(check)
   rawset(check, "guildyCheck", true)
   local m = OlyMode()
   local W = OlyWidgets()
-  OlyHideArt(check)
+  -- CheckButton restores its own faces on click, SetChecked and enable.
+  -- Remove them before drawing our box; alpha covers clients rejecting nil.
+  for _, region in ipairs(OlyTextures(check)) do
+    pcall(region.SetAlpha, region, 0)
+    pcall(region.Hide, region)
+  end
+  for _, state in ipairs({ "Normal", "Pushed", "Disabled", "Highlight", "Checked", "DisabledChecked" }) do
+    local get, set = check["Get" .. state .. "Texture"], check["Set" .. state .. "Texture"]
+    local face = get and get(check)
+    if face then pcall(face.SetAlpha, face, 0) end
+    if set then pcall(set, check, nil) end
+  end
   local box = check:CreateTexture(nil, "BACKGROUND", nil, 1)
   box:SetSize(15, 15)
   box:SetPoint("LEFT", 3, 0)
