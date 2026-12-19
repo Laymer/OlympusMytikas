@@ -135,14 +135,7 @@ local function ReportPortrait(parent, caption, profile)
     if ns.Try(IsInRaid) == true then
       for i = 1, 40 do list[#list + 1] = "raid" .. i end
     end
-    local plates = rawget(_G, "C_NamePlate")
-    local found = plates and ns.Try(plates.GetNamePlates)
-    if type(found) == "table" then
-      for _, plate in ipairs(found) do
-        local unit = type(plate) == "table" and plate.namePlateUnitToken or nil
-        if unit then list[#list + 1] = unit end
-      end
-    end
+    ns.AppendPlateUnits(list)
     return list
   end
   local function Resolve(key, preferred)
