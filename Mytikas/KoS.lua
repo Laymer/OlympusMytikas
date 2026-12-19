@@ -1799,16 +1799,43 @@ ns.InfoUnits = function()
 	return list
 end
 
+-- A successful API call can still return a restricted container or row.
+-- Check each before access; protect the read itself on older clients too.
+local function ReadableTable(t)
+	if type(t) ~= "table" or Secret(t) then return false end
+	if type(issecrettable) == "function" and Ask(issecrettable, t) ~= false then return false end
+	if type(canaccesstable) == "function" and Ask(canaccesstable, t) ~= true then return false end
+	if type(canaccessvalue) == "function" and Ask(canaccessvalue, t) ~= true then return false end
+	return true
+end
+
+local function AppendPlateUnits(list, allowUnit)
+	if type(C_NamePlate) ~= "table" then return end
+	local plates = Ask(C_NamePlate.GetNamePlates)
+	if not ReadableTable(plates) then return end
+	for _, plate in ipairs(plates) do
+		if ReadableTable(plate) then
+			local unit = plate.namePlateUnitToken
+			if not Secret(unit) then
+				if not unit and allowUnit then unit = plate.unit end
+				if type(unit) == "string" and not Secret(unit) and unit ~= "" then list[#list + 1] = unit end
+			end
+		end
+	end
+end
+ns.AppendPlateUnits = function(list, allowUnit)
+	pcall(AppendPlateUnits, list, allowUnit)
+end
+
 -- UnitLevel is the first source. Some Forever tooltips give a plain level even where UnitLevel is
 -- hidden behind a secret value, so read the tooltip lines too. Both paths fail closed.
-ns.ReadLevel = function(unit)
-	local lv = Num(Ask(UnitLevel, unit), 1, 100)
-	if lv then return lv end
-	if type(C_TooltipInfo) ~= "table" or type(C_TooltipInfo.GetUnit) ~= "function" then return nil end
-	local ok, data = pcall(C_TooltipInfo.GetUnit, unit)
-	if not ok or type(data) ~= "table" or type(data.lines) ~= "table" then return nil end
-	for _, line in ipairs(data.lines) do
-		local text = type(line) == "table" and line.leftText or nil
+local function TooltipLevel(unit)
+	local data = Ask(C_TooltipInfo.GetUnit, unit)
+	if not ReadableTable(data) then return nil end
+	local lines = data.lines
+	if not ReadableTable(lines) then return nil end
+	for _, line in ipairs(lines) do
+		local text = ReadableTable(line) and line.leftText
 		if type(text) == "string" and not Secret(text) then
 			local n = text:match("Level%s+(%d+)") or text:match("^(%d+)")
 			local got = Num(n, 1, 100)
@@ -1816,6 +1843,13 @@ ns.ReadLevel = function(unit)
 		end
 	end
 	return nil
+end
+
+ns.ReadLevel = function(unit)
+	local lv = Num(Ask(UnitLevel, unit), 1, 100)
+	if lv then return lv end
+	if type(C_TooltipInfo) ~= "table" or type(C_TooltipInfo.GetUnit) ~= "function" then return nil end
+	return Ask(TooltipLevel, unit)
 end
 
 -- Full-name key for the guild roster. Deliberately stricter than SameName(): a shared first name
@@ -2460,20 +2494,9 @@ ns.KillerInfo = function(guid, name, atDeath)
 		local ok, token = pcall(UnitTokenFromGUID, guid)
 		if ok and type(token) == "string" and not Secret(token) then read(token) end
 	end
-	for _, unit in ipairs(ns.InfoUnits()) do read(unit) end
-	-- Some builds hand out plate frames but no nameplateN token. Read the tokens off the plates
-	-- themselves as well, before giving up on the level.
-	if type(C_NamePlate) == "table" and type(C_NamePlate.GetNamePlates) == "function" then
-		local ok, plates = pcall(C_NamePlate.GetNamePlates)
-		if ok and type(plates) == "table" then
-			for _, plate in ipairs(plates) do
-				if type(plate) == "table" then
-					local unit = plate.namePlateUnitToken or plate.unit
-					if unit then read(unit) end
-				end
-			end
-		end
-	end
+	local units = ns.InfoUnits()
+	ns.AppendPlateUnits(units, true)
+	for _, unit in ipairs(units) do read(unit) end
 	-- Prefer a layer more than one creature agrees on if several letters turned up. Never fall back
 	-- to our own LayerSwap layer: that marked every killer with an unread layer as the same layer.
 	local best, bestN = nil, 0
@@ -3771,13 +3794,19 @@ local lastNoticeKey = nil
 
 -- How many rows a recap table holds: normally an array, but the count is taken from the integer
 -- keys the client actually left rather than trusting #, so an unsequenced table is still read.
-local function RecapRows(events)
+local function CountRecapRows(events)
 	local n = 0
-	if type(events) ~= "table" then return 0 end
-	for k in pairs(events) do
+	if not ReadableTable(events) then return 0 end
+	for k, row in pairs(events) do
+		-- Reject incomplete evidence rather than credit a different attacker.
+		if Secret(k, row) or (type(row) == "table" and not ReadableTable(row)) then return 0 end
 		if type(k) == "number" and k == math.floor(k) and k > n then n = k end
 	end
 	return n
+end
+
+local function RecapRows(events)
+	return Ask(CountRecapRows, events) or 0
 end
 
 -- A number the row gives (a float included), or nil (nil, secret and unreadable all mean "the
@@ -4593,7 +4622,7 @@ local function RecapDump()
 	Say("recap dump - client %s, KillOnSight %s", build, ns.VERSION)
 	local r = C_DeathRecap
 	Say("C_DeathRecap: %s", type(r))
-	if type(r) == "table" then
+	if ReadableTable(r) then
 		local names = {}
 		for k in pairs(r) do names[#names + 1] = tostring(k) end
 		table.sort(names)
