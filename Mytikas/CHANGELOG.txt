@@ -1,3 +1,12 @@
+Mytikas 2.3.5 for WoW Forever 1.60.1
+
+- Guild chat and communities skip restricted data to prevent repeated
+  Lua errors during battleground transitions.
+- KoS and report portraits skip restricted nameplates, tooltip lines
+  and death recap data.
+- Rank marks refresh correctly when a guildmate with the same first
+  name leaves the guild.
+
 Mytikas 2.3.4 for WoW Forever 1.60.1
 
 - Selecting a member opens their profile. Click Edit notes to open the
