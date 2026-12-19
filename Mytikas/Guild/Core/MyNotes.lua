@@ -16,12 +16,19 @@ function MyNotes.Clean(text)
   text = text:gsub("[\r\n\t]+", " "):match("^%s*(.-)%s*$")
   if text == "" then return nil end
   if #text > MyNotes.MAX then
-    text = text:sub(1, MyNotes.MAX)
-    -- not in the middle of a letter of more than one byte, nor between the two bars of an escaped "|"
-    text = text:gsub("[\192-\255][\128-\191]*$", "")
-    local bars = #(text:match("|*$"))
-    if bars % 2 == 1 then text = text:sub(1, -2) end
-    text = text:match("^(.-)%s*$")
+    -- Private notes use SetMaxLetters. Find the start of the first extra
+    -- UTF-8 character by skipping continuation bytes (Lua 5.1 counts bytes).
+    local letters = 0
+    for pos in text:gmatch("()[^\128-\191]") do
+      if letters == MyNotes.MAX then
+        text = text:sub(1, pos - 1)
+        -- Keep escaped pipes whole when the cutoff falls between the bars.
+        if #text:match("|*$") % 2 == 1 then text = text:sub(1, -2) end
+        text = text:match("^(.-)%s*$")
+        break
+      end
+      letters = letters + 1
+    end
   end
   return text ~= "" and text or nil
 end
