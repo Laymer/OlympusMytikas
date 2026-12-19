@@ -7,8 +7,8 @@
 -- never write any of those values (a GUID, the panel's member, the dialog's data or its text).
 -- Approach after SuuUI (github.com/DomenikIrrgang/suuui), which reskins Blizzard's guild window itself.
 --
--- Guildy lives inside Blizzard's guild window (UI/Main.lua), so Blizzard's member list and member
--- panel are there whenever Guildy is shown:
+-- Only the embedded window has Blizzard's member list and panel. Direct shortcuts and the bank
+-- can show the same character page before the player opens the guild window.
 -- - Blizzard's member list is made tall enough for every member to have a row, off screen;
 -- - picking: while the mouse is on a member anywhere in Guildy (a list row, a card), a secure button
 --   lies over it. Its click clicks that member's row in Blizzard's list (Blizzard picks the member) and
@@ -462,6 +462,7 @@ local function Pick()
   pick:SetScript("OnUpdate", function(self)
     local owner = self.owner
     if not owner or not owner:IsVisible() or (self.forward and MemberOf(owner) ~= self.member)
+      or (not self.forward and not self.onClick and shown ~= self.member)
       or (self.still and not self.still()) then HidePick() end
   end)
   pick:Hide()
@@ -564,27 +565,58 @@ end
 -- click on a member row. The page is often opened without such a click: a name in the chat, Guildy's
 -- member menu, the page that stayed open while Blizzard's panel closed. Blizzard's row may appear a
 -- moment after the list grew: tried again while the mouse stays on the button.
+local hoverID = 0
 function Notes.HoverButton(owner, m)
-  if not (owner and m) or LayPick(owner, m, false) then return end
-  C_Timer.After(0.2, function()
-    if owner:IsVisible() and owner:IsMouseOver() then LayPick(owner, m, false) end
-  end)
+  hoverID = hoverID + 1
+  local id, tries = hoverID, 0
+  local function TryPick()
+    if id ~= hoverID or shown ~= m or not owner or not CanEdit(m) or InCombatLockdown() then return end
+    if tries > 0 and not (owner:IsVisible() and owner:IsMouseOver()) then return end
+    local host = Host()
+    if not (host and host:IsShown() and GuildSelected()) or Picked(m) then return end
+    -- Ask for a rebuild only once. While the list fills, look for the row without resizing again.
+    if (tries == 0 or Row(m.guid)) and LayPick(owner, m, false) then return end
+    if tries < RETRIES then
+      tries = tries + 1
+      C_Timer.After(0.1, TryPick)
+    end
+  end
+  TryPick()
 end
 
--- The button was clicked but no pick lay over it (the click reached the button itself): why, in chat
+-- Shell buffers tagged chat from button clicks. Give the player visible feedback here.
+local function Hint(text)
+  if UIErrorsFrame and UIErrorsFrame.AddMessage then
+    UIErrorsFrame:AddMessage(text, 1, 0.85, 0.35)
+  else
+    ns.Print(text)
+  end
+end
+
+-- The click reached the button itself without a secure pick.
 function Notes.Explain(m)
-  if not (m and m.guid) or Picked(m) then return end
+  if not (m and m.guid) then return end
   local L = ns.L
+  local host = Host()
   if InCombatLockdown() then
-    ns.Print(L.BLIZZARD_PART_MISSING)
+    Hint(L.NOT_IN_COMBAT)
+  elseif not (host and host:IsShown()) then
+    Hint(ns.WithGuildKey(L.OPEN_WITH_J))
   elseif not GuildSelected() then
-    ns.Print(L.NOTES_SELECT_GUILD)
+    Hint(L.NOTES_SELECT_GUILD)
+  elseif Picked(m) then
+    if shown == m then Notes.Show(m) end
+    Hint(L.NOTE_HINT)
   elseif not Row(m.guid) then
-    if not Notes.Wake(true) then
-      SizeList()
-      HearOnce()
+    if Notes.Wake(true) or waiting then
+      Hint(L.NOTES_NOT_LISTED:format(m.name))
+      return
     end
-    ns.Print(L.NOTES_HIDDEN:format(m.name))
+    SizeList()
+    HearOnce()
+    Hint(L.NOTES_HIDDEN:format(m.name))
+  else
+    Hint(L.NOTE_PICK_AGAIN)
   end
 end
 
