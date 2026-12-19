@@ -1044,12 +1044,11 @@ local function HookHost()
   local host = Host()
   if hostHooked or not host then return end
   hostHooked = true
-  host:HookScript("OnShow", function()
+  local function OnHostShow()
     if blizzardMode then return end
     -- Options, General: J opens Blizzard's own window; Guildy's window is not even built until its
     -- Guildy tab is clicked (GitHub issue #6). Everything else, sharing included, works as always.
-    if ns.Settings().blizzardWindow then
-      if directMode then frame:Hide() end
+    if ns.Settings().blizzardWindow == true then
       UI.ShowBlizzard(nil, true)
       return
     end
@@ -1061,7 +1060,8 @@ local function HookHost()
       UI.ShowBlizzard(ns.L.CHAT_LOCKDOWN_OPENED, lockdownTold)
       lockdownTold = true
     end
-  end)
+  end
+  host:HookScript("OnShow", OnHostShow)
   host:HookScript("OnHide", function()
     UI.RestoreHostMouse()
     -- next time Guildy again
@@ -1069,16 +1069,15 @@ local function HookHost()
       blizzardMode = nil
       TellHidden()
       if returnTab then returnTab:Hide() end
-      if frame then frame:Show() end
+      -- Open will show the frame after embedding it. A shortcut or bank
+      -- window can still be parented to UIParent and would reopen here.
     end
   end)
   -- Blizzard's panel layout moves its window (other panels opening): back under Guildy's
   hooksecurefunc(host, "SetPoint", function()
     if not placingHost and not blizzardMode and frame and host:IsShown() then C_Timer.After(0, PlaceHost) end
   end)
-  if host:IsShown() and not blizzardMode then
-    if ns.Settings().blizzardWindow then UI.ShowBlizzard(nil, true) else ns.SafeCall(Open) end
-  end
+  if host:IsShown() then OnHostShow() end
 end
 
 local hostWatch = ns.CreateFrame("Frame")
