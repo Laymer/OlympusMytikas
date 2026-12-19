@@ -35,6 +35,7 @@ local placing = false -- Guildy itself is moving the member list (its SetPoint h
 local listHooked = false
 local AfterPick -- (below) a member was just picked through the pick button
 local docked = false -- Blizzard's member panel is shown next to Guildy's window
+local originalLevel
 local shown -- the member the character page shows (nil: no character page)
 local saved = {} -- Blizzard frame -> its anchors before Guildy moved it
 
@@ -846,14 +847,26 @@ function Undock()
   if not docked or not detail then return end
   docked = false
   UnskinDetail()
+  if originalLevel then
+    detail:SetFrameLevel(originalLevel)
+    originalLevel = nil
+  end
   detail:SetIgnoreParentAlpha(false)
   Restore(detail)
 end
 
--- Blizzard's panel beside Guildy's window, left of it (right when there is no room), by coordinates:
--- it is a child of Blizzard's window, never anchored to Guildy's frame. Drawn (it ignores its window's
--- alpha 0) and outside Guildy's window, so nothing lies over it and its own note boxes, rank menu and
--- buttons work as in Blizzard's window.
+-- Use the panel's units throughout, including the screen bounds. When neither
+-- margin fits, overlap the left edge to keep the right-hand side tabs usable.
+local function PanelPosition(left, top, right, width, height, screenW, screenH)
+  local pad = 8
+  local x = left - width - PANEL_GAP
+  local other = right + SIDE_TABS
+  if x < pad and other + width + pad <= screenW then x = other end
+  x = math.max(pad, math.min(x, screenW - width - pad))
+  local y = math.min(screenH - pad, math.max(height + pad, top - 60))
+  return x, y, x + width > left and x < other
+end
+
 local function Dock()
   local detail, guildy = Detail(), UI.frame
   if not (detail and guildy) then return end
@@ -865,15 +878,24 @@ local function Dock()
     local factor = own / theirs
     left, top, right = left * factor, top * factor, right * factor
   end
+  local scale = UIParent:GetEffectiveScale() / (theirs or 1)
+  local width, height = detail:GetWidth(), detail:GetHeight()
+  if not width or width <= 0 then width = 212 end
+  if not height or height <= 0 then height = 300 end
+  local x, y, overlap = PanelPosition(left, top, right, width, height,
+    UIParent:GetWidth() * scale, UIParent:GetHeight() * scale)
   Save(detail)
   docked = true
-  local width = detail:GetWidth() or 212
-  local x = left - width - PANEL_GAP
-  -- no room on the left: right of Guildy's window, past its side tabs (guild, communities) outside its edge
-  if x < 0 then x = right + SIDE_TABS end
+  if overlap then
+    originalLevel = originalLevel or detail:GetFrameLevel()
+    detail:SetFrameLevel(math.max(originalLevel, guildy:GetFrameLevel() + 600))
+  elseif originalLevel then
+    detail:SetFrameLevel(originalLevel)
+    originalLevel = nil
+  end
   detail:SetIgnoreParentAlpha(true)
   detail:ClearAllPoints()
-  detail:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, top - 60)
+  detail:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, y)
   SkinDetail()
   HookDetail()
 end
