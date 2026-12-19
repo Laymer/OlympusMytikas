@@ -1,3 +1,14 @@
+Mytikas 2.3.4 for WoW Forever 1.60.1
+
+- Selecting a member opens their profile. Click Edit notes to open the
+  public and officer note panel. It stays on screen at wide window sizes.
+- Private notes keep accented letters up to the 255-character limit.
+- Fixed the J preference when switching between guild windows.
+- Distant KoS and guild pins no longer follow the minimap rim.
+  Filtered echoes of your own position.
+- Moved Customize clear of Buy me a Thunderbrew Lager.
+- Removed duplicate checkbox marks and the stock red close-button art.
+
 Mytikas 2.3.3 for WoW Forever 1.60.1
 
 - Fixed Dickheads portraits when reporting from right-click menus.
