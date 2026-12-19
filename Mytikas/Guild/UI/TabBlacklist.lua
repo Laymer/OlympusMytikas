@@ -83,6 +83,172 @@ local function Place(parent, cells)
   cells.reason:SetPoint("RIGHT", cells.by, "LEFT", -8, 0)
 end
 
+-- Report pictures are local: real unit portraits last for this session; only
+-- identity/race/class metadata survives reload. Screenshots cannot be loaded as
+-- addon textures. Never substitute the viewer's body for an unavailable player.
+local function ReportPortrait(parent, caption, profile)
+  local host = ns.CreateFrame("Frame", nil, parent)
+  host:SetPoint("TOP", 0, -37)
+  host:SetSize(108, 108)
+  local fallback = UI.CharParts.Portrait(host, 108)
+  fallback:SetAllPoints()
+  local cache, serial, current, currentUnit = {}, 0
+  local model, modelKey, modelUnit
+  local ok, frame = pcall(ns.CreateFrame, "PlayerModel", nil, host)
+  if ok and frame and type(frame.SetUnit) == "function" and type(frame.ClearModel) == "function" then
+    model = frame
+    model:SetAllPoints()
+    model:Hide()
+  elseif ok and frame then
+    frame:Hide()
+  end
+
+  local function Store()
+    MytikasDB = MytikasDB or {}
+    if type(MytikasDB.reportPortraits) ~= "table" then MytikasDB.reportPortraits = {} end
+    return MytikasDB.reportPortraits
+  end
+  local function Matches(unit, key)
+    if type(unit) ~= "string" or unit == "" or ns.Try(UnitIsPlayer, unit) ~= true then return false end
+    local name = ns.Try(UnitName, unit)
+    return not ns.AnySecret(name) and type(name) == "string" and book.Key(name) == key
+  end
+  local function Resolve(key, preferred)
+    if Matches(preferred, key) then return preferred end
+    for _, unit in ipairs({ "target", "mouseover", "focus", "player" }) do
+      if Matches(unit, key) then return unit end
+    end
+    for i = 1, 4 do
+      local unit = "party" .. i
+      if Matches(unit, key) then return unit end
+    end
+  end
+  local function Ready(unit)
+    for _, name in ipairs({ "UnitIsVisible", "UnitIsConnected", "IsUnitModelReadyForUI" }) do
+      local fn = rawget(_G, name)
+      if type(fn) == "function" then
+        local value = ns.Try(fn, unit)
+        if ns.AnySecret(value) or value ~= true then return false end
+      end
+    end
+    return true
+  end
+  local function Remember(name, preferred)
+    local key = book.Key(name)
+    if key == "" then return end
+    local unit = Resolve(key, preferred)
+    if not unit then return Store()[key] end
+    local class, token = ns.Try(UnitClass, unit)
+    local race, raceFile = ns.Try(UnitRace, unit)
+    local level, sex, guid = ns.Try(UnitLevel, unit), ns.Try(UnitSex, unit), ns.Try(UnitGUID, unit)
+    if ns.AnySecret(class, token, race, raceFile, level, sex, guid) then return Store()[key] end
+    local old = Store()[key]
+    local info = type(old) == "table" and old or {}
+    if type(class) == "string" then info.className = class end
+    if type(token) == "string" then info.classFile = token end
+    if type(race) == "string" then info.raceName = race end
+    if type(raceFile) == "string" then info.raceFile = raceFile end
+    if type(level) == "number" and level > 0 then info.level = level end
+    if sex == 2 or sex == 3 then info.sex = sex end
+    if type(guid) == "string" then info.guid = guid end
+    info.seen = ns.Now()
+    Store()[key] = info
+    -- Limit persistent metadata independently of the much smaller texture cache.
+    local count, oldest, oldestAt = 0, nil, math.huge
+    for k, v in pairs(Store()) do
+      count = count + 1
+      local at = type(v) == "table" and tonumber(v.seen) or 0
+      if k ~= key and (at or 0) < oldestAt then oldest, oldestAt = k, at or 0 end
+    end
+    if count > 256 and oldest then Store()[oldest] = nil end
+    currentUnit = unit
+    return info, unit
+  end
+  local function Texture(key)
+    local entry = cache[key]
+    if not entry then
+      local count, oldest, age = 0, nil, math.huge
+      for k, v in pairs(cache) do
+        count = count + 1
+        if v.used < age then oldest, age = k, v.used end
+      end
+      if count >= 24 then
+        entry, cache[oldest] = cache[oldest], nil
+        entry.texture:Hide()
+        entry.ready = nil
+      else
+        entry = { texture = host:CreateTexture(nil, "ARTWORK") }
+        entry.texture:SetAllPoints()
+      end
+      cache[key] = entry
+    end
+    serial = serial + 1
+    entry.used = serial
+    return entry
+  end
+  local function HideModel()
+    if model then model:Hide() end
+    modelKey, modelUnit = nil, nil
+  end
+  local function Show(rec, preferred, refresh)
+    current = rec
+    local key = book.Key(rec.name)
+    local info, unit = Remember(rec.name, preferred or currentUnit)
+    info = type(info) == "table" and info or {}
+    local member = { key = key, guid = info.guid, classFile = info.classFile or rec.class,
+      level = info.level, raceFile = info.raceFile, raceName = info.raceName, sex = info.sex }
+    local race = fallback:SetMember(member)
+    fallback:Show()
+    for _, entry in pairs(cache) do entry.texture:Hide() end
+    profile:SetText((info.level and ("Lv " .. info.level .. "   ") or "")
+      .. (info.raceName and (info.raceName .. " ") or "")
+      .. (info.className or (rec.class ~= "" and rec.class) or "Class unknown"))
+    caption:SetText(race and "Saved race portrait" or "Class portrait")
+    local entry = cache[key]
+    if host:IsVisible() and unit and Ready(unit) then
+      -- Rendering while the detail is hidden yields blank portraits on some
+      -- clients. Always show the texture/model before asking the engine.
+      entry = Texture(key)
+      entry.texture:Show()
+      if type(SetPortraitTexture) == "function" and (not entry.ready or refresh) then
+        local rendered, result = pcall(SetPortraitTexture, entry.texture, unit)
+        entry.ready = rendered and result ~= false
+      end
+      if model then
+        if modelKey ~= key or modelUnit ~= unit or refresh then
+          model:Show()
+          pcall(model.ClearModel, model)
+          if model.SetCamDistanceScale then pcall(model.SetCamDistanceScale, model, 1) end
+          if model.SetPortraitZoom then pcall(model.SetPortraitZoom, model, 1) end
+          if model.SetPosition then pcall(model.SetPosition, model, 0, 0, 0) end
+          local loaded, result = pcall(model.SetUnit, model, unit)
+          if loaded and result ~= false then modelKey, modelUnit = key, unit else HideModel() end
+        end
+        if modelKey == key then
+          fallback:Hide()
+          entry.texture:Hide()
+          model:Show()
+          caption:SetText("Live character portrait")
+          return
+        end
+      end
+    else
+      HideModel()
+    end
+    if entry and entry.ready then
+      entry.texture:Show()
+      fallback:Hide()
+      caption:SetText("Portrait from this session")
+    elseif entry then
+      entry.texture:Hide()
+    end
+  end
+  host:SetScript("OnHide", HideModel)
+  return { Remember = Remember, Show = Show, Hide = function() current = nil; HideModel() end,
+    Current = function() return current end }
+end
+
+
 local function Build(panel)
   local L = ns.L
   local view = { query = "", filter = 0 }
@@ -268,9 +434,6 @@ local function Build(panel)
   card:SetPoint("BOTTOMLEFT", 10, 42)
   card:SetWidth(224)
   label(card, "ROGUES' GALLERY", 14, -12, ink.heading)
-  local face = card:CreateTexture(nil, "ARTWORK")
-  face:SetPoint("TOP", 0, -37)
-  face:SetSize(108, 108)
   local caption = label(card, "", 14, -154)
   local profile = label(card, "", 14, -175, ink.heading)
   local advice = label(card, "", 14, -202)
@@ -279,56 +442,94 @@ local function Build(panel)
     t:SetJustifyH("CENTER")
   end
   advice:SetWordWrap(true)
+  local shotPending, shotSerial = false, 0
+  local function shotStatus(text)
+    if detail.ShotStatus then detail.ShotStatus:SetText(text) end
+  end
   local function capture()
-    if not canShoot or not view.detailKey or not detail:IsVisible() then return end
+    if not canShoot or not view.detailKey or not detail:IsVisible() or shotPending then return end
     GameTooltip:Hide()
-    if not pcall(Screenshot) then ns.Print("Screenshot unavailable.") end
+    shotPending = true
+    shotSerial = shotSerial + 1
+    local request = shotSerial
+    if detail.Shot then detail.Shot:SetEnabled(false) end
+    shotStatus("Saving screenshot...")
+    -- Keep this on the real button click, including Save + screenshot.
+    local ok, result = pcall(Screenshot)
+    if not ok or result == false then
+      shotPending = false
+      if detail.Shot then detail.Shot:SetEnabled(true) end
+      shotStatus("Screenshot failed")
+      ns.Print("Screenshot unavailable.")
+    elseif C_Timer and type(C_Timer.After) == "function" then
+      C_Timer.After(5, function()
+        if shotPending and shotSerial == request then
+          shotPending = false
+          if detail.Shot then detail.Shot:SetEnabled(true) end
+          shotStatus("No confirmation; check Screenshots")
+        end
+      end)
+    end
   end
   if canShoot then
     detail.Shot = W.Button(detail, "Screenshot", capture, 108, { small = true })
     detail.Shot:SetPoint("BOTTOMLEFT", 10, 8)
-    local hint = W.Text(detail, "GameFontDisableSmall", "Local file only")
-    hint:SetPoint("LEFT", detail.Shot, "RIGHT", 8, 0)
+    detail.ShotStatus = W.Text(detail, "GameFontDisableSmall", "Saves to WoW Screenshots")
+    detail.ShotStatus:SetPoint("LEFT", detail.Shot, "RIGHT", 8, 0)
+    detail.ShotStatus:SetWidth(200)
+    detail.ShotStatus:SetWordWrap(true)
   end
 
-  -- Keep the rendered portrait on its texture when the target changes.
-  -- Only the current page and pending form own a portrait; no image data goes on the wire.
-  local faceKey, faceClass, faceInfo
+  local picture = ReportPortrait(card, caption, profile)
+  detail.PortraitCaption, detail.PortraitProfile = caption, profile
+  local faceKey, faceClass
   local function portrait(name, unit)
-    local key = book.Key(name)
-    if key == "" or not unit or unit == "" or not ns.Try(UnitIsPlayer, unit) then return end
-    local who = ns.Try(UnitName, unit)
-    if ns.AnySecret(who) or not who or book.Key(who) ~= key then return end
-    local class, token = ns.Try(UnitClass, unit)
-    local race = ns.Try(UnitRace, unit)
-    local lvl = ns.Try(UnitLevel, unit)
-    if ns.AnySecret(class, token, race, lvl) then return end
-    if type(SetPortraitTexture) ~= "function" then return end
-    local ok, result = pcall(SetPortraitTexture, face, unit)
-    if not ok or result == false then return end
-    faceKey, faceClass = key, token
-    faceInfo = (tonumber(lvl) and tonumber(lvl) > 0 and ("Lv " .. lvl .. "   ") or "")
-      .. (race and race .. " " or "") .. (class or "")
+    local info, found = picture.Remember(name, unit)
+    if found then faceKey, faceClass = book.Key(name), info.classFile end
   end
-  local function showFace(rec)
-    local key = book.Key(rec.name)
-    if faceKey ~= key then portrait(rec.name, "target") end
-    if faceKey == key then
-      caption:SetText("Local portrait")
-      profile:SetText(faceInfo)
-    else
-      faceKey = nil
-      face:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
-      caption:SetText("Camera shy")
-      profile:SetText(rec.class ~= "" and rec.class or "Class unknown")
-    end
+  local function showFace(rec, unit, refresh)
+    picture.Show(rec, unit, refresh)
     advice:SetText(aside(rec))
   end
-  detail:SetScript("OnEvent", function()
+  detail:SetScript("OnEvent", function(_, event, unit)
+    if event == "SCREENSHOT_SUCCEEDED" or event == "SCREENSHOT_FAILED" then
+      if shotPending then
+        shotPending = false
+        if detail.Shot then detail.Shot:SetEnabled(true) end
+        shotStatus(event == "SCREENSHOT_SUCCEEDED" and "Saved in WoW Screenshots" or "Screenshot failed")
+      end
+      return
+    end
     local rec = FindPage(view.detailKey)
-    if rec and detail:IsVisible() then showFace(rec) end
+    if rec and type(unit) == "string" and unit ~= "" then
+      local name = ns.Try(UnitName, unit)
+      if ns.AnySecret(name) or type(name) ~= "string" or book.Key(name) ~= book.Key(rec.name) then return end
+    end
+    if rec and detail:IsVisible() then showFace(rec, unit, true) end
   end)
-  detail:RegisterEvent("PLAYER_TARGET_CHANGED")
+  for _, event in ipairs({ "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED",
+    "UNIT_PORTRAIT_UPDATE", "PORTRAITS_UPDATED", "UNIT_MODEL_CHANGED", "UNIT_CONNECTION",
+    "SCREENSHOT_SUCCEEDED", "SCREENSHOT_FAILED" }) do
+    pcall(detail.RegisterEvent, detail, event)
+  end
+  -- Allow the first visible frame to render, then retry briefly while a model
+  -- is streaming. Late model/portrait events continue to refresh the page.
+  detail:SetScript("OnShow", function()
+    local elapsed, nextTry = 0, 0
+    detail:SetScript("OnUpdate", function(_, dt)
+      elapsed = elapsed + dt
+      if elapsed >= nextTry then
+        nextTry = elapsed + 0.25
+        local rec = FindPage(view.detailKey)
+        if rec then showFace(rec, nil, true) end
+      end
+      if elapsed >= 1 then detail:SetScript("OnUpdate", nil) end
+    end)
+  end)
+  detail:SetScript("OnHide", function()
+    detail:SetScript("OnUpdate", nil)
+    picture.Hide()
+  end)
   detail.Meta = label(detail, "", 250, -14)
   detail.Meta:SetPoint("RIGHT", detail, "RIGHT", -14, 0)
   detail.Meta:SetWordWrap(false)
@@ -425,7 +626,6 @@ local function Build(panel)
     book.State.selected = book.Key(rec.name)
     self.detailKey = rec.name
     local pin = OnOurKosBoard(rec.name) and KOS_PIN or ""
-    showFace(rec)
     d.Name:SetText(pin .. DisplayName(rec))
     d.Up:SetEnabled(rec.level < 5)
     d.Down:SetEnabled(rec.level > 1)
@@ -459,6 +659,7 @@ local function Build(panel)
     self.List:Hide()
     GameTooltip:Hide()
     d:Show()
+    showFace(rec)
   end
 
   -- rows ------------------------------------------------------------------------------------------
@@ -600,11 +801,7 @@ local function Build(panel)
     self:CloseAdd()
     self:Refresh()
     self:ShowDetail(rec)
-    if withShot and canShoot then
-      C_Timer.After(0.25, function()
-        if view.detailKey == rec.name then capture() end
-      end)
-    end
+    if withShot and canShoot then capture() end
   end
 
   local function Matches(rec, query)

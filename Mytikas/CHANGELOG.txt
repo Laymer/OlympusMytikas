@@ -1,3 +1,10 @@
+Mytikas 2.3.2 for WoW Forever 1.60.1
+
+- Fixed Dickheads portraits: visible players now show a live character
+  model when ready, with session portrait and race/class fallbacks.
+- Screenshot buttons now report success or failure instead of doing
+  nothing silently.
+
 Mytikas 2.3.1 for WoW Forever 1.60.1
 
 - Fixed a repeating Kill on Sight startup error when saved settings

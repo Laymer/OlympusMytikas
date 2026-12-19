@@ -151,6 +151,11 @@ local function RaceInfo(m)
     ok, _, _, localizedRace, englishRace, sex = pcall(getInfo, m.guid)
     if not ok or ns.AnySecret(localizedRace, englishRace, sex) then englishRace = nil end
   end
+  -- Locally observed report identities can retain their race after logout,
+  -- even when GetPlayerInfoByGUID no longer has that player cached.
+  if not englishRace and type(m.raceFile) == "string" and (m.sex == 2 or m.sex == 3) then
+    localizedRace, englishRace, sex = m.raceName, m.raceFile, m.sex
+  end
   if not englishRace then
     -- the client has not seen them: race and sex from their shared gear (Core/Gear.lua), without a name
     local guild = ns.GuildData()
