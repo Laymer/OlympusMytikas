@@ -1380,9 +1380,19 @@ end
 local function RecordTracked(sender, mapID, x, y, src, cls, lvl)
 	local key = SweepKey(sender)
 	if not key then return end
-	if type(UnitName) == "function" then
-		local ok, myName = pcall(UnitName, "player")
-		if ok and SweepKey(myName) == key then return end
+	-- Forever can echo our own position as First-Realm or First Surname.
+	-- Keep distinct full names even when two members share a first name.
+	for _, api in ipairs({ "UnitFullName", "UnitName" }) do
+		local ok, first, last = pcall(_G[api], "player")
+		local mine = ok and SweepKey(first)
+		if mine then
+			if mine == key or mine:match("^%S+") == key then return end
+			if not mine:find(" ") and mine == key:match("^%S+") then
+				local surname = SweepKey(last)
+				if not surname or mine .. " " .. surname == key then return end
+			end
+			break
+		end
 	end
 	local t = tracked[key] or {}
 	local moved = not (t.map == mapID and t.x == x and t.y == y)
@@ -1528,7 +1538,7 @@ local function RefreshTrackPins()
 			pair.world.entry, pair.mini.entry = t, t
 			pair.world:Show() pair.mini:Show()
 			pcall(pins.AddWorldMapIconMap, pins, TrackPins, pair.world, t.map, t.x, t.y, true)
-			pcall(pins.AddMinimapIconMap, pins, TrackPins, pair.mini, t.map, t.x, t.y, false, true)
+			pcall(pins.AddMinimapIconMap, pins, TrackPins, pair.mini, t.map, t.x, t.y, false, false)
 		end
 	end
 end

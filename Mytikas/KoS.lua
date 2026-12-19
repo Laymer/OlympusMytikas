@@ -2759,8 +2759,10 @@ function MapLib.Refresh()
 						x, y, MapLib.showFlag)
 					wok, wadded = (wok and wadded ~= false), nil
 				end
+				-- A sighting is a fixed point. Hide it beyond minimap range instead
+				-- of dragging the mountain around the rim as the player moves.
 				local mok, madded = pcall(pins.AddMinimapIconMap, pins, MapLib, a.mini, map,
-					x, y, false, true)
+					x, y, false, false)
 				mok = (mok and madded ~= false)
 				if not wok then a.world:Hide() end
 				if not mok then a.mini:Hide() end
