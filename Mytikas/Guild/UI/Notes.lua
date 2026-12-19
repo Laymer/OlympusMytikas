@@ -11,9 +11,8 @@
 -- can show the same character page before the player opens the guild window.
 -- - Blizzard's member list is made tall enough for every member to have a row, off screen;
 -- - picking: while the mouse is on a member anywhere in Guildy (a list row, a card), a secure button
---   lies over it. Its click clicks that member's row in Blizzard's list (Blizzard picks the member) and
---   is passed on to Guildy's own row (character page, menu), so no extra click is needed;
--- - while the character page shows the member Blizzard picked, Blizzard's member panel is shown as it
+--   lies over it to preserve Blizzard's right-click menu. Only Edit notes picks a row on left click;
+-- - after Edit notes, Blizzard's member panel is shown as it
 --   is, next to Guildy's window: its notes, rank menu and buttons are Blizzard's own.
 -- (Laying Blizzard's note boxes and edit box invisibly into Guildy's own fields worked only now and
 -- then in game, 2026-11-09; the plain panel is what the player asked for.)
@@ -37,6 +36,7 @@ local AfterPick -- (below) a member was just picked through the pick button
 local docked = false -- Blizzard's member panel is shown next to Guildy's window
 local originalLevel
 local shown -- the member the character page shows (nil: no character page)
+local editingGuid -- explicit Edit notes request, retained across refreshes of this member only
 local saved = {} -- Blizzard frame -> its anchors before Guildy moved it
 
 -- Blizzard's frames -------------------------------------------------------------------------------
@@ -423,10 +423,9 @@ local function Pick()
   pick = ns.CreateFrame("Button", "GuildyNotePick", UIParent, "SecureActionButtonTemplate")
   pick:SetFrameStrata("TOOLTIP")
   pick:RegisterForClicks("AnyUp", "AnyDown")
-  -- left: clicks the member's row in Blizzard's list (Blizzard picks them), then Guildy's own click;
+  -- left: only Edit notes clicks the member's row in Blizzard's list;
   -- right: right-clicks that row, so Blizzard opens its own guild member menu. Its "Copy character
   -- name" copies straight to the clipboard: CopyToClipboard is restricted to Blizzard's code.
-  pick:SetAttribute("type1", "click")
   pick:SetAttribute("type2", "click")
   pick:SetScript("PostClick", function(self, button, down)
     if (down and true or false) ~= KeyDownMode() then return end -- registered for both; act once
@@ -434,12 +433,11 @@ local function Pick()
     if not InCombatLockdown() then self:Hide() end
     -- over a name in the chat (Notes.HoverLink): the chat's own click, the right one included
     if onClick then
-      if m and button ~= "RightButton" then AfterPick() end
       onClick(button)
       return
     end
     if button == "RightButton" and self.blizzardMenu then return end -- Blizzard's menu instead of Guildy's
-    if m then AfterPick() end
+    if not forward and button == "LeftButton" and m and shown == m then AfterPick(m) end
     if forward then Forward(owner, button) end
   end)
   pick:SetScript("OnDoubleClick", function(self, button)
@@ -495,7 +493,8 @@ local function LayPick(owner, m, forward, hint)
   -- the screen's edge (seen in game 2026-11-22). Guildy's own menu opens instead (PostClick).
   p.blizzardMenu = not ns.GamepadUI()
   p:SetAttribute("type2", p.blizzardMenu and "click" or nil)
-  p:SetAttribute("clickbutton1", row)
+  p:SetAttribute("type1", not forward and "click" or nil)
+  p:SetAttribute("clickbutton1", not forward and row or nil)
   p:SetAttribute("clickbutton2", p.blizzardMenu and row or nil)
   local scale = owner:GetEffectiveScale() / UIParent:GetEffectiveScale()
   p:ClearAllPoints()
@@ -505,8 +504,7 @@ local function LayPick(owner, m, forward, hint)
   return true
 end
 
--- The mouse is on member m somewhere in Guildy (UI.MemberTooltip): the click there picks m in
--- Blizzard's list too, then goes on to that frame as always
+-- Member clicks open the profile; right-click still uses Blizzard's menu.
 local RETRIES = 30 -- tries every 0.1 s while a big guild's list grows towards the member's row
 function Notes.HoverMember(owner, m, hint)
   ns.Perf.Mark("mouse on a member")
@@ -522,7 +520,7 @@ function Notes.HoverMember(owner, m, hint)
 end
 
 -- The mouse is on member m's name in a chat (frame: its message frame, which gives no bounds for a
--- link): a small pick button under the cursor. Its left click picks m in Blizzard's list, then every
+-- link): a small pick button under the cursor. Every
 -- click goes to onClick(button) as the chat's own (right: Guildy's menu, nothing of Blizzard's).
 -- Moving off it hides it; still on the name, the chat's OnHyperlinkEnter lays it again under the
 -- cursor. still(): false once the text moved under it (scrolled, a new message).
@@ -553,7 +551,8 @@ function Notes.HoverLink(frame, m, onClick, still, retry)
   local p = Pick()
   p.owner, p.member, p.forward, p.hint, p.onClick, p.still = frame, m, false, nil, onClick, still
   p.blizzardMenu = false
-  p:SetAttribute("clickbutton1", row)
+  p:SetAttribute("type1", nil)
+  p:SetAttribute("clickbutton1", nil)
   p:SetAttribute("type2", nil)
   p:SetAttribute("clickbutton2", nil)
   p:ClearAllPoints()
@@ -606,8 +605,10 @@ function Notes.Explain(m)
   elseif not GuildSelected() then
     Hint(L.NOTES_SELECT_GUILD)
   elseif Picked(m) then
-    if shown == m then Notes.Show(m) end
-    Hint(L.NOTE_HINT)
+    if shown == m and CanEdit(m) then
+      editingGuid = m.guid
+      Notes.Show(m)
+    end
   elseif not Row(m.guid) then
     if Notes.Wake(true) or waiting then
       Hint(L.NOTES_NOT_LISTED:format(m.name))
@@ -907,13 +908,15 @@ end
 -- moment during a rank change (its member info without a rank); a click on the member or on "Edit notes"
 -- picks them again (reported 2026-11-17: rank changes stopped working after a while).
 local function Update()
-  local wanted = shown and UI.IsShown() and CanEdit(shown)
+  local wanted = editingGuid and shown and not ns.AnySecret(shown.guid, editingGuid)
+    and editingGuid == shown.guid and UI.IsShown() and CanEdit(shown)
   if wanted and Picked(shown) then Dock() else Undock() end
 end
 Notes.Follow = function() if docked then Dock() end end
 
 -- The character page shows m (nil: it went away)
 function Notes.Show(m)
+  if not m or ns.AnySecret(m.guid, editingGuid) or editingGuid ~= m.guid then editingGuid = nil end
   shown = m
   Update()
   -- again after Blizzard's own handlers ran (its window just opened: they may hide the panel)
@@ -921,7 +924,7 @@ function Notes.Show(m)
 end
 
 function Notes.Hide()
-  shown = nil
+  shown, editingGuid = nil, nil
   Undock()
 end
 
@@ -942,8 +945,10 @@ function Notes.Release()
   if list and list:IsShown() then SetDeaf(list, false) end -- Blizzard's own list hears everything again
 end
 
--- After a pick (the click on a member in a Guildy list): dock once Blizzard shows them
-function AfterPick()
+-- Only an explicit Edit notes click may reveal Blizzard's panel.
+function AfterPick(m)
+  if shown ~= m or not CanEdit(m) or ns.AnySecret(m.guid) then return end
+  editingGuid = m.guid
   HookDetail()
   C_Timer.After(0, Update)
 end
