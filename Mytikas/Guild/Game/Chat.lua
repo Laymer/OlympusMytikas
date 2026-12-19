@@ -95,11 +95,11 @@ local function GuildStream(kind)
   if not (C_Club and C_Club.GetGuildClubId and C_Club.GetStreams) or ns.ChatLockdown() then return nil end
   local clubId = ns.Try(C_Club.GetGuildClubId)
   if not clubId or ns.IsSecret(clubId) then return nil end
-  local streams = ns.Try(C_Club.GetStreams, clubId) or {}
+  local streams = ns.ClubTable(ns.Try(C_Club.GetStreams, clubId)) or {}
   local types = Enum and Enum.ClubStreamType or {}
   local wanted = kind == "officer" and (types.Officer or 2) or (types.Guild or 1)
   for _, stream in ipairs(streams) do
-    if not ns.AnySecret(stream.streamType, stream.streamId) and stream.streamType == wanted then
+    if ns.ClubTable(stream) and not ns.AnySecret(stream.streamType, stream.streamId) and stream.streamType == wanted then
       return clubId, stream.streamId
     end
   end
@@ -115,7 +115,8 @@ end
 
 function Chat.NewestRange(ranges)
   local best, bestEpoch, bestPos
-  for _, range in ipairs(type(ranges) == "table" and ranges or {}) do
+  for _, range in ipairs(ns.ClubTable(ranges) or {}) do
+    if not ns.ClubTable(range) then return nil end
     local epoch, pos = MessageOrder(range.newestMessageId)
     if not best or epoch > bestEpoch or (epoch == bestEpoch and pos > bestPos) then
       best, bestEpoch, bestPos = range, epoch, pos
@@ -172,7 +173,7 @@ end
 
 -- Where a stream's loaded history begins: "epoch:position" of its oldest message, "none" when empty
 local function OldestMark(clubId, streamId)
-  local ranges = ns.Try(C_Club.GetMessageRanges, clubId, streamId)
+  local ranges = ns.ClubTable(ns.Try(C_Club.GetMessageRanges, clubId, streamId))
   local newest = Chat.NewestRange(ranges)
   local oldest = newest and newest.oldestMessageId or nil
   if type(oldest) ~= "table" then return nil, "none" end
@@ -234,7 +235,7 @@ end
 function Chat.StreamDebug(clubId, streamId)
   if ns.AnySecret(clubId, streamId) then return "stream: secret ids" end
   local key = StreamKey(clubId, streamId)
-  local ranges = ns.Try(C_Club.GetMessageRanges, clubId, streamId)
+  local ranges = ns.ClubTable(ns.Try(C_Club.GetMessageRanges, clubId, streamId))
   local _, mark = OldestMark(clubId, streamId)
   local last = asked[key]
   return ("stream %s: ranges %s oldest %s pending %s asked %s state %s lines %s"):format(key,
@@ -301,7 +302,7 @@ local AddLines
 -- Second result: true when older messages are loaded than the lines returned.
 function Chat.StreamLines(clubId, streamId, kind, limit)
   if not clubId or not streamId or ns.ChatLockdown() or ns.AnySecret(clubId, streamId) or not C_Club or not C_Club.GetMessageRanges then return nil end
-  local ranges = ns.Try(C_Club.GetMessageRanges, clubId, streamId)
+  local ranges = ns.ClubTable(ns.Try(C_Club.GetMessageRanges, clubId, streamId))
   if not ranges or #ranges == 0 then return nil end
   -- the newest range is the contiguous history up to now; older ranges have gaps before it
   local range = Chat.NewestRange(ranges)
@@ -312,7 +313,7 @@ function Chat.StreamLines(clubId, streamId, kind, limit)
   if window and window.limit == limit and range.newestMessageId then
     -- from the window's oldest message on; anything unexpected (the message is gone, the client
     -- answers something else) falls back to reading everything
-    messages = ns.Try(C_Club.GetMessagesInRange, clubId, streamId, window.id, range.newestMessageId)
+    messages = ns.ClubTable(ns.Try(C_Club.GetMessagesInRange, clubId, streamId, window.id, range.newestMessageId))
     if type(messages) ~= "table" or #messages == 0 or not SameId(messages[1].messageId, window.id)
       or #messages > limit + SLACK then
       messages = nil
@@ -324,7 +325,7 @@ function Chat.StreamLines(clubId, streamId, kind, limit)
     -- loaded message, 8 MB and more per read in a guild with a long history (measured in game
     -- 2026-11-10). Used when the answer is what was asked for: in time order, ending with the newest
     -- message; else everything is read as before.
-    local newest = ns.Try(C_Club.GetMessagesBefore, clubId, streamId, range.newestMessageId, limit)
+    local newest = ns.ClubTable(ns.Try(C_Club.GetMessagesBefore, clubId, streamId, range.newestMessageId, limit))
     local count = type(newest) == "table" and #newest or 0
     if count > 0 and count <= limit and SameId(newest[count].messageId, range.newestMessageId)
       and type(newest[1].messageId) == "table" and (count == 1 or not SameId(newest[1].messageId, range.newestMessageId))
@@ -337,9 +338,9 @@ function Chat.StreamLines(clubId, streamId, kind, limit)
   end
   if not messages then
     messages = range.oldestMessageId and range.newestMessageId
-      and ns.Try(C_Club.GetMessagesInRange, clubId, streamId, range.oldestMessageId, range.newestMessageId)
+      and ns.ClubTable(ns.Try(C_Club.GetMessagesInRange, clubId, streamId, range.oldestMessageId, range.newestMessageId))
     if not messages or #messages == 0 then
-      messages = range.newestMessageId and ns.Try(C_Club.GetMessagesBefore, clubId, streamId, range.newestMessageId, CLUB_MAX)
+      messages = range.newestMessageId and ns.ClubTable(ns.Try(C_Club.GetMessagesBefore, clubId, streamId, range.newestMessageId, CLUB_MAX))
     end
     if not messages or #messages == 0 then return nil end
     from = math.max(1, #messages - (limit or CLUB_MAX) + 1)
@@ -391,6 +392,7 @@ function Chat.Debug(kind)
     .. " pending " .. tostring(clubId and Pending(StreamKey(clubId, streamId)) or false))
   if clubId then
     local ok, ranges = pcall(C_Club.GetMessageRanges, clubId, streamId)
+    ranges = ns.ClubTable(ranges)
     Add("ranges ok " .. tostring(ok) .. " count " .. tostring(type(ranges) == "table" and #ranges or ranges))
     if ok and type(ranges) == "table" then
       for i, r in ipairs(ranges) do
@@ -400,8 +402,10 @@ function Chat.Debug(kind)
     local range = ok and Chat.NewestRange(ranges)
     if range then
       local okIn, messages = pcall(C_Club.GetMessagesInRange, clubId, streamId, range.oldestMessageId, range.newestMessageId)
+      messages = ns.ClubTable(messages)
       Add("in range ok " .. tostring(okIn) .. " " .. tostring(type(messages) == "table" and #messages or messages))
       local okBefore, before = pcall(C_Club.GetMessagesBefore, clubId, streamId, range.newestMessageId, 50)
+      before = ns.ClubTable(before)
       Add("before ok " .. tostring(okBefore) .. " " .. tostring(type(before) == "table" and #before or before))
     end
   end

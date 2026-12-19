@@ -165,6 +165,17 @@ function ns.Try(fn, ...)
   return Passed(pcall(fn, ...))
 end
 
+-- During a battleground transition the lockdown flag alone may not tell us
+-- whether a C_Club result is readable. Check before iteration, length or indexing.
+function ns.ClubTable(value)
+  if ns.IsSecret(value) or type(value) ~= "table" then return nil end
+  local restricted = rawget(_G, "issecrettable")
+  if restricted and restricted(value) then return nil end
+  local access = rawget(_G, "canaccesstable")
+  if access and not access(value) then return nil end
+  return value
+end
+
 -- A request to the server (roster, logs, calendar, inspect): noted with its time, so a throttle message
 -- right after it is reported as Guildy's (Core/Asks.lua, Core/Init.lua UI_ERROR_MESSAGE); then as ns.Try
 function ns.Ask(name, fn, ...)
