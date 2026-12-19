@@ -35,7 +35,7 @@ local TABS = {
 }
 
 local function KosEnabled()
-	return MytikasDB ~= nil and MytikasDB.kosEnabled ~= false
+	return MytikasDB == nil or MytikasDB.kosEnabled ~= false
 end
 
 local Navigation
@@ -644,7 +644,7 @@ local function MyVersion()
 	if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
 		v = GetAddOnMetadata("Mytikas", "Version")
 	end
-	if type(v) ~= "string" or v == "" then v = "2.3.0" end
+	if type(v) ~= "string" or v == "" then v = "2.3.1" end
 	return v
 end
 
@@ -1943,6 +1943,11 @@ parityFrame:RegisterEvent("GUILD_EVENT_LOG_UPDATE")
 parityFrame:RegisterEvent("GUILD_ROSTER_UPDATE")
 parityFrame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
 	if event == "ADDON_LOADED" and a1 ~= "Mytikas" then return end
+	-- Saved variables are restored before our own ADDON_LOADED event.
+	-- A fresh install (including a renamed folder) has no settings yet.
+	if event == "ADDON_LOADED" or event == "PLAYER_LOGIN" then
+		MytikasDB = MytikasDB or {}
+	end
 	if event == "CHAT_MSG_ADDON" then
 		if a1 == OFA_PREFIX then
 			pcall(OnOFAPosition, a2, a4)

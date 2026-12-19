@@ -331,7 +331,23 @@ local function fire(event, ...)
         end
     end
 end
+-- A renamed/fresh install has no settings yet; unrelated addon events can
+-- arrive before our own ADDON_LOADED. The enable check must not create or
+-- replace settings before WoW restores them.
+env.MytikasDB = nil
+assert(env.Mytikas.Enabled(), "missing settings default KoS to enabled")
+assert(env.MytikasDB == nil, "enable reads must not initialise saved variables")
+fire("ADDON_LOADED", "AnotherAddon")
+assert(env.MytikasDB == nil, "unrelated addon loads must not initialise settings")
 fire("ADDON_LOADED", ADDON)
+assert(type(env.MytikasDB) == "table", "own addon load initialises settings")
+env.Mytikas.SetEnabled(false)
+assert(not env.Mytikas.Enabled(), "explicit off is respected")
+env.Mytikas.SetEnabled(true)
+assert(env.Mytikas.Enabled(), "explicit on is respected")
+env.MytikasDB = saved.MytikasDB
+fire("ADDON_LOADED", ADDON)
+assert(env.MytikasDB == saved.MytikasDB, "existing settings are preserved")
 fire("PLAYER_LOGIN")
 fire("PLAYER_ENTERING_WORLD", true, false)
 

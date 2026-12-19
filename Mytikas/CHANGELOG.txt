@@ -1,3 +1,9 @@
+Mytikas 2.3.1 for WoW Forever 1.60.1
+
+- Fixed a repeating Kill on Sight startup error when saved settings
+  are not available yet, including fresh installs after the rename.
+- Existing settings and the KoS on/off choice are preserved.
+
 Mytikas 2.3.0 for WoW Forever 1.60.1
 
 - Renamed to Mytikas: addon folder, TOC, graphics, settings names and code

@@ -59,7 +59,7 @@ ns.CHAT_LOG_MAX = 50
 -- The merged Mytikas window owns the on/off switch. Running this addon on its
 -- own always leaves it enabled. One function is used by every event, ticker and command.
 ns.Enabled = function()
-	if MytikasLoaded then return MytikasDB.kosEnabled ~= false end
+	if MytikasLoaded then return MytikasDB == nil or MytikasDB.kosEnabled ~= false end
 	return true
 end
 
@@ -502,6 +502,7 @@ end
 ns.SetEnabled = function(on)
 	on = on and true or false
 	if MytikasLoaded then
+		MytikasDB = MytikasDB or {}
 		MytikasDB.kosEnabled = on
 	else
 		DB().kosEnabled = on
