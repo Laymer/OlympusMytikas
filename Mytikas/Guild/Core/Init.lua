@@ -64,7 +64,15 @@ local HANDLERS = {
     C_Timer.After(ns.GameGear.WARM_DELAY, function() ns.SafeCall(ns.GameGear.WarmUp) end)
     ns.UI.ResumeShots() -- /guildy shots all goes on after its reload
   end,
-  PLAYER_ENTERING_WORLD = function() ns.Creator.HookTooltip() end,
+  PLAYER_ENTERING_WORLD = function()
+    ns.GameBlacklist.QueuePartyCheck()
+    ns.Creator.HookTooltip()
+  end,
+  UNIT_NAME_UPDATE = function(unit)
+    if not ns.IsSecret(unit) and type(unit) == "string" and unit:match("^party[1-4]$") then
+      ns.GameBlacklist.QueuePartyCheck()
+    end
+  end,
   PLAYER_LOGOUT = function()
     ns.Chat.OnLogout(ns.Settings(), ns.Now())
     ns.GameStats.UpdateOwn()
@@ -85,7 +93,10 @@ local HANDLERS = {
   end,
   -- the guild's blacklist (Game/Blacklist.lua): a listed player shows up or deals with the player
   NAME_PLATE_UNIT_ADDED = function(unit) ns.GameBlacklist.OnUnit(unit, "seen") end,
-  GROUP_ROSTER_UPDATE = function() ns.GameBlacklist.OnGroup() end,
+  GROUP_ROSTER_UPDATE = function()
+    ns.GameBlacklist.QueuePartyCheck()
+    ns.GameBlacklist.OnGroup()
+  end,
   PARTY_INVITE_REQUEST = function(name) ns.GameBlacklist.OnName(name, "invite") end,
   TRADE_SHOW = function() ns.GameBlacklist.OnUnit("NPC", "trade") end,
   PLAYER_EQUIPMENT_CHANGED = function() ns.GameStats.OnEquipmentChanged() end,
@@ -103,6 +114,7 @@ local HANDLERS = {
   MAJOR_FACTION_RENOWN_LEVEL_CHANGED = function(factionID) if factionID == 2800 then ns.GameStats.OnPvpRankChanged() end end,
   PLAYER_PVP_RANK_CHANGED = function(unit) if unit == nil or unit == "player" then ns.GameStats.OnPvpRankChanged() end end,
   PLAYER_GUILD_UPDATE = function()
+    ns.GameBlacklist.QueuePartyCheck()
     ns.Roster.Request(true)
     ns.Fire("GUILD")
     -- the guild name can arrive a moment later
