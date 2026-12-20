@@ -110,6 +110,15 @@ local function ReportPortrait(parent, caption, profile)
     createdScene:Hide()
   end
 
+  -- Keep the bars above both the model and the cached or fallback face.
+  local bars = ns.CreateFrame("Frame", nil, host)
+  bars:SetPoint("CENTER", host, "CENTER", 0, 0)
+  bars:SetSize(120, 120)
+  bars:SetFrameLevel(math.max(fallback:GetFrameLevel(), (scene or host):GetFrameLevel()) + 2)
+  bars:EnableMouse(false)
+  local art = bars:CreateTexture(nil, "OVERLAY")
+  art:SetAllPoints()
+  art:SetTexture("Interface\\AddOns\\Mytikas\\Media\\report-bars")
 
   local function Store()
     MytikasDB = MytikasDB or {}
