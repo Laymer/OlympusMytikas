@@ -172,6 +172,7 @@ local function Refresh()
 end
 
 local function Changed()
+	if OM.GameBlacklist and OM.GameBlacklist.QueuePartyCheck then OM.GameBlacklist.QueuePartyCheck() end
 	if pending or not View() then return end
 	pending = true
 	if C_Timer and C_Timer.After then C_Timer.After(0.1, Refresh) else Refresh() end
