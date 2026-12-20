@@ -482,7 +482,15 @@ do
     end
     env.GetNumGroupMembers = function() return size end
     env.SOUNDKIT = {RAID_WARNING=1}
-    env.PlaySound = function() sounds=sounds+1 end
+    
+    local clock=1
+    env.GetTime=function() return clock end
+    env.PlaySoundFile=function(path,channel)
+        assert(path=="Interface\\AddOns\\Mytikas\\Media\\party-warning.ogg" and channel=="Master")
+        sounds=sounds+1
+        return true
+    end
+    env.PlaySound=function() sounds=sounds+100 end
     book.records.robin = {name="Robin", surname="Lake", level=4, reason="Took the loot"}
     local function warnings()
         local count = 0
@@ -514,9 +522,30 @@ do
     assert(warnings()==1)
     OM.Settings().blacklistAlert=true
     fire("GROUP_ROSTER_UPDATE")
-    assert(warnings()==2)
+    assert(warnings()==2 and sounds==1)
+    clock=5
+    size=0
+    fire("GROUP_ROSTER_UPDATE")
+    -- Join an existing party with a listed member in the second slot.
+    size=3
+    party.party1={"Robin","Hill"}
+    party.party2={"Robin","Lake"}
+    fire("GROUP_ROSTER_UPDATE")
+    assert(warnings()==3 and sounds==2)
+    -- They leave and later accept an invite to our existing party.
+    size=2
+    party.party2=nil
+    fire("GROUP_ROSTER_UPDATE")
+    clock=10
+    assert(warnings()==3 and sounds==2)
+    size=3
+    party.party2={"Robin","Lake"}
+    fire("GROUP_ROSTER_UPDATE")
+    clock=15
+    fire("GROUP_ROSTER_UPDATE")
+    assert(warnings()==4 and sounds==3)
     identity(false, nil, nil, 0)
     fire("GROUP_ROSTER_UPDATE")
-    assert(warnings()==2 and #sends==0)
+    assert(warnings()==4 and sounds==3 and #sends==0)
 end
 print("addon-load: OK (" .. #files .. " TOC files, version " .. version .. ")")
