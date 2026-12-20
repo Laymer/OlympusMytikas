@@ -155,6 +155,7 @@ end
 
 -- Sends one part. Returns false when the game refused it for now (its limit): it is to be sent again.
 local function RawSend(text)
+  if not ns.HasGuildAccess() then return end
   local send = (C_ChatInfo and C_ChatInfo.SendAddonMessage) or rawget(_G, "SendAddonMessage")
   if not send then return true end
   local ok, result = pcall(send, Proto.PREFIX, text, "GUILD")
@@ -266,6 +267,7 @@ local function Enqueue(kind, payload, opts)
 end
 
 local function SendNow(kind, data, opts)
+  if not ns.HasGuildAccess() then return end
   if not IsInGuild() or ns.Stress.on then return end -- (/guildy stress: made-up members stay here)
   Enqueue(kind, Proto.Encode(kind, data, ns.Version()), opts)
 end
@@ -1222,6 +1224,7 @@ local HANDLERS = { SUM = OnSummary, PROF = OnProfessions, STAT = OnStats, FAM = 
 
 -- CHAT_MSG_ADDON: prefix, text, channel, sender
 function Sync.OnAddonMessage(prefix, text, channel, sender)
+  if not ns.HasGuildAccess() then return end
   if ns.AnySecret(prefix, text, channel, sender) then return end
   if prefix ~= Proto.PREFIX or channel ~= "GUILD" or not Proto.IsPart(text) then return end
   if ns.Names.Same(sender, ns.PlayerName()) then return end
