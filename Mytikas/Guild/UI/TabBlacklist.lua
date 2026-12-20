@@ -92,9 +92,7 @@ end
 -- only once the actor reports loaded, so a blank model never covers the face.
 local function ReportPortrait(parent, caption, profile)
   local host = ns.CreateFrame("Frame", nil, parent)
-  host:SetPoint("TOP", 0, -37)
-  host:SetSize(108, 108)
-  local fallback = UI.CharParts.Portrait(host, 108)
+  local fallback = UI.CharParts.Portrait(host, 256)
   fallback:SetAllPoints()
   local cache, serial, current, currentUnit = {}, 0
   local scene, sceneKey, sceneUnit, scenePendingKey, scenePendingKind, scenePendingUnit
@@ -113,7 +111,13 @@ local function ReportPortrait(parent, caption, profile)
   -- Keep the bars above both the model and the cached or fallback face.
   local bars = ns.CreateFrame("Frame", nil, host)
   bars:SetPoint("CENTER", host, "CENTER", 0, 0)
-  bars:SetSize(120, 120)
+  local function Size(size)
+    local face = math.floor(size * 0.90)
+    host:ClearAllPoints()
+    host:SetPoint("TOP", parent, "TOP", 0, -31 - (size - face) / 2)
+    host:SetSize(face, face)
+    bars:SetSize(size, size)
+  end
   bars:SetFrameLevel(math.max(fallback:GetFrameLevel(), (scene or host):GetFrameLevel()) + 2)
   bars:EnableMouse(false)
   local art = bars:CreateTexture(nil, "OVERLAY")
@@ -454,7 +458,7 @@ local function ReportPortrait(parent, caption, profile)
     end
   end
   host:SetScript("OnHide", HideModel)
-  return { Remember = Remember, Show = Show, CaptureSeen = CaptureSeen,
+  return { Size = Size, Remember = Remember, Show = Show, CaptureSeen = CaptureSeen,
     Hide = function() current = nil; HideModel() end, Current = function() return current end }
 end
 
@@ -636,19 +640,39 @@ local function Build(panel)
   end
   local card = W.Box(detail)
   card:SetPoint("TOPLEFT", 10, -40)
-  card:SetPoint("BOTTOMLEFT", 10, 42)
-  card:SetWidth(224)
-  label(card, "ROGUES' GALLERY", 14, -12, ink.heading)
-  local caption = label(card, "", 14, -154)
-  local profile = label(card, "", 14, -175, ink.heading)
-  local advice = label(card, "", 14, -202)
-  for _, t in ipairs({ caption, profile, advice }) do
-    t:SetWidth(196)
-    t:SetJustifyH("CENTER")
+  card:SetPoint("BOTTOMLEFT", 10, 10)
+  local amber = { 1, 0.76, 0.22 }
+  local function headline(parent, text, size, colour)
+    local t = W.Text(parent, "GameFontNormal", text)
+    pcall(t.SetFont, t, W.OLY_BOLD or W.HEADER_FONT, size)
+    BlInk(t, colour or ink.heading)
+    return t
   end
+  local gallery = headline(card, "ROGUES' GALLERY", 14, amber)
+  gallery:SetPoint("TOP", 0, -10)
+  local caption = W.Text(card, "GameFontDisableSmall")
+  local profile = headline(card, "", 14)
+  local advice = W.Text(card, "GameFontHighlight")
+  for _, t in ipairs({ caption, profile, advice }) do t:SetJustifyH("CENTER") end
   advice:SetWordWrap(true)
-
   local picture = ReportPortrait(card, caption, profile)
+  local function Fit(_, width, height)
+    if not width or width < 700 then width = 1080 end
+    if not height or height < 250 then height = 420 end
+    local size = math.floor(math.max(116, math.min(height - 168, width * 0.36, width - 710)))
+    local column = math.max(244, size + 24)
+    card:SetWidth(column)
+    picture.Size(size)
+    for _, t in ipairs({ caption, profile, advice }) do
+      t:ClearAllPoints()
+      t:SetWidth(column - 22)
+    end
+    profile:SetPoint("TOP", card, "TOP", 0, -size - 34)
+    caption:SetPoint("TOP", card, "TOP", 0, -size - 54)
+    advice:SetPoint("TOP", card, "TOP", 0, -size - 75)
+  end
+  detail:SetScript("OnSizeChanged", Fit)
+  Fit(detail, detail:GetWidth(), detail:GetHeight())
   detail.PortraitCaption, detail.PortraitProfile = caption, profile
   detail.CaptureSeen = picture.CaptureSeen
   local faceKey, faceClass
@@ -709,37 +733,83 @@ local function Build(panel)
     detail:SetScript("OnUpdate", nil)
     picture.Hide()
   end)
-  detail.Meta = label(detail, "", 250, -14)
+  -- The clerk's record and the silly sentences are deliberately separate.
+  local sentences = {
+    "Count every grain of sand in Tanaris. Twice.",
+    "Escort the slowest NPC in Azeroth back to where they started.",
+    "Spend a week explaining to mages why the portal goes to Darnassus.",
+    "Return every stolen candle to its rightful kobold.",
+    "Walk to the dungeon and summon the warlock.",
+    "Teach a murloc to pronounce the raid leader's name.",
+    "Polish forty pairs of raid boots. The tauren brought spares.",
+    "Fish up the guild bank's missing gold. No bait provided.",
+    "Apologise to every mob in the last accidental pull.",
+    "Stand in the fire until the healer says the lesson is over.",
+  }
+  local sentenceIndex = 1
+  local file = ns.CreateFrame("Frame", nil, detail)
+  file:SetPoint("TOPLEFT", card, "TOPRIGHT", 12, 0)
+  file:SetPoint("BOTTOMRIGHT", detail, "BOTTOMRIGHT", -10, 68)
+  detail.Meta = label(detail, "", 90, -14)
   detail.Meta:SetPoint("RIGHT", detail, "RIGHT", -14, 0)
+  detail.Meta:SetJustifyH("RIGHT")
   detail.Meta:SetWordWrap(false)
-  detail.Name = W.Text(detail, "GameFontNormalLarge")
-  detail.Name:SetPoint("TOPLEFT", 250, -42)
-  detail.Name:SetWidth(550)
-  if W.OLY_BOLD then
-    local size = select(2, detail.Name:GetFont())
-    pcall(detail.Name.SetFont, detail.Name, W.OLY_BOLD, size or 15)
+  detail.Name = headline(file, "", 20)
+  detail.Name:SetPoint("TOPLEFT", 2, -2)
+  detail.Name:SetPoint("RIGHT", file, "RIGHT", -205, 0)
+  detail.Name:SetWordWrap(false)
+  detail.Level = headline(file, "", 13)
+  detail.Level:SetPoint("TOPRIGHT", -2, -1)
+  local strikes = {}
+  for i = 1, 5 do
+    local segment = file:CreateTexture(nil, "ARTWORK")
+    segment:SetSize(30, 6)
+    segment:SetPoint("TOPRIGHT", file, "TOPRIGHT", -2 - (5 - i) * 34, -21)
+    strikes[i] = segment
   end
-  BlInk(detail.Name, ink.heading)
-  detail.Level = W.Text(detail, "GameFontHighlightSmall")
-  detail.Level:SetPoint("TOPLEFT", 250, -67)
-  detail.Level:SetWidth(500)
-  detail.Reason = W.Text(detail, "GameFontHighlight")
-  label(detail, "THE CHARGE", 250, -96)
-  detail.Reason:SetPoint("TOPLEFT", 250, -116)
+  local charge = W.Box(file)
+  charge:SetPoint("TOPLEFT", 0, -37)
+  charge:SetPoint("RIGHT", file, "RIGHT")
+  charge:SetHeight(93)
+  headline(charge, "THE CHARGE", 13, amber):SetPoint("TOPLEFT", 14, -10)
+  detail.Reason = W.Text(charge, "GameFontHighlight")
+  detail.Reason:SetPoint("TOPLEFT", 14, -31)
+  detail.Reason:SetPoint("RIGHT", charge, "RIGHT", -14, 0)
   detail.Reason:SetWordWrap(true)
-  detail.Witnesses = label(detail, "", 250, -180, ink.heading)
-  detail.Reason:SetPoint("RIGHT", detail, "RIGHT", -8, 0)
-  detail.Notes = W.ScrollList(detail, 50, function(row)
-    row.Text = W.Text(row, "GameFontDisableSmall")
+  local ruling = W.Box(file)
+  ruling:SetPoint("TOPLEFT", charge, "BOTTOMLEFT", 0, -8)
+  ruling:SetPoint("RIGHT", file, "RIGHT")
+  ruling:SetHeight(68)
+  local dice = ruling:CreateTexture(nil, "ARTWORK")
+  dice:SetTexture("Interface\\Buttons\\UI-GroupLoot-Dice-Up")
+  dice:SetSize(40, 40)
+  dice:SetPoint("LEFT", 10, 0)
+  headline(ruling, "THE SENTENCE  /  JUST FOR LAUGHS", 12, amber):SetPoint("TOPLEFT", 58, -9)
+  detail.Sentence = W.Text(ruling, "GameFontHighlight")
+  detail.Sentence:SetPoint("TOPLEFT", 58, -28)
+  detail.Sentence:SetPoint("RIGHT", ruling, "RIGHT", -137, 0)
+  detail.Sentence:SetWordWrap(true)
+  detail.Reroll = W.Button(ruling, "Roll again", function()
+    sentenceIndex = sentenceIndex % #sentences + 1
+    detail.Sentence:SetText(sentences[sentenceIndex])
+  end, 110)
+  detail.Reroll:SetPoint("RIGHT", -12, 0)
+  detail.Witnesses = headline(file, "", 13)
+  detail.Witnesses:SetPoint("TOPLEFT", ruling, "BOTTOMLEFT", 2, -12)
+  detail.Notes = W.ScrollList(file, 56, function(row)
+    row.Text = W.Text(row, "GameFontHighlight")
     row.Text:SetPoint("LEFT", 0, 0)
     row.Text:SetPoint("RIGHT", -4, 0)
     row.Text:SetWordWrap(true)
     BlInk(row.Text, ink.muted)
   end, function(row, text) row.Text:SetText(text) end)
-  detail.Notes:SetPoint("TOPLEFT", 250, -202)
-  detail.Notes:SetPoint("BOTTOMRIGHT", -26, 68)
+  detail.Notes:SetPoint("TOPLEFT", ruling, "BOTTOMLEFT", 2, -30)
+  detail.Notes:SetPoint("BOTTOMRIGHT", file, "BOTTOMRIGHT", -18, 0)
+  local silence = W.Text(file, "GameFontHighlight", "All witnesses rolled Greed. Nobody rolled Speak.")
+  silence:SetPoint("CENTER", detail.Notes, "CENTER", 0, 0)
+  BlInk(silence, ink.muted)
   detail.NoteBox = W.EditBox(detail, 300)
-  detail.NoteBox:SetPoint("BOTTOMLEFT", 250, 38)
+  detail.NoteBox:SetPoint("BOTTOMLEFT", file, "BOTTOMLEFT", 0, -30)
   detail.NoteBox:SetPoint("RIGHT", detail, "RIGHT", -116, 0)
   detail.NoteBox.Hint = W.Text(detail.NoteBox, "GameFontDisableSmall", "What did you see? Add your side of the story.")
   detail.NoteBox.Hint:SetPoint("LEFT", 2, 0)
@@ -799,6 +869,10 @@ local function Build(panel)
     if not rec then self:CloseDetail() return end
     if self.AddRow:IsShown() then self:CloseAdd() end
     if self.detailKey ~= rec.name then
+      local seed = 0
+      for i = 1, #rec.name do seed = seed + rec.name:byte(i) end
+      sentenceIndex = seed % #sentences + 1
+      d.Sentence:SetText(sentences[sentenceIndex])
       d.NoteBox:SetText("")
       d.Notes:SetVerticalScroll(0)
     end
@@ -809,7 +883,11 @@ local function Build(panel)
     d.Up:SetEnabled(rec.level < 5)
     d.Down:SetEnabled(rec.level > 1)
     local rgb, lname = LevelLook(rec.level)
-    d.Level:SetText("Strike level " .. rec.level .. " - " .. lname)
+    d.Level:SetText(rec.level .. "/5  -  " .. lname)
+    for i, mark in ipairs(strikes) do
+      local c = i <= rec.level and rgb or ink.hair
+      mark:SetColorTexture(c[1], c[2], c[3], i <= rec.level and 1 or 0.4)
+    end
     d.Level:SetTextColor(rgb[1], rgb[2], rgb[3])
     d.Reason:SetText(rec.reason ~= "" and rec.reason or "no reason given")
     local meta = {}
@@ -820,9 +898,8 @@ local function Build(panel)
     d.Meta:SetText(table.concat(meta, "   /   "))
     d.Witnesses:SetText("WITNESS LOG   /   " .. #notes .. (#notes == 1 and " entry" or " entries"))
     local lines = {}
-    if #notes == 0 then
-      lines[1] = "The witnesses are still rolling for who speaks first."
-    else
+    silence:SetShown(#notes == 0)
+    if #notes > 0 then
       for i = #notes, 1, -1 do
         local note = notes[i]
         local sec = tonumber(note.ts)
@@ -832,6 +909,7 @@ local function Build(panel)
       end
     end
     d.Notes:SetItems(lines)
+    d.Notes:SetShown(#notes > 0)
     -- the page covers the list: the rows go while it is open (the whole scroll frame, so the
     -- list's own refreshes inside cannot pull them back over the page), and the row tooltip
     -- left over from the click goes with them
