@@ -1,3 +1,10 @@
+Mytikas 2.3.9 for WoW Forever 1.60.1
+
+- A private voice alert says "That's a dickhead!" when you join a party
+  with a listed player or they join yours. Your chat still shows the
+  player's name, warning level and reason. Blacklist alerts control both.
+- Audio credits and license: Media/party-warning-credits.txt.
+
 Mytikas 2.3.8 for WoW Forever 1.60.1
 
 - Dickheads portraits are larger and resize with the guild window.
