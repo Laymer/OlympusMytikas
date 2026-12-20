@@ -156,12 +156,91 @@ function GameBlacklist.OnName(name, trigger)
   if entry then GameBlacklist.Alert(entry, trigger) end
 end
 
+-- Party warnings use the same records and full names as the Dickheads tab.
+-- Only print locally: roster events are automatic and reports are private.
+local partyWarned = {}
+local function PartyRecord(name)
+  local book = ns.BigBook
+  local rec = book.Find(name)
+  local first = name:match("^(%S+)%s+")
+  if not rec and first then rec = book.Find(first) end
+  if not rec then return end
+  local full = rec.name
+  if rec.surname and rec.surname ~= "" and not full:find(" ", 1, true) then
+    full = full .. " " .. rec.surname
+  end
+  if book.Key(full) == book.Key(name) then return rec end
+end
+
+local function Plain(value)
+  return (tostring(value or ""):gsub("[%c]+", " "):gsub("|", "||"))
+end
+
+local function WarnParty(name, rec)
+  local level = ns.BigBook.Levels[rec.level]
+  local reason = rec.reason
+  if not reason or reason == "" then reason = rec.short end
+  if not reason or reason == "" then reason = "No reason recorded." end
+  ns.SayDirect(("|cffff6848Party warning:|r %s is on the Dickheads list (%s/5 - %s). Report: %s")
+    :format(Plain(name), Plain(rec.level), level and level.name or "Unknown", Plain(reason)))
+  local kit = rawget(_G, "SOUNDKIT")
+  if kit and kit.RAID_WARNING then ns.Try(rawget(_G, "PlaySound"), kit.RAID_WARNING, "Master") end
+end
+
+function GameBlacklist.CheckParty()
+  if not ns.BigBook or not ns.HasGuildAccess() or ns.Settings().blacklistAlert == false then
+    partyWarned = {}
+    return
+  end
+  local raid = ns.Try(IsInRaid)
+  local count = ns.Try(GetNumGroupMembers)
+  if ns.AnySecret(raid, count) or type(count) ~= "number" then return end
+  if raid or count <= 1 or count > 5 then partyWarned = {} return end
+  local present, matched, complete = {}, {}, true
+  for i = 1, count - 1 do
+    local unit = "party" .. i
+    local name = ns.BigBook.UnitName(unit)
+    if not name or name == rawget(_G, "UNKNOWNOBJECT") or name == rawget(_G, "UNKNOWN") then
+      complete = false
+    else
+      local rec = PartyRecord(name)
+      if rec then
+        matched[unit] = true
+        local key = ns.BigBook.Key(name)
+        present[key] = true
+        if not partyWarned[key] then
+          WarnParty(name, rec)
+          partyWarned[key] = true
+        end
+      end
+    end
+  end
+  -- Roster changes can precede name availability. Keep previous warnings
+  -- until every slot resolves, even if the party order changed.
+  if complete then partyWarned = present end
+  return matched
+end
+
+local partyPending
+function GameBlacklist.QueuePartyCheck()
+  if partyPending then return end
+  partyPending = true
+  C_Timer.After(0.5, function()
+    partyPending = nil
+    ns.SafeCall(GameBlacklist.CheckParty)
+  end)
+end
+
+
 -- Everyone in the group or raid
 function GameBlacklist.OnGroup()
+  local matched = GameBlacklist.CheckParty()
   local raid = ns.Try(rawget(_G, "IsInRaid"))
-  local count = tonumber(ns.Try(rawget(_G, "GetNumGroupMembers"))) or 0
+  local count = ns.Try(rawget(_G, "GetNumGroupMembers"))
+  if ns.AnySecret(raid, count) or type(count) ~= "number" then return end
   for i = 1, raid and count or math.max(0, count - 1) do
-    GameBlacklist.OnUnit((raid and "raid" or "party") .. i, "group")
+    local unit = (raid and "raid" or "party") .. i
+    if not (matched and matched[unit]) then GameBlacklist.OnUnit(unit, "group") end
   end
 end
 
