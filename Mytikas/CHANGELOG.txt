@@ -1,3 +1,11 @@
+Mytikas 2.3.6 for WoW Forever 1.60.1
+
+- Only characters in Olympus Mytikas can open the addon. J opens the
+  standard Blizzard window on guildless alts and in other guilds.
+- Leadership requires the current character to be guild master or Valar.
+- Leaving the guild or losing rank closes restricted views. Existing
+  records are preserved for eligible characters.
+
 Mytikas 2.3.5 for WoW Forever 1.60.1
 
 - Guild chat and communities skip restricted data to prevent repeated

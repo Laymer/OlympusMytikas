@@ -59,6 +59,7 @@ ns.CHAT_LOG_MAX = 50
 -- The merged Mytikas window owns the on/off switch. Running this addon on its
 -- own always leaves it enabled. One function is used by every event, ticker and command.
 ns.Enabled = function()
+	if not ns.HasGuildAccess() then return false end
 	if MytikasLoaded then return MytikasDB == nil or MytikasDB.kosEnabled ~= false end
 	return true
 end
@@ -373,18 +374,14 @@ end
 -- With no name this checks this character; with a sender name it checks that sender's guild rank.
 -- Anything unreadable fails closed.
 Board.CanManage = function(name)
+	if not ns.HasGuildAccess() then return false end
 	if name and name ~= "" and not SameName(name, MyName()) then
 		local rankName, rankIndex = Board.RankOf(name)
 		if not rankName and not rankIndex then return false end
 		if rankIndex == 0 then return true end
 		return type(rankName) == "string" and rankName:lower() == Board.MANAGER_RANK:lower()
 	end
-	if type(GetGuildInfo) ~= "function" then return false end
-	local ok, _, rankName, rankIndex = pcall(GetGuildInfo, "player")
-	if not ok or Secret(rankName, rankIndex) then return false end
-	rankIndex = tonumber(rankIndex)
-	if rankIndex == 0 then return true end
-	return type(rankName) == "string" and rankName:lower() == Board.MANAGER_RANK:lower()
+	return ns.HasLeadershipAccess()
 end
 
 -- ============================================================================ saved data
@@ -515,7 +512,7 @@ ns.SetEnabled = function(on)
 end
 
 local function Store()
-	local d = DB()
+	local d = ns.HasGuildAccess() and DB() or { scopes = {} }
 	local scope = Scope()
 	local s = d.scopes[scope]
 	if type(s) ~= "table" then
@@ -888,6 +885,7 @@ local function SendFn()
 end
 
 local function CanSend()
+	if not ns.HasGuildAccess() then return false end
 	if DB().share == false then return false end
 	if not SendFn() then return false end
 	return Ask(IsInGuild) == true
@@ -4136,6 +4134,7 @@ ns.EntryCompare = function(a, b)
 end
 
 local function SortedEntries()
+	if not ns.HasGuildAccess() then return {} end
 	local list = {}
 	for _, e in pairs(Store().entries) do list[#list + 1] = e end
 	table.sort(list, ns.EntryCompare)
@@ -4160,6 +4159,7 @@ end
 -- or rows captured while guild info was unreadable - are unioned in, deduped
 -- by the name key so the same player never shows twice.
 ns.KosList = function()
+	if not ns.HasGuildAccess() then return {} end
 	local list, seen = {}, {}
 	for _, e in ipairs(SortedEntries()) do
 		if e.kos then
@@ -4206,6 +4206,7 @@ end
 
 local kosNameMapCache, kosNameMapAt = nil, 0
 ns.KosNameMap = function()
+	if not ns.HasGuildAccess() then return {} end
 	local now = Mono()
 	if now > 0 and kosNameMapCache and now - kosNameMapAt < 2 then return kosNameMapCache end
 	-- Built straight from the scopes' kos rows: a name map is never read in
@@ -4754,6 +4755,7 @@ function ns.AddName(name, want, reason, permanent)
 end
 
 local function Handler(msg)
+	if not ns.HasGuildAccess() then return end
 	DB()
 	msg = tostring(msg or "")
 	local cmd, rest = msg:match("^%s*(%S*)%s*(.*)$")
@@ -5371,7 +5373,12 @@ local function On(event, fn)
 	if event == "PARTY_KILL" then ns.partyKill = ok end
 end
 
+frame:RegisterEvent("PLAYER_GUILD_UPDATE")
 frame:SetScript("OnEvent", function(self, event, ...)
+	if event == "PLAYER_GUILD_UPDATE" and not ns.HasGuildAccess() then
+		pcall(MapLib.Release, nil)
+		pcall(RefreshMarks)
+	end
 	-- A disabled addon does nothing in the world: no deaths, no sync, no plates, no reminders.
 	-- ADDON_LOADED and PLAYER_LOGIN still pass so Init can run and the button can turn it back on.
 	if not ns.Enabled() and event ~= "ADDON_LOADED" and event ~= "PLAYER_LOGIN" then return end

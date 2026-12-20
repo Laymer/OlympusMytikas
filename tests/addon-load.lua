@@ -214,7 +214,7 @@ local api = {
     GetRealmName = function() return "Fixture" end,
     GetNormalizedRealmName = function() return "Fixture" end,
     IsInGuild = function() return true end,
-    GetGuildInfo = function() return "Mytikas", "Member", 3 end,
+    GetGuildInfo = function() return "Olympus Mytikas", "Member", 3 end,
     GetNumGuildMembers = function() return 0, 0, 0 end,
     GuildRoster = noop, C_GuildInfo = { GuildRoster = noop },
     IsInGroup = function() return false end, IsInRaid = function() return false end,
@@ -427,4 +427,50 @@ assert(db.minimap == true and button.shown, "/kos minimap shows it again")
 -- Nothing posts by itself: logging in and opening pages sent no chat.
 assert(#sends == 0, "no message was sent without a click")
 
+-- Same account and saved data, different active characters.
+local function identity(joined, name, rank, index)
+    env.IsInGuild = function() return joined end
+    env.GetGuildInfo = function() return name, rank, index end
+    fire("PLAYER_GUILD_UPDATE", "player")
+end
+local home = "Olympus Mytikas"
+identity(true, home, "Valar", 1)
+OM.Show("officers")
+assert(OM.HasLeadershipAccess() and db.lastTab == "officers")
+identity(true, home, "Member", 4)
+assert(not OM.HasLeadershipAccess() and not OM.CanManage() and db.lastTab == "guide")
+OM.Show("officers")
+assert(db.lastTab == "guide" and OM.Enabled())
+identity(true, home, "Eru Iluvatar", 0)
+assert(OM.HasLeadershipAccess() and OM.CanManage())
+local store = OM.KosStore()
+store.entries.example = {name="Example", kos=true}
+local book = OM.BigBook.DB()
+book.records.example = {name="Example", level=1}
+for _, alt in ipairs({{false, nil, nil, 0}, {false, home, "Valar", 1},
+                       {true, "Other", "Guild Master", 0}, {true, "Mytikas", "Valar", 1},
+                       {true, nil, nil, 0}}) do
+    identity(alt[1], alt[2], alt[3], alt[4])
+    assert(not OM.HasGuildAccess() and not OM.HasLeadershipAccess() and not OM.CanManage())
+    assert(not OM.Enabled() and not OM.UI.IsShown() and not button.shown)
+    for _, key in ipairs({"guide", "officers", "kos", "book", "bank", "stats"}) do
+        OM.Show(key)
+        assert(not OM.UI.IsShown())
+    end
+    kos("list")
+    OM.BigBook.Command("list")
+    OM.UI.OpenGuildTab("blacklist")
+    assert(not OM.UI.IsShown() and not OM.BigBook.Find("Example"))
+    assert(#OM.BigBook.Sorted()==0 and #OM.KosList()==0 and not OM.KosStore().entries.example)
+end
+identity(true, home, nil, 0)
+assert(not OM.HasLeadershipAccess())
+identity(true, home, "Member", 0)
+assert(not OM.HasLeadershipAccess())
+identity(true, home, "Guild Master", 5)
+assert(not OM.HasLeadershipAccess())
+env.GetGuildInfo = function() error("unavailable") end
+assert(not OM.HasGuildAccess() and not OM.HasLeadershipAccess())
+identity(true, home, "Member", 3)
+assert(OM.Enabled() and OM.KosStore().entries.example and OM.BigBook.Find("Example"))
 print("addon-load: OK (" .. #files .. " TOC files, version " .. version .. ")")

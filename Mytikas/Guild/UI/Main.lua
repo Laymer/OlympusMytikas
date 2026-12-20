@@ -608,6 +608,7 @@ local function Build()
     TellHidden()
   end)
   frame:SetScript("OnShow", function()
+    if not ns.HasGuildAccess() then frame:Hide() return end
     if not page and current and current.view and current.view.OnShow then ns.SafeCall(current.view.OnShow, current.view) end
   end)
   UI.frame = frame
@@ -665,6 +666,7 @@ end
 -- A page shown in the content area instead of a tab (the character page). It hides the current tab
 -- and remembers it; selecting any tab hides the page again.
 function UI.ShowPage(newPage)
+  if not ns.HasGuildAccess() then return end
   if not frame then UI.Show() end
   if page and page ~= newPage then page:Hide() end
   if current and current.panel:IsShown() then
@@ -682,6 +684,7 @@ function UI.Content()
 end
 
 function UI.SelectTab(key)
+  if not ns.HasGuildAccess() then return end
   if key ~= "mytikas" and key ~= "blacklist" and noGuild and byKey.communities and not (byKey[key] and byKey[key].side) then key = "communities" end
   local tab = byKey[key]
   if not tab or not frame then return end
@@ -811,7 +814,7 @@ local function LayoutTabs()
   for i, tab in ipairs(tabs) do
     local button = tab.button
     if button then
-      button:SetShown(not noGuild or tab.key == "mytikas" or tab.key == "blacklist")
+      button:SetShown(not noGuild)
       if button.unguilded ~= noGuild then
         button.unguilded = noGuild
         button:ClearAllPoints()
@@ -829,6 +832,7 @@ local function LayoutTabs()
 end
 
 local function UpdateGuildState()
+  if not ns.HasGuildAccess() then UI.CheckMembership() return end
   if not frame then return end
   local was = noGuild
   noGuild = not IsInGuild()
@@ -1001,6 +1005,7 @@ end
 -- Fills Guildy's window when Blizzard's window shows: the tab or page of this session, the
 -- communities without a guild
 local function Open()
+  if not ns.HasGuildAccess() then return end
   if not frame then Build() end
   if directMode then DirectMode(false) end
   if bankMode then -- J at the banker: from here on the whole window
@@ -1045,6 +1050,11 @@ local function HookHost()
   if hostHooked or not host then return end
   hostHooked = true
   local function OnHostShow()
+    if not ns.HasGuildAccess() then
+      if returnTab then returnTab:Hide() end
+      if hostGeometry then UI.ShowBlizzard(nil, true) end
+      return
+    end
     if blizzardMode then return end
     -- Options, General: J opens Blizzard's own window; Guildy's window is not even built until its
     -- Guildy tab is clicked (GitHub issue #6). Everything else, sharing included, works as always.
@@ -1091,6 +1101,7 @@ end)
 -- micro button): opening it from addon code would taint it. Called while it is open, this brings
 -- Guildy back; otherwise it says how to open it.
 function UI.Show()
+  if not ns.HasGuildAccess() then return end
   local host = Host()
   if host and host:IsShown() then
     blizzardMode = nil
@@ -1104,8 +1115,8 @@ end
 -- has loaded. Never open that protected panel from addon code.
 function UI.OpenGuildTab(key)
   if not byKey[key] or byKey[key].side then return end
-  if key ~= "mytikas" and key ~= "blacklist" and not IsInGuild() then
-    ns.Print("Join a guild to use this tab.")
+  if not ns.HasGuildAccess() then
+    ns.Print("Only members of Olympus Mytikas can use this tab.")
     return
   end
   local host = Host()
@@ -1135,6 +1146,7 @@ end
 -- bank. All tabs can be read; what works through Blizzard's own buttons (notes, inviting, editing
 -- texts: UI/Commands.lua) waits for the window opened with J, and the communities stay away. With the guild window already open, its Bank tab is selected.
 function UI.ShowAtBank()
+  if not ns.HasGuildAccess() then return end
   if ns.Settings().bankOpen == false or not IsInGuild() or blizzardMode then return end
   local host = Host()
   if host and host:IsShown() then
@@ -1210,6 +1222,10 @@ function UI.ShowBlizzard(message, quiet) -- message: said instead of the general
     for _, p in ipairs(hostGeometry.points) do host:SetPoint(unpack(p)) end
     placingHost = false
   end
+  if not ns.HasGuildAccess() then
+    if returnTab then returnTab:Hide() end
+    return
+  end
   local back = ReturnTab(host)
   -- Under the lowest of Blizzard's side tabs. At a fixed spot it sat behind Blizzard's fourth tab on
   -- Forever (the guild info), which took its clicks and hid it (seen in game 2026-11-10).
@@ -1237,6 +1253,18 @@ function UI.ShowBlizzard(message, quiet) -- message: said instead of the general
 end
 
 -- The side tab on Blizzard's window back to Guildy (tests)
+function UI.CheckMembership()
+  if ns.HasGuildAccess() then return end
+  if returnTab then returnTab:Hide() end
+  if not frame or not frame:IsShown() then return end
+  local host = Host()
+  if host and host:IsShown() and not directMode and not bankMode then
+    UI.ShowBlizzard(nil, true)
+  else
+    frame:Hide()
+  end
+end
+
 function UI.ReturnTab()
   return returnTab
 end

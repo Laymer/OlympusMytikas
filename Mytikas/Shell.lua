@@ -60,24 +60,34 @@ local function SetKosEnabled(on)
 end
 OM.SetKosEnabled = SetKosEnabled
 
--- The guild master (rank 0, whatever it is called) and the Valar officers:
--- the only ranks who ever see the officers' install check.
-local function IsOfficer()
-	local ok, res = pcall(function()
-		if type(GetGuildInfo) ~= "function" then return false end
-		local _, rankName, rankIndex = GetGuildInfo("player")
-		if rankIndex == 0 then return true end
-		if type(rankName) ~= "string" then return false end
-		local key
-		if type(OM.RankDragons) == "table" and type(OM.RankDragons.RankKey) == "function" then
-			key = OM.RankDragons.RankKey(rankName)
-		else
-			key = rankName:lower():gsub("[^%a%s]", ""):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
-		end
-		return key == "valar" or key == "eru iluvatar" or key == "guild master"
-	end)
-	return ok and res == true
+-- Saved variables are shared by alts. Never infer access from saved data.
+local function CurrentGuild(leadership)
+	if IsInGuild() ~= true then return false end
+	local guild, rank, index = GetGuildInfo("player")
+	if issecretvalue and issecretvalue(guild) then return false end
+	if guild ~= "Olympus Mytikas" then return false end
+	if not leadership then return true end
+	if issecretvalue and (issecretvalue(rank) or issecretvalue(index)) then return false end
+	if type(rank) ~= "string" or not rank:find("%S") or type(index) ~= "number"
+		or index < 0 or index > 9 or index % 1 ~= 0 then return false end
+	if index == 0 then
+		if type(IsGuildLeader) == "function" then return IsGuildLeader() == true end
+		local key = OM.RankDragons and OM.RankDragons.RankKey and OM.RankDragons.RankKey(rank) or rank:lower()
+		return key == "eru iluvatar" or key == "guild master"
+	end
+	return rank:lower() == "valar"
 end
+
+function OM.HasGuildAccess()
+	local ok, allowed = pcall(CurrentGuild, false)
+	return ok and allowed == true
+end
+
+local function IsOfficer()
+	local ok, allowed = pcall(CurrentGuild, true)
+	return ok and allowed == true
+end
+OM.HasLeadershipAccess = IsOfficer
 
 Navigation = function(key)
 	local x = 240
@@ -152,6 +162,7 @@ function OM.RegisterPage(key, builder)
 end
 
 local function Render(key)
+	if not OM.HasGuildAccess() then return end
 	if not pages[key] or (key == "officers" and not IsOfficer()) then key = "guide" end
 	if key == "kos" and not KosEnabled() then key = "recruit" end
 	local p = pages[key]
@@ -215,6 +226,7 @@ end
 local guildTabs = { book = "blacklist", bank = "bank", stats = "stats" }
 local requested
 function OM.Show(key)
+	if not OM.HasGuildAccess() then return end
 	if guildTabs[key] then
 		if OM.UI and OM.UI.OpenGuildTab then return OM.UI.OpenGuildTab(guildTabs[key]) end
 		return
@@ -486,7 +498,7 @@ mapFrame:RegisterEvent("PLAYER_LOGIN")
 mapFrame:SetScript("OnEvent", function(self, event)
 	if event == "PLAYER_LOGIN" then
 		BuildMinimap()
-		if MytikasDB and MytikasDB.minimap == false and minimapBtn then
+		if minimapBtn and (not OM.HasGuildAccess() or (MytikasDB and MytikasDB.minimap == false)) then
 			minimapBtn:Hide()
 		end
 	end
@@ -644,7 +656,7 @@ local function MyVersion()
 	if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
 		v = GetAddOnMetadata("Mytikas", "Version")
 	end
-	if type(v) ~= "string" or v == "" then v = "2.3.5" end
+	if type(v) ~= "string" or v == "" then v = "2.3.6" end
 	return v
 end
 
@@ -695,6 +707,7 @@ local function ConfirmVersion(v)
 end
 
 local function SendVersion(msg, dist)
+	if not OM.HasGuildAccess() then return end
 	if type(C_ChatInfo) ~= "table" or type(C_ChatInfo.SendAddonMessage) ~= "function" then return end
 	pcall(C_ChatInfo.SendAddonMessage, VER_PREFIX, msg, dist)
 end
@@ -811,6 +824,7 @@ local function RequestRoster()
 end
 
 local function FinishSweep()
+	if not IsOfficer() then return end
 	if not sweepActive then return end
 	sweepActive = false
 	RequestRoster()
@@ -926,6 +940,7 @@ local function RecordCredit(memberKey, recruiter)
 end
 
 local function CreditInvite(name, byName, broadcast)
+	if not OM.HasGuildAccess() then return end
 	local key = SweepKey(name)
 	if not key then return false end
 	local by = byName
@@ -1138,6 +1153,7 @@ local logScanPending = false
 local lastLogSig = nil
 
 local function FinishLogScan(events)
+	if not IsOfficer() then return end
 	if #events == 0 then return end
 	local way = 1
 	if events[#events].hour ~= events[1].hour and events[#events].hour < events[1].hour then way = -1 end
@@ -1207,6 +1223,7 @@ local function FinishLogScan(events)
 end
 
 local function OnGuildLogUpdate()
+	if not IsOfficer() then return end
 	if type(GetNumGuildEvents) ~= "function" or type(GetGuildEventInfo) ~= "function" then return end
 	if logScanActive then
 		logScanPending = true
@@ -1324,6 +1341,7 @@ local function OwnPosition()
 end
 
 local function TrackTick()
+	if not OM.HasGuildAccess() then return end
 	if not TrackEnabled() then return end
 	if type(IsInInstance) == "function" and IsInInstance() then
 		-- indoors the position API gives instance coords: tell the
@@ -1358,6 +1376,7 @@ local function TrackTick()
 end
 
 local function TrackCommand(arg)
+	if not OM.HasGuildAccess() then return end
 	arg = tostring(arg or ""):lower()
 	MytikasDB = MytikasDB or {}
 	if arg == "on" then
@@ -1378,6 +1397,7 @@ local function TrackCommand(arg)
 end
 
 local function RecordTracked(sender, mapID, x, y, src, cls, lvl)
+	if not OM.HasGuildAccess() then return end
 	local key = SweepKey(sender)
 	if not key then return end
 	-- Forever can echo our own position as First-Realm or First Surname.
@@ -1552,6 +1572,7 @@ local function OnVersionMessage(prefix, msg, dist, sender)
 	local sweepAsk = rest:sub(-2) == "\tS"
 	if kind ~= "Q" and kind ~= "V" and kind ~= "I" and kind ~= "P" then return end
 	if kind == "I" then
+		if dist ~= "GUILD" or not IsOfficer() then return end
 		-- a recruit credit from another officer: v is the member key, the
 		-- rest after the tab is who invited them
 		local by = rest:match("\t(.+)$") or sender
@@ -1626,7 +1647,7 @@ MytikasVersion = {
 	command = VersionCommand,
 	sweep = StartSweep,
 	finish = FinishSweep,
-	report = function() return installReport end,
+	report = function() if IsOfficer() then return installReport end end,
 	isOfficer = IsOfficer,
 	creditInvite = CreditInvite,
 	trackTick = TrackTick,
@@ -1636,8 +1657,8 @@ MytikasVersion = {
 	openmap = OnOpenMapPosition,
 	readLog = ReadGuildLog,
 	onLogUpdate = OnGuildLogUpdate,
-	credits = function() return RecruitDB().credits end,
-	recruitStats = function() return RecruitDB().stats end,
+	credits = function() return IsOfficer() and RecruitDB().credits or {} end,
+	recruitStats = function() return IsOfficer() and RecruitDB().stats or {} end,
 }
 
 -- ---- the officers' page (guild master and Valar only) -----------------------
@@ -1703,6 +1724,7 @@ OM.RegisterPage("officers", function(p)
 	local postBtn = OM.Button(p, "Post to guild chat", 170, 24, "primary")
 	postBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 776, -132)
 	postBtn:SetScript("OnClick", function()
+		if not IsOfficer() then return end
 		local msg = MSG_POOL[msgIndex]
 		if type(SendChatMessage) == "function" then pcall(SendChatMessage, msg, "GUILD") end
 	end)
@@ -1712,6 +1734,7 @@ OM.RegisterPage("officers", function(p)
 	local recPostBtn = OM.Button(p, "Post recruiters", 118, 24, "ghost")
 	recPostBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 954, -132)
 	recPostBtn:SetScript("OnClick", function()
+		if not IsOfficer() then return end
 		local rdb = RecruitDB()
 		local counts, board = {}, {}
 		for _, by in pairs(rdb.credits) do counts[by] = (counts[by] or 0) + 1 end
@@ -1951,6 +1974,7 @@ parityFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 parityFrame:RegisterEvent("CHAT_MSG_ADDON")
 parityFrame:RegisterEvent("GUILD_EVENT_LOG_UPDATE")
 parityFrame:RegisterEvent("GUILD_ROSTER_UPDATE")
+parityFrame:RegisterEvent("PLAYER_GUILD_UPDATE")
 parityFrame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
 	if event == "ADDON_LOADED" and a1 ~= "Mytikas" then return end
 	-- Saved variables are restored before our own ADDON_LOADED event.
@@ -1958,7 +1982,25 @@ parityFrame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
 	if event == "ADDON_LOADED" or event == "PLAYER_LOGIN" then
 		MytikasDB = MytikasDB or {}
 	end
+	if event == "PLAYER_GUILD_UPDATE" or event == "GUILD_ROSTER_UPDATE" or event == "PLAYER_ENTERING_WORLD" then
+		local member = OM.HasGuildAccess()
+		if minimapBtn then
+			if member and (not MytikasDB or MytikasDB.minimap ~= false) then minimapBtn:Show() else minimapBtn:Hide() end
+		end
+		if not member and next(tracked) then
+			for key in pairs(tracked) do tracked[key] = nil end
+			trackDirty = true
+			pcall(RefreshTrackPins)
+		end
+		if shell then
+			if not member then shell:Hide()
+			elseif active == "officers" and not IsOfficer() then Render("guide")
+			else Navigation(active) end
+		end
+		if OM.UI and OM.UI.CheckMembership then OM.UI.CheckMembership() end
+	end
 	if event == "CHAT_MSG_ADDON" then
+		if not OM.HasGuildAccess() then return end
 		if a1 == OFA_PREFIX then
 			pcall(OnOFAPosition, a2, a4)
 		elseif a1 == OPENMAP_PREFIX then

@@ -304,6 +304,7 @@ local blockSaid = {}
 local uiPage = 1  -- the ad shown in the box; the keybind posts this one, like the Post button
 
 local function PostAll(forceIndex, quiet)
+	if not OM.HasGuildAccess() then return false end
 	local idx, msg = Pick(forceIndex)
 	if not msg then
 		Say("the ad pool is empty")
@@ -447,6 +448,7 @@ do
 	end
 
 	local function CanInvite()
+		if not OM.HasGuildAccess() then return false end
 		if type(CanGuildInvite) == "function" then
 			local ok, yes = pcall(CanGuildInvite)
 			if ok then return yes and true or false end
@@ -729,6 +731,7 @@ end
 SLASH_MYTIKASOM1 = "/om"
 SLASH_MYTIKASOM2 = "/mytikas"
 SlashCmdList["MYTIKASOM"] = function(msg2)
+	if not OM.HasGuildAccess() then return false end
 	local cmd, rest = tostring(msg2 or ""):match("^%s*(%S*)%s*(.-)%s*$")
 	if cmd == "invite" or cmd == "ginvite" then
 		local inv = OM.Invite
