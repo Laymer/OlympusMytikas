@@ -149,6 +149,7 @@ local function SendFn()
 end
 
 local function CanSend()
+	if not OM.HasGuildAccess() then return false end
 	if not KosOn() then return false end
 	if not SendFn() then return false end
 	if type(IsInGuild) == "function" then
@@ -186,6 +187,7 @@ local function InvalidateSorted()
 end
 
 local function DB()
+	if not OM.HasGuildAccess() then return { records = {}, removed = {} } end
 	_G.BigBookDB = _G.BigBookDB or {}
 	local db = _G.BigBookDB
 	if type(db.records) ~= "table" then
@@ -277,6 +279,7 @@ local function AddNote(name, text, ts, by)
 end
 
 local function SortedRecords()
+	if not OM.HasGuildAccess() then return {} end
 	if sortedCache then return sortedCache end
 	local out = {}
 	for _, r in pairs(DB().records) do out[#out + 1] = r end
@@ -359,6 +362,7 @@ local function Broadcast(msg)
 end
 
 local function EnqueueSync()
+	if not OM.HasGuildAccess() then return end
 	-- Local edits have their own broadcasts. Do not append another full
 	-- snapshot or advance the pump while this one is still draining.
 	if pumping and qHead < syncTail then return end
@@ -378,6 +382,7 @@ local function EnqueueSync()
 end
 
 local function Receive(msg, sender)
+	if not OM.HasGuildAccess() then return end
 	local f = SplitTabs(msg)
 	local kind = f[1]
 	if kind == "A" then
@@ -405,6 +410,7 @@ local function Receive(msg, sender)
 end
 
 local function Upsert(fields)
+	if not OM.HasGuildAccess() then return false end
 	local rec = CleanRecord({
 		name = fields.name, surname = fields.surname, level = fields.level,
 		class = fields.class, where = fields.where,
@@ -426,6 +432,7 @@ local function Upsert(fields)
 end
 
 local function Forgive(name)
+	if not OM.HasGuildAccess() then return false end
 	local rec = FindRecord(name)
 	if not rec then return false end
 	local ts = NowTS()
@@ -498,6 +505,7 @@ local function SaveReport(fields, editing)
 end
 
 function MytikasBigBook_UI()
+	if not OM.HasGuildAccess() then return end
 	if OM.UI and OM.UI.OpenGuildTab then OM.UI.OpenGuildTab("blacklist") end
 	return View()
 end
@@ -536,6 +544,7 @@ local function PrintList()
 end
 
 local function Command(msg)
+	if not OM.HasGuildAccess() then return end
 	local cmd, rest = tostring(msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
 	cmd = (cmd or ""):lower()
 	rest = rest or ""
@@ -729,6 +738,7 @@ local function MenuPortrait(ctx, name, unit)
 end
 
 local function MenuBuild(root, ctx)
+	if not OM.HasGuildAccess() then return end
 	if not root or type(root.CreateButton) ~= "function" then return end
 	local name, unit = MenuTargetName(ctx)
 	if not name then return end
@@ -764,8 +774,9 @@ local evf = CreateFrame("Frame")
 evf:RegisterEvent("CHAT_MSG_ADDON")
 evf:RegisterEvent("PLAYER_LOGIN")
 evf:RegisterEvent("INPUT_DEVICE_INTERFACE_TRANSITION")
-evf:SetScript("OnEvent", function(_, event, prefix, msg)
+evf:SetScript("OnEvent", function(_, event, prefix, msg, channel)
 	if event == "CHAT_MSG_ADDON" then
+		if channel ~= "GUILD" then return end
 		if prefix == PREFIX and type(msg) == "string" then
 			Receive(msg, "")
 		end
