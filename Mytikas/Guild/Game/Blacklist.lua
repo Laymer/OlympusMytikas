@@ -176,6 +176,20 @@ local function Plain(value)
   return (tostring(value or ""):gsub("[%c]+", " "):gsub("|", "||"))
 end
 
+local nextPartyVoice = 0
+local function PartyVoice()
+  local now = GetTime()
+  if now < nextPartyVoice then return end
+  local played = ns.Try(rawget(_G, "PlaySoundFile"),
+    "Interface\\AddOns\\Mytikas\\Media\\party-warning.ogg", "Master")
+  if played then
+    nextPartyVoice = now + 2.8
+    return
+  end
+  local kit = rawget(_G, "SOUNDKIT")
+  if kit and kit.RAID_WARNING then ns.Try(rawget(_G, "PlaySound"), kit.RAID_WARNING, "Master") end
+end
+
 local function WarnParty(name, rec)
   local level = ns.BigBook.Levels[rec.level]
   local reason = rec.reason
@@ -183,8 +197,7 @@ local function WarnParty(name, rec)
   if not reason or reason == "" then reason = "No reason recorded." end
   ns.SayDirect(("|cffff6848Party warning:|r %s is on the Dickheads list (%s/5 - %s). Report: %s")
     :format(Plain(name), Plain(rec.level), level and level.name or "Unknown", Plain(reason)))
-  local kit = rawget(_G, "SOUNDKIT")
-  if kit and kit.RAID_WARNING then ns.Try(rawget(_G, "PlaySound"), kit.RAID_WARNING, "Master") end
+  PartyVoice()
 end
 
 function GameBlacklist.CheckParty()
