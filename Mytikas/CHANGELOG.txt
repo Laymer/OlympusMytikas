@@ -1,3 +1,12 @@
+Mytikas 2.3.8 for WoW Forever 1.60.1
+
+- Dickheads portraits are larger and resize with the guild window.
+- The report page has a five-bar strike meter and clearer sections for
+  the charge and witness notes. Roll again gives you a new joke sentence
+  without changing the report.
+- Right-click a player and choose Report dickhead. The duplicate
+  blacklist option is gone. Guild invitations still work as before.
+
 Mytikas 2.3.7 for WoW Forever 1.60.1
 
 - Dickheads portraits now sit behind cartoon prison bars with a

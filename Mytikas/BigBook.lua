@@ -644,7 +644,7 @@ if type(SlashCmdList) == "table" then
 end
 
 -- --------------------------------------------------------------- right-click
-local BOG_MENUS = { "PLAYER", "PARTY", "RAID_PLAYER", "RAID",
+local BOG_MENUS = { "PLAYER", "ENEMY_PLAYER", "TARGET", "FOCUS", "PARTY", "RAID_PLAYER", "RAID",
 	"FRIEND", "CHAT_ROSTER", "COMMUNITIES_WOW_MEMBER", "RECENT_ALLY" }
 local menuHooked = false
 
