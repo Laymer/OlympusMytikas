@@ -473,4 +473,50 @@ env.GetGuildInfo = function() error("unavailable") end
 assert(not OM.HasGuildAccess() and not OM.HasLeadershipAccess())
 identity(true, home, "Member", 3)
 assert(OM.Enabled() and OM.KosStore().entries.example and OM.BigBook.Find("Example"))
+-- Local party warnings, including late names and separately stored surnames.
+do
+    local party, size, sounds = {}, 2, 0
+    env.UnitFullName = function(unit)
+        if unit == "player" then return "Tester", "Smith" end
+        if party[unit] then return unpack(party[unit]) end
+    end
+    env.GetNumGroupMembers = function() return size end
+    env.SOUNDKIT = {RAID_WARNING=1}
+    env.PlaySound = function() sounds=sounds+1 end
+    book.records.robin = {name="Robin", surname="Lake", level=4, reason="Took the loot"}
+    local function warnings()
+        local count = 0
+        for _,line in ipairs(chat) do
+            if line:find("Party warning:",1,true) then
+                assert(line:find("Robin Lake",1,true) and line:find("4/5 - Avoid",1,true)
+                    and line:find("Took the loot",1,true),line)
+                count = count + 1
+            end
+        end
+        return count
+    end
+    party.party1={"Robin","Hill"}
+    fire("GROUP_ROSTER_UPDATE")
+    assert(warnings()==0)
+    party.party1={"Robin","Lake"}
+    fire("GROUP_ROSTER_UPDATE")
+    assert(warnings()==1 and sounds==1)
+    party.party1=nil
+    fire("GROUP_ROSTER_UPDATE")
+    party.party1={"Robin","Lake"}
+    for i=1,25 do fire("GROUP_ROSTER_UPDATE") end
+    assert(warnings()==1)
+    size=0
+    fire("GROUP_ROSTER_UPDATE")
+    size=2
+    OM.Settings().blacklistAlert=false
+    fire("GROUP_ROSTER_UPDATE")
+    assert(warnings()==1)
+    OM.Settings().blacklistAlert=true
+    fire("GROUP_ROSTER_UPDATE")
+    assert(warnings()==2)
+    identity(false, nil, nil, 0)
+    fire("GROUP_ROSTER_UPDATE")
+    assert(warnings()==2 and #sends==0)
+end
 print("addon-load: OK (" .. #files .. " TOC files, version " .. version .. ")")

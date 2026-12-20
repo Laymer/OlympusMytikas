@@ -1,3 +1,11 @@
+Mytikas 2.3.7 for WoW Forever 1.60.1
+
+- Dickheads portraits now sit behind cartoon prison bars with a
+  "Guilty Dickhead" sign.
+- When a listed player is in your party, you get a private chat warning
+  with their name, warning level and reported reason. The alert respects
+  your blacklist alert setting and stays quiet on repeated roster updates.
+
 Mytikas 2.3.6 for WoW Forever 1.60.1
 
 - Only characters in Olympus Mytikas can open the addon. J opens the
