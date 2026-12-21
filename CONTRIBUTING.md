@@ -21,3 +21,5 @@ Exit WoW and back up your existing `_forever_/Interface/AddOns/Mytikas` folder. 
 Keep Lua readable. Blizzard requires visible addon code and prohibits excessive chat use. In this addon a player click, key press or slash command starts a recruitment post. Echo handlers and timers only observe delivery. [Blizzard UI Add-On Development Policy](https://us.forums.blizzard.com/en/wow/t/ui-add-on-development-policy/24534/1)
 
 Open a pull request with the player-visible change and your verification results. Maintainers use the first answer to prepare release notes.
+
+Follow [agent guidance](AGENTS.md) and report untested client paths alongside check results.

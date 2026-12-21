@@ -1,0 +1,1 @@
+Run ./scripts/check.sh and scripts/replay.sh BASE HEAD from the repository root. Compare the same fixtures, then inject one fault per changed behavior in a disposable copy and require failure. Record both SHAs.
