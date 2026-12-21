@@ -1,6 +1,6 @@
 # Lua 5.1 CPU samples
 
-Run lua5.1 scripts/bench.lua. Each size has 30 alternating pairs. Each call processes N records. Rank arm 2 adds a nil check at insertion and skips the count pass in memory. All other pairs repeat identical code as noise controls. Median differences are smaller than the interquartile spread. Keep the existing count pass. No client FPS inference is possible.
+Run lua5.1 scripts/bench.lua. Each size has 30 alternating pairs. Each call processes N records. Rank arm 2 adds a nil check at insertion and skips the count pass in memory. All other pairs repeat identical code as noise controls. Median differences are smaller than the interquartile spread. This descriptive comparison cannot establish significance. Keep the existing count pass. No client FPS inference is possible.
 
 Roster measures Census.Compute, layout measures Grid.Rows before drawing, gear measures warm shield classification, sync measures EventRoles.Wire batching. These exclude frame drawing, cache I/O and transport. No bytes sent. Retained bytes are mean post-GC deltas and may include reclaimed memory. Sizes are synthetic because the original workload specification was unavailable.
 

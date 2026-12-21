@@ -18,7 +18,7 @@ for side in base head; do
         tar xf ../src.tar
         cp -R ../tests .
         for suite in addon-load forever-map rank-roster raid; do
-            test -s "tests/$suite.lua"
+            grep -Eq '^[[:space:]]*assert\(' "tests/$suite.lua"
             lua5.1 "tests/$suite.lua"
         done
     )

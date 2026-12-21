@@ -15,9 +15,15 @@ local function rank(code)
     return Mytikas.RankDragons.RefreshRoster
 end
 local original = rank(source)
-local experiment = source:gsub("local map, names = {}, {}", "local map, names, n = {}, {}, 0")
-    :gsub("map%[key%] = { rank", "if not map[key] then n=n+1 end map[key] = { rank")
-    :gsub("local n = 0%s+for _ in pairs%(map%) do n = n %+ 1 end", "")
+local experiment = source
+local function replace(pattern, replacement)
+    local count
+    experiment, count = experiment:gsub(pattern, replacement)
+    assert(count == 1, pattern)
+end
+replace("local map, names = {}, {}", "local map, names, n = {}, {}, 0")
+replace("map%[key%] = { rank", "if not map[key] then n=n+1 end map[key] = { rank")
+replace("local n = 0%s+for _ in pairs%(map%) do n = n %+ 1 end", "")
 local trial = rank(experiment)
 local guild = {eventRoles={["MC@500"]=event}}
 local rec = {items={[17]={id=42}}}

@@ -7,7 +7,7 @@ import sys
 import unittest
 import zipfile
 
-from package_addon import check_manifest
+from package_addon import archive_files, check_manifest
 
 
 def git(*args):
@@ -18,6 +18,7 @@ def verify():
     paths = git("ls-files", "-z", "Mytikas").decode().split("\0")[:-1]
     expected = {name: Path(name).read_bytes() for name in paths}
     data = git("archive", "--format=zip", "HEAD", "Mytikas/")
+    archive_files(data)
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         files = [entry for entry in archive.infolist() if not entry.is_dir()]
         if len(files) != len(expected) or {e.filename: archive.read(e) for e in files} != expected:
@@ -33,9 +34,8 @@ def verify():
         name.removeprefix("Mytikas/") for name in paths if name.endswith(".lua")
     }:
         sys.exit("Duplicate or incomplete TOC")
-    for asset in ("Guild/LICENSE", "libs/LICENSE-Ace3.txt", "libs/LICENSE-HereBeDragons.txt",
-                  "Media/mytikas-logo.tga"):
-        if not expected.get("Mytikas/" + asset):
+    for asset in Path("scripts/required-assets.txt").read_text().splitlines():
+        if not expected.get(asset):
             sys.exit("Missing asset " + asset)
     print(f"Verified {len(expected)} ZIP files and {len(entries)} TOC entries")
 

@@ -2,7 +2,7 @@
 
 Offer “Prepare” only when a member opens an event and opts in. Show the event, chosen role and up to three dismissible actions. Keep choices and completion local to this event. Closing the checklist has no effect on attendance. Discard it when the event ends. This proposal adds no collection, network calls, score or officer view.
 
-The event protocol says dps. Ask “How will you play this event?” with Melee, Ranged and Unsure. Remember the answer only for this checklist. Never infer it from class or send it over EROL. Unsure gets general actions. Validate this choice with members who switch roles between raids.
+The event protocol says dps. Only for DPS members, ask “How will you play this event?” with Melee, Ranged and Unsure. Remember the answer only for this checklist. Never infer it from class or send it over EROL. Unsure gets general actions. Validate this choice with members who switch roles between raids.
 
 Each suggestion shows the source, age at viewing, confidence and a route to help. A current self observation supports a specific suggestion. An old or indirect record prompts a recheck. Missing data stays unknown. A profession listing suggests someone to ask and cannot promise a recipe or availability.
 
