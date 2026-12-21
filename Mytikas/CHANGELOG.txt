@@ -1,3 +1,9 @@
+Mytikas 2.3.10 for WoW Forever 1.60.1
+
+- Release checks now verify every file in the installable ZIP against
+  the source, including bundled media and licenses.
+- In-game behavior and saved settings are unchanged from 2.3.9.
+
 Mytikas 2.3.9 for WoW Forever 1.60.1
 
 - A private voice alert says "That's a dickhead!" when you join a party
