@@ -298,6 +298,7 @@ local env = setmetatable(api, { __index = function(_, key)
     return v
 end })
 env._G = env
+local originalPrint, originalAdd = env.print, env.DEFAULT_CHAT_FRAME.AddMessage
 
 -- The map libraries have their own test (forever-map.lua). Here they are stand-ins.
 local libs = {}
@@ -549,3 +550,51 @@ do
     assert(warnings()==4 and sounds==3 and #sends==0)
 end
 print("addon-load: OK (" .. #files .. " TOC files, version " .. version .. ")")
+
+-- Test the chat boundary; actual secure execution is only available in WoW.
+do
+    identity(true, home, "Member", 3)
+    local frame=env.DEFAULT_CHAT_FRAME
+    -- Model the Classic OnUpdate sequence. Simulate refusal of protected
+    -- iteration when the frame method was replaced by this addon.
+    local function flush(line,frames)
+        local pending={player=true}
+        local start=#chat
+        local failures=0
+        for i=1,frames do
+            if next(pending) then
+                frame:AddMessage(line,1,1,0,1)
+                if frame.AddMessage~=originalAdd then
+                    failures=failures+1
+                else
+                    for key in next,pending do pending[key]=nil end
+                end
+            end
+        end
+        return #chat-start, failures
+    end
+    local left,e1=flush("Example Player has left the battle.",437)
+    local joined,e2=flush("4 players have joined the battle.",194)
+    print("Mock BG frames: leave notices",left,"join notices",joined,"blocked cleanups",e1+e2)
+    assert(frame.AddMessage==originalAdd, "chat override: DEFAULT_CHAT_FRAME.AddMessage")
+    assert(left==1 and joined==1 and e1+e2==0)
+    assert(env.print==originalPrint, "chat override: print")
+    local hidden=env.MytikasChat.hidden
+    local n,h=#chat,#hidden
+    for i=1,10000 do
+        local line=i%2==0 and "4 players have joined the battle." or "Example Player has left the battle."
+        frame:AddMessage(line,1,1,0,1)
+        assert(chat[n+i]==line)
+    end
+    assert(#chat==n+10000 and #hidden==h)
+    frame:AddMessage("[Arena] unrelated output")
+    assert(chat[#chat]=="[Arena] unrelated output")
+    n=#chat
+    OM.Say("buffer test")
+    OM.Print("guild feedback")
+    assert(#chat==n and hidden[#hidden]:find("guild feedback",1,true))
+    env.SlashCmdList[slashes["/omg"]]("hidden")
+    assert(#chat>n and chat[#chat]:find("guild feedback",1,true))
+    assert(frame.AddMessage==originalAdd and env.print==originalPrint)
+    print("PASS: original chat functions, 10000 system lines, held output and replay")
+end
