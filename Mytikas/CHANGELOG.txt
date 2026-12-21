@@ -1,3 +1,10 @@
+Mytikas 2.3.11 for WoW Forever 1.60.1
+
+- Mytikas no longer replaces Blizzard's chat functions. This addresses
+  repeated battleground join and leave notices and the accompanying
+  BattlegroundChatFilters Lua error.
+- Quiet mode now buffers only Mytikas feedback. Use /omg hidden to read it.
+
 Mytikas 2.3.10 for WoW Forever 1.60.1
 
 - Release checks now verify every file in the installable ZIP against

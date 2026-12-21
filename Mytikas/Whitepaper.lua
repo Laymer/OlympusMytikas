@@ -83,9 +83,10 @@ end
 
 -- ---------------------------------------------------------------- chat
 function OM.Say(msg)
+	local line = "|cffffffffMytikas|r: " .. tostring(msg)
+	if OM.HoldLocal and OM.HoldLocal(line) then return end
 	if DEFAULT_CHAT_FRAME then
-		pcall(DEFAULT_CHAT_FRAME.AddMessage, DEFAULT_CHAT_FRAME,
-			"|cffffffffMytikas|r: " .. tostring(msg))
+		pcall(DEFAULT_CHAT_FRAME.AddMessage, DEFAULT_CHAT_FRAME, line)
 	end
 end
 

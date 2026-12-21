@@ -579,59 +579,20 @@ local function WrapCommands()
 	end
 end
 
--- A line is only turned into text when every argument is a plain value. A table can carry its
--- own __tostring (and this client has secret values that throw when they are read), so anything
--- unusual is left alone: the message is forwarded exactly as it arrived, like any other addon's.
-local function PlainArg(v)
-	if type(issecretvalue) == "function" then
-		local ok, secret = pcall(issecretvalue, v)
-		if ok and secret then return nil end
-	end
-	local t = type(v)
-	if t == "string" or t == "number" or t == "boolean" then return tostring(v) end
-	return nil
+-- Blizzard's secure BattlegroundChatFilters prints before clearing its
+-- protected join/leave lists. Never replace AddMessage or global print.
+-- Only our own callers send formatted feedback through this buffer.
+function OM.HoldLocal(line)
+	if commandDepth > 0 then return false end
+	RecordHidden(line)
+	return true
 end
 
-local function LocalText(...)
-	local n = select("#", ...)
-	local parts = {}
-	for i = 1, n do
-		local piece = PlainArg((select(i, ...)))
-		if not piece then return nil end
-		parts[i] = piece
-	end
-	return table.concat(parts, " ")
-end
-
-local realPrint = print
-if type(realPrint) == "function" then
-	print = function(...)
-		local text = LocalText(...)
-		if text and commandDepth == 0 and IsMytikasLocal(text) then RecordHidden(text) return end
-		return realPrint(...)
-	end
-end
-
-local realAddMessage = DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage or nil
-if realAddMessage then
-	DEFAULT_CHAT_FRAME.AddMessage = function(self, text, ...)
-		local line = LocalText(text, ...)
-		if line and commandDepth == 0 and IsMytikasLocal(line) then RecordHidden(line) return end
-		return realAddMessage(self, text, ...)
-	end
-end
-
--- OM.SayDirect: skip the hiding filter. Used only for the newer-version
--- notice and the loaded line, which must be seen even though every other
--- Mytikas line is held for /mytikas hidden.
+-- Version notices, login and private party warnings are always visible.
 function OM.SayDirect(msg)
-	local text = "|cffffffffMytikas|r: " .. tostring(msg)
-	if DEFAULT_CHAT_FRAME then
-		if realAddMessage then
-			pcall(realAddMessage, DEFAULT_CHAT_FRAME, text)
-		else
-			pcall(DEFAULT_CHAT_FRAME.AddMessage, DEFAULT_CHAT_FRAME, text)
-		end
+	local frame = DEFAULT_CHAT_FRAME
+	if frame and frame.AddMessage then
+		pcall(frame.AddMessage, frame, "|cffffffffMytikas|r: " .. tostring(msg))
 	end
 end
 
@@ -656,7 +617,7 @@ local function MyVersion()
 	if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
 		v = GetAddOnMetadata("Mytikas", "Version")
 	end
-	if type(v) ~= "string" or v == "" then v = "2.3.10" end
+	if type(v) ~= "string" or v == "" then v = "2.3.11" end
 	return v
 end
 
