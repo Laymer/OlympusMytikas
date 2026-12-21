@@ -4,7 +4,10 @@ base=${1:-a738a8ec015d78d9be4c2168ad8f26e3f0b6f001}
 head=${2:-HEAD}
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
-git archive "$head" tests > "$dir/tests.tar"
+mkdir "$dir/tests"
+for suite in addon-load forever-map rank-roster raid; do
+    git show "$head:tests/$suite.lua" > "$dir/tests/$suite.lua"
+done
 for side in base head; do
     if [ "$side" = base ]; then rev=$base; else rev=$head; fi
     git rev-parse "$rev^{commit}"
@@ -13,7 +16,7 @@ for side in base head; do
     (
         cd "$dir/$side"
         tar xf ../src.tar
-        tar xf ../tests.tar
+        cp -R ../tests .
         for suite in addon-load forever-map rank-roster raid; do
             test -s "tests/$suite.lua"
             lua5.1 "tests/$suite.lua"

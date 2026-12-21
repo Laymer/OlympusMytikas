@@ -1,6 +1,6 @@
 """Exercise the release CLI against an independent, tagged addon repository."""
 
-from contextlib import chdir
+from contextlib import contextmanager
 import hashlib
 import os
 import subprocess
@@ -17,6 +17,16 @@ from pathlib import Path
 CLI = Path(__file__).resolve().parents[1] / "scripts/package_addon.py"
 TAG = "v2.3.4"
 SCRIPTS = ["Bootstrap.lua", "libs/Map.lua", "Mytikas.lua", "MytikasRecruit.lua", "KillOnSight.lua"]
+
+
+@contextmanager
+def chdir(path):
+    previous = Path.cwd()
+    os.chdir(path)
+    try:
+        yield
+    finally:
+        os.chdir(previous)
 
 
 class PackageTest(unittest.TestCase):
