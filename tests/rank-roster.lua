@@ -34,3 +34,7 @@ assert(ranks.TierFromFirstName("Robin") == nil and calls == 10000)
 scan(b)
 assert(ranks.TierFromFirstName("Robin") == "bronze")
 print("Rank marks: ambiguity, departure, 10000 refreshes and replacement passed")
+rows = {a, {" ROBIN LAKE-Realm", "Maiar", 2}, {"", "Valar", 1}}
+assert(ranks.RefreshRoster() == 1)
+assert(ranks.ChatTier("Robin Lake") == "bronze")
+assert(ranks.TierFromFirstName("Robin") == "bronze")

@@ -8,5 +8,15 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Record revisions
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: printf 'base=%s head=%s tested=%s\n' "$BASE" "$HEAD_SHA" "$(git rev-parse HEAD)"
       - run: sudo apt-get update && sudo apt-get install -y lua5.1
       - run: ./scripts/check.sh
+      - if: github.event_name == 'pull_request'
+        run: ./scripts/replay.sh "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
