@@ -480,9 +480,18 @@ local function Init()
 		local entries = type(scope) == "table" and type(scope.entries) == "table" and scope.entries or nil
 		if entries then
 			for _, e in pairs(entries) do
-				if type(e) == "table" and not e.paid and not e.refunded and not e.refundDue then
-					if (tonumber(e.want) or 0) > DEFAULT_REWARD then e.want = DEFAULT_REWARD end
-					if (tonumber(e.funded) or 0) > DEFAULT_REWARD then e.funded = DEFAULT_REWARD end
+				if type(e) == "table" then
+					-- RowFor and AddClaim take the length of victims and claims: a legacy entry
+					-- saved before those tables existed carries nil, and the one-time migrations
+					-- above never materialized them (a profile migrated long ago can still lack
+					-- them). Materialize on EVERY load, so a broadcast or a kill claim can never
+					-- die on a missing table.
+					if type(e.victims) ~= "table" then e.victims = {} end
+					if type(e.claims) ~= "table" then e.claims = {} end
+					if not e.paid and not e.refunded and not e.refundDue then
+						if (tonumber(e.want) or 0) > DEFAULT_REWARD then e.want = DEFAULT_REWARD end
+						if (tonumber(e.funded) or 0) > DEFAULT_REWARD then e.funded = DEFAULT_REWARD end
+					end
 				end
 			end
 		end
@@ -574,6 +583,9 @@ end
 local function AddClaim(entry, name, at)
 	name = Clean(name, MAX_NAME)
 	if name == "" then return false end
+	-- A legacy or hand-edited entry may carry no claims table: materialize it here
+	-- so the claim is recorded instead of crashing the handler and being silently lost.
+	if type(entry.claims) ~= "table" then entry.claims = {} end
 	for i = 1, #entry.claims do
 		if entry.claims[i].name == name then
 			entry.claims[i].at = at
@@ -712,10 +724,16 @@ end
 -- 0) reaches every client as a name only, so nobody can see a payable bounty that was not requested.
 local function RowFor(e, quiet)
 	local victims, claims = {}, {}
-	for i = 1, #e.victims do victims[i] = Clean(e.victims[i], 24) end
-	for i = 1, #e.claims do
-		local c = e.claims[i]
-		claims[i] = Clean(c.name, 24) .. "@" .. tostring(math.floor(tonumber(c.at) or 0))
+	-- A legacy or hand-edited entry may carry no table here: the row still has to
+	-- build, so a field that is not a table reads as empty and the broadcast survives.
+	if type(e.victims) == "table" then
+		for i = 1, #e.victims do victims[i] = Clean(e.victims[i], 24) end
+	end
+	if type(e.claims) == "table" then
+		for i = 1, #e.claims do
+			local c = e.claims[i]
+			claims[i] = Clean(c.name, 24) .. "@" .. tostring(math.floor(tonumber(c.at) or 0))
+		end
 	end
 	return table.concat({
 		"E", e.guid, tostring(math.floor(tonumber(e.stamp) or 0)),
