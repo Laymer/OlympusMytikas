@@ -113,3 +113,15 @@ The load fixture evaluates TOC chunks with simulated APIs. It cannot verify rend
 | Recruit.lua | SafeText, CharKey, EnsureDB |
 | Shell.lua | OfficersRefreshSoon, KosEnabled, SetKosEnabled |
 | Whitepaper.lua | normPath, fontWorks, pick |
+
+## Exercised behavior and gaps
+
+addon-load drives simulated events and captures warnings, sounds and sends. forever-map checks coordinate conversion. rank-roster covers departure, ambiguity, normalized overwrite and repeated refresh. raid covers Core Names, EventRoles and Gear with an injected permission callback and scheduled cache change. The callback bypasses real calendar permissions. The synthetic cache does not exercise Game/Gear listeners. See performance.md for pure function probes. The supplied seed, original scenario list and other discovery findings were unavailable for comparison.
+
+## Follow-up A · BigBook replay
+
+Planning reproduced an older forgiveness removing a newer report. In an isolated guild fixture apply a report at T2 then replay forgiveness at T1. Check the report before and after reload. Decide timestamp ordering and equal-time semantics before changing merge behavior. Risk is lost moderation history.
+
+## Follow-up B · gear privacy
+
+Planning reproduced delivery to the sender after opt-out. Queue personal gear with sharing on, disable sharing, drain timers and inspect captured payloads. Review cancellation and a final permission check at dispatch, including retries. Treat queued data as potentially exposed until resolved. Neither issue is fixed here.
