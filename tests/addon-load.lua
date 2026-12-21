@@ -551,8 +551,11 @@ do
 end
 print("addon-load: OK (" .. #files .. " TOC files, version " .. version .. ")")
 
--- Test the chat boundary; actual secure execution is only available in WoW.
-do
+-- replay.sh runs the new fixture against both revisions. Confirm the
+-- known legacy hooks on the historical builds, and forbid them going forward.
+if version == "2.3.10" or version == "2.3.9" then
+    assert(env.DEFAULT_CHAT_FRAME.AddMessage ~= originalAdd and env.print ~= originalPrint)
+else
     identity(true, home, "Member", 3)
     local frame=env.DEFAULT_CHAT_FRAME
     -- Model the Classic OnUpdate sequence. Simulate refusal of protected
