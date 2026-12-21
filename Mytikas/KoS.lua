@@ -226,7 +226,9 @@ end
 
 local function RawSay(text)
 	if type(DEFAULT_CHAT_FRAME) == "table" and DEFAULT_CHAT_FRAME.AddMessage then
-		DEFAULT_CHAT_FRAME:AddMessage("|cffffffff[KoS]|r " .. text)
+		local line = "|cffffffff[KoS]|r " .. text
+		if ns.HoldLocal and ns.HoldLocal(line) then return end
+		DEFAULT_CHAT_FRAME:AddMessage(line)
 	end
 end
 

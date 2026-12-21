@@ -60,6 +60,7 @@ end
 function ns.Print(text)
   local frame = rawget(_G, "DEFAULT_CHAT_FRAME")
   local line = "|cff40a64c" .. ns.CHAT_TAG .. "|r " .. tostring(text)
+  if ns.HoldLocal and ns.HoldLocal(line) then return end
   if frame and frame.AddMessage then frame:AddMessage(line) else print(line) end
 end
 
