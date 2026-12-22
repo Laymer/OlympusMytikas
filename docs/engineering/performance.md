@@ -36,3 +36,16 @@ sync | 1000 | 2 | 1 | 1.668 | 2.188 | 0.282 | 0
 sync | 1000 | 2 | 2 | 1.751 | 2.201 | 0.353 | 0
 layout | 1000 | 2 | 1 | 0.081 | 0.167 | 0.045 | 0
 layout | 1000 | 2 | 2 | 0.070 | 0.176 | 0.031 | 0
+
+## Raid Readiness 2.4.0
+
+Lua 5.1.5, 15 rounds per size on 22 December 2026. Each synthetic member wears a complete reference kit with the generated slot locations, suffix statistics and enchants. The benchmark asserts that every kit resolves. The old prototype assigned most items to the head and omitted slots. Its times describe a different workload.
+
+| Members | Old cold / warm ms | Cold ms | Allocated KiB | Warm ms | One update ms | Warm hits | Largest batch ms |
+|---|---|---|---|---|---|---|---|
+| 50 | 3.12 / 0.03 | 3.54 | 1,257 | 0.22 | 0.089 | 100% | 0.79 |
+| 100 | 6.25 / 0.08 | 7.14 | 2,517 | 0.46 | 0.093 | 100% | 0.91 |
+| 500 | 32.97 / 0.50 | 41.16 | 12,589 | 3.73 | 0.108 | 100% | 1.27 |
+| 1,000 | 68.11 / 1.19 | 80.34 | 25,183 | 9.86 | 0.114 | 100% | 1.76 |
+
+Cold resets the guild score cache, with item facts available. Allocation is the Lua heap increase with collection paused during the cold run, including temporary tables. Warm is the median time per lookup of the whole roster plus sort, averaged over ten passes per round. Each hit now compares actual item and variant values to catch in-place edits. One update averages 50 individual enchant invalidations and recomputations. Largest batch is the median of each round’s slowest timer callback, with at most ten members per batch. These CPU times exclude timer delays, rendering, real client APIs and network waits. They cannot establish game frame rates.

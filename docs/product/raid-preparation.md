@@ -14,3 +14,5 @@ Each suggestion shows the source, age at viewing, confidence and a route to help
 | Onyxia ranged volunteer | Relay, 12 days old, low confidence | Recheck the intended set. Ask the class lead about the planned position. Suppress item advice until refreshed. |
 
 Recompute after item information arrives only if the event, item and role still match. A held item is not a shield. Leave an unresolved slot unknown. Guild medians describe peers with available records and best gear may combine different sets. Neither captures the current assignment, resistance tradeoffs or encounter strategy. Neither establishes eligibility.
+
+The Raid Readiness tab added in 2.4.0 is a separate feature: it scores gear for The Barrow Deeps from data the addon already holds. This proposal is unchanged by it. See [raid-readiness.md](../engineering/raid-readiness.md).

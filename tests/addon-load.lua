@@ -653,3 +653,215 @@ do
 end
 
 end
+
+-- Raid Readiness: the tab builds and draws with the client's own calls behind it, on the client it is made for
+-- and on others, and sends, inspects and posts nothing.
+local before = { ["2.3.9"] = true, ["2.3.10"] = true, ["2.3.11"] = true, ["2.3.12"] = true }
+assert(before[version] or ns.RaidReadiness, "Raid Readiness is part of every version after 2.3.12")
+if ns.RaidReadiness then
+    local DATA, UI = ns.RaidProfiles, OM.UI
+    local errors, sent = {}, 0
+    env.geterrorhandler = function() return function(e) errors[#errors + 1] = tostring(e) end end
+    local function count() sent = sent + 1; return true end
+    env.C_ChatInfo.SendAddonMessage, env.SendAddonMessage, env.NotifyInspect = count, count, count
+    env.C_ChatInfo.SendAddonMessageLogged = count
+    local posted = #sends
+    identity(true, home, "Member", 3)
+
+    -- the client's item calls, answered from the reference items
+    local asked, cached, raw = {}, true, {}
+    local LOC = { "HEAD", "NECK", "SHOULDER", "CLOAK", "CHEST", "WRIST", "HAND", "WAIST", "LEGS", "FEET", "FINGER", "TRINKET", "WEAPON", "RANGED" }
+    for key, item in pairs(DATA.items) do
+        local stats = { RESISTANCE0_NAME = (item.s.armor or 0) + (item.s.barmor or 0), ITEM_MOD_STAMINA_SHORT = item.s.sta or 0,
+            ITEM_MOD_STRENGTH_SHORT = item.s.str or 0, ITEM_MOD_HIT_RATING_SHORT = item.s.hit or 0,
+            ITEM_MOD_ATTACK_POWER_SHORT = item.s.ap or 0, ITEM_MOD_DAMAGE_PER_SECOND_SHORT = item.dps or 0 }
+        raw[item.id] = { stats = stats, loc = "INVTYPE_" .. (item.shield and "SHIELD" or item.two and "2HWEAPON" or LOC[item.kind]) }
+    end
+    local function id(link) return tonumber(tostring(link):match("item:(%d+)") or link) end
+    local function info(link)
+        local item = raw[id(link)]
+        asked[id(link)] = (asked[id(link)] or 0) + 1
+        if not item or not cached then return nil end
+        return "Item " .. id(link), "item:" .. id(link), 3, 60, 60, "", "", 1, item.loc, 1, 1, 4, 1, 1
+    end
+    env.C_Item = { GetItemInfo = info, GetItemStats = function(link) return raw[id(link)] and raw[id(link)].stats end,
+        IsItemDataCachedByID = function(i) return cached and raw[i] ~= nil end, RequestLoadItemDataByID = noop,
+        GetItemInfoInstant = noop }
+    env.GetItemInfo, env.GetItemStats = info, env.C_Item.GetItemStats
+
+    local guild = assert(ns.GuildData())
+    local roster, byName = {}, {}
+    guild.gear, guild.talents = guild.gear or {}, guild.talents or {}
+    local function member(name, class, profile, trees, level)
+        local m = { name = name, key = ns.Names.Key(name), classFile = class, className = class, level = level or 60, online = false, rank = "Member", rankIndex = 3 }
+        roster[#roster + 1], byName[m.key] = m, m
+        local items = {}
+        for slot, entry in pairs(profile and DATA.profiles[profile].pre[1] or {}) do
+            items[slot] = { id = DATA.items[entry[1]].id, e = entry[2] or 0 }
+        end
+        if profile then guild.gear[m.key] = { ts = env.GetServerTime() - 3600, src = "seen", items = items } end
+        guild.talents[m.key] = trees and { ts = 1, src = "seen", trees = trees } or nil
+        return m
+    end
+    local me = member("Tester", "WARRIOR", "WARRIOR_PROT", { 5, 3, 43 })
+    member("Aldra", "MAGE", "MAGE_FIRE", { 10, 41, 0 })
+    member("Borin", "DRUID", "DRUID_BEAR", { 0, 40, 11 })
+    member("Cedra", "PRIEST")
+    member("Doran", "ROGUE", "ROGUE_COMBAT", nil, 40)
+    -- roles picked by hand are forgotten with members who left, after two complete reads of the roster
+    local rows = { "Tester", "Aldra" }
+    env.GetNumGuildMembers = function() return #rows, #rows, #rows end
+    env.GetGuildRosterInfo = function(i) return rows[i], "Member", 3, 60, "Mage", "", "", "", true, "", "MAGE" end
+    env.GetGuildRosterLastOnline = function() return 0, 0, 0, 1 end
+    guild.raidRoles = { [ns.Names.Key("Aldra")] = "MAGE_FIRE", [ns.Names.Key("Zeno")] = "MAGE_FROST" }
+    ns.Roster.Scan()
+    ns.Roster.Scan()
+    assert(guild.raidRoles[ns.Names.Key("Zeno")], "other clients leave roles untouched")
+    local originalBuild = env.GetBuildInfo
+    env.GetBuildInfo = function() return "1.60.1", "0", "", 16001 end
+    ns.Roster.Scan()
+    env.GetBuildInfo = originalBuild
+    assert(guild.raidRoles[ns.Names.Key("Aldra")] and not guild.raidRoles[ns.Names.Key("Zeno")], "roles of members who left go")
+    guild.raidRoles = nil
+    env.GetNumGuildMembers = function() return 0, 0, 0 end
+    timers = {}
+
+    ns.Roster.Members, ns.Roster.Me = function() return roster end, function() return me end
+    ns.Roster.Find = function(name) return byName[ns.Names.Key(name)] end
+
+    local function drain(rounds)
+        for _ = 1, rounds do
+            local due = timers
+            timers = {}
+            for _, fn in ipairs(due) do
+                local ran, e = pcall(fn)
+                if not ran then errors[#errors + 1] = tostring(e) end
+            end
+        end
+    end
+    timers = {} -- what login left waiting has its own tests
+    ns.GameGear.WarmDone = function() return true end -- the warm-up after login is over
+    sent = 0
+    local function clean(where) assert(#errors == 0, where .. ": " .. tostring(errors[1])) end
+
+    UI.OpenGuildTab("readiness")
+    clean("opening on another client")
+    local view = UI.TabView("readiness")
+    assert(view and view.Refresh, "the tab was built")
+    assert(#view.List.items == 0 and view.Empty.shown ~= false, "Classic Era: says it is not available")
+
+    env.GetBuildInfo = function() return "1.60.1", "0", "", 16001 end
+    for _, language in ipairs(ns.Locale.Languages()) do
+        ns.Locale.Apply(language)
+        view:Refresh()
+        clean("drawing in " .. language)
+        local missingText = {}
+        for key in pairs(ns.LocaleTables.enUS) do
+            if key:find("^RR_") and not ns.LocaleTables[language][key] then missingText[#missingText + 1] = key end
+        end
+        assert(#missingText == 0 and ns.LocaleTables[language].TAB_READINESS, language .. " lacks " .. table.concat(missingText, ", "))
+    end
+    ns.Locale.Apply("enUS")
+    view:Refresh()
+    assert(view.member == me, "the own character is shown first")
+    assert(#view.List.items == 5, "all members are listed, scored or not")
+    local redrawn, refresh = 0, view.Refresh
+    view.Refresh = function(...) redrawn = redrawn + 1 return refresh(...) end
+    drain(6)
+    view.Refresh = refresh
+    clean("scoring the guild")
+    assert(redrawn > 0, "the open tab shows new scores by itself")
+    for _, m in ipairs(roster) do assert(ns.GameReadiness.Peek(m), m.name .. " was looked at") end
+    for _, m in ipairs(roster) do
+        view.key = m.key
+        view:Refresh()
+        clean("showing " .. m.name)
+        assert(view.member == m, m.name .. " is shown")
+    end
+    for _, sort in ipairs({ "score", "name", "age" }) do
+        view.sort = sort
+        view:Refresh()
+        clean("sorting by " .. sort)
+    end
+    assert(view.List.items[1].m.name == "Aldra" or view.sort ~= "name")
+    view.role = "tank"
+    view:Refresh()
+    for _, item in ipairs(view.List.items) do assert(DATA.profiles[item.entry.r.profile].role == "tank") end
+    assert(#view.List.items >= 1, "a filter by role")
+    view.role, view.query = nil, "aldr"
+    view:Refresh()
+    assert(#view.List.items == 1 and view.List.items[1].m.name == "Aldra", "a search by name")
+    -- a slot that is not known shows as a range, also when both ends have the same label
+    view.query, view.key = "", byName[ns.Names.Key("Aldra")].key
+    guild.gear[view.key].items[2] = nil
+    ns.Fire("GEAR", view.key)
+    view:Refresh()
+    local r = ns.GameReadiness.Peek(view.member).r
+    assert(#r.unknown == 1 and r.low < r.high and view.Score:GetText():find("^%d+%-%d+$"), "an unknown slot shows a range")
+    view.key = me.key
+    assert(ns.GameReadiness.SetRole(me, "WARRIOR_FURY"))
+    drain(3)
+    assert(ns.GameReadiness.Get(me).r.profile == "WARRIOR_FURY" and guild.raidRoles[me.key] == "WARRIOR_FURY")
+    clean("changing the role")
+
+    -- items not at hand: guild-wide scoring asks for none of them
+    ns.GameReadiness.guild = nil
+    cached, asked = false, {}
+    local far = member("Edda", "WARLOCK", nil, { 40, 11, 0 })
+    guild.gear[far.key] = { ts = env.GetServerTime(), src = "relay", items = { [1] = { id = 99999901 }, [16] = { id = 99999902 } } }
+    ns.GameReadiness.Start(roster)
+    drain(4)
+    assert(not asked[99999901] and not asked[99999902], "no item is asked from the server for the guild list")
+    clean("items that are not there")
+
+    view:Refresh()
+    clean("drawing while items load")
+    local game = ns.GameReadiness
+    local oldCombat = env.InCombatLockdown
+    local was = game.misses
+    local panel = game.panel
+    panel:Hide()
+    ns.Fire("READINESS")
+    ns.Fire("ROSTER")
+    drain(3)
+    assert(game.misses == was, "no hidden redraw or batch")
+    panel:Show()
+    cached = true
+    view.key = me.key
+    view:Refresh()
+    local roleTip = view.Role:GetScript("OnEnter")
+    assert(roleTip, "role tooltip ready on first hover")
+    local row = view.List.rows[1]
+    assert(row and row.Age:GetWidth() >= 52, "age has room")
+    local clicked, whispered = nil, nil
+    local oldMenu, oldWhisper, oldShift = UI.MemberMenu, UI.Whisper, env.IsShiftKeyDown
+    UI.MemberMenu = function(m) clicked = m end
+    UI.Whisper = function(name) whispered = name end
+    env.IsShiftKeyDown = function() return true end
+    row:GetScript("OnMouseUp")(row, "RightButton")
+    row:GetScript("OnMouseUp")(row, "LeftButton")
+    assert(clicked == row.item.m and whispered == clicked.name and not row.member, "menu and whisper")
+    UI.MemberMenu, UI.Whisper, env.IsShiftKeyDown = oldMenu, oldWhisper, oldShift
+    view.sort = "name"
+    view:Refresh("ROSTER")
+    assert(view.List.items[1].m.name == "Aldra", "same-version roster redraw")
+    env.InCombatLockdown = function() return true end
+    was = game.misses
+    view:Refresh("ROSTER")
+    assert(not view.member and #view.List.items == 0 and game.misses == was, "combat clears stale roster")
+    env.InCombatLockdown = oldCombat
+    drain(3)
+    assert(view.member == me, "resumes when combat ends")
+    view.Search:SetText("Aldra")
+    view.query = "Aldra"
+    ns.Anon.Enable(true)
+    ns.Fire("GUILD")
+    assert(view.Search:GetText() == "" and view.query == "" and not view.member and not row.item
+        and row.Name:GetText() == "" and #view.List.items == 0, "anonymous view retains no search or roster")
+    ns.Anon.Enable(false)
+    ns.Fire("GUILD")
+    assert(view.Search:IsShown(), "search returns after anonymity")
+    clean("privacy and combat")
+    assert(sent == 0 and #sends == posted, "Raid Readiness sent, inspected or posted " .. sent .. " times")
+    print("PASS: Raid Readiness builds in " .. #ns.Locale.Languages() .. " languages, filters, keeps roles, sends nothing")
+end
