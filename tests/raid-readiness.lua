@@ -16,7 +16,7 @@ local FIX = assert(loadfile("tests/raid-readiness-data.lua"))()
 local checks = 0
 local function ok(value, text)
   checks = checks + 1
-  if not value then error(text or "check failed", 2) end
+  assert(value, text or "check failed")
 end
 local function near(a, b, text, slack)
   ok(type(a) == "number" and math.abs(a - b) <= (slack or 1e-4), ("%s: %s, expected %s"):format(text or "value", tostring(a), tostring(b)))

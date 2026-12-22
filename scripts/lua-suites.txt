@@ -8,3 +8,5 @@ gear-privacy
 restricted-tables
 legacy-board
 kos-sender
+compatibility
+locales

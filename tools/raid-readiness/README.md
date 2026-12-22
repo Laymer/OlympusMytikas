@@ -52,4 +52,4 @@ The simulator check uses the displayed whole score after survival limits. Raw po
 
 ## Fault checks
 
-From the repository root, run `python3 tools/raid-readiness/faults.py .` with Lua 5.1 on PATH. It copies only Mytikas and tests into temporary directories, injects one fault per copy and requires the named suite to fail. Run the unmodified suites first. An unmatched edit is a failed check.
+From the repository root, run `python3 tools/raid-readiness/faults.py .` with Lua 5.1 on PATH. The runner checks unmodified suites first, then injects each fault in its own temporary copy and requires the registered behavior assertion. See the [parity runbook](../../docs/engineering/parity.md).

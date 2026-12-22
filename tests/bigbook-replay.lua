@@ -123,7 +123,7 @@ access = true
 assert(#book.Sorted() == 2 and not saved.records[1] and not saved.removed.sample)
 assert(saved.removed.past == "10" and saved.removed.tie and not saved.removed.invalid)
 page = book.Find("Sample")
-assert(page.level == 5 and page.surname == "" and page.ts == "10" and page.reason == "Line break")
+assert(page.level == 5 and page.surname == "" and page.ts == "10" and page.reason == "Line break", "legacy page repair")
 assert(#page.notes == 1 and page.notes[1].ts == "10" and book.Find("Legacy").level == 1)
 book.Command("list")
 assert(#messages == 3 and changes == 0 and #drain() == 0)

@@ -11,6 +11,6 @@ Back up WTF and the addon with WoW closed. Exercise each supported client with c
 - [ ] Enter Alterac Valley while the raid fills, open the guild window and inspect the Lua error log during the countdown. Check that stats and talents recover when the client allows access again.
 - [ ] Smoke test Recruit, KoS alerts, bank access and sounds.
 
-## Repository administrator
+- [ ] Switch languages and inspect the member date and Mytikas version headers and tooltips. Toggle the minimap twice and reload.
 
-In Settings → Rules → Rulesets create an active branch ruleset targeting main. Require a pull request, at least one approving human reviewer, dismissal of stale approvals and approval of the latest reviewable push by another reviewer. Require conversation resolution. Add required status check checks with GitHub Actions as source after it appears. Verify on a draft PR that missing results and stale approval block merge. No settings changed here.
+Record build, locale, clean or upgraded settings and results in the PR. The automated startup checks cannot establish rendering, real server delivery or battleground restrictions. Use synthetic records only.

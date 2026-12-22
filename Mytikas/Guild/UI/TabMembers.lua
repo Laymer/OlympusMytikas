@@ -44,13 +44,6 @@ local X_FROM = 60 -- a heading at least this wide has room for its x while custo
 UI.MEMBER_COLUMNS = { "class", "rank", "ilvl", "score", "zone", "lastOnline", "joined", "guildy", "mytikas", "note", "noteDate", "officerNote", "myNote" }
 -- The columns that only show once the player adds them (settings.memberColumns[key] = true)
 local OPTIONAL = { joined = true, class = true, myNote = true, mytikas = true }
--- Mytikas: the header text and hint of our column (added to Guildy's locale table)
-ns.L.COL_MYTIKAS = ns.L.COL_MYTIKAS or "Mytikas"
-ns.L.COL_MYTIKAS_HINT = ns.L.COL_MYTIKAS_HINT
-  or "What version of our addon this member runs - what OUR client has seen of their OMVER replies, so it knows only what this character heard."
-ns.L.COL_NOTEDATE = ns.L.COL_NOTEDATE or "Date Joined"
-ns.L.COL_NOTEDATE_HINT = ns.L.COL_NOTEDATE_HINT
-  or "The date at the start of the member's note (like 12/15 - ...), read from the Note column. Click the heading to sort by it."
 local function ColumnOff(key)
   local chosen = ns.Settings().memberColumns
   if OPTIONAL[key] then return not (type(chosen) == "table" and chosen[key] == true) end
@@ -454,7 +447,7 @@ local function Build(panel)
     end
     if column.key == "joined" then W.Tooltip(button, L.MEMBER_SINCE, L.JOINED_TIP) end
     if column.key == "noteDate" then W.Tooltip(button, L.COL_NOTEDATE, L.COL_NOTEDATE_HINT) end -- Mytikas: the note's date
-    if column.key == "mytikas" then W.Tooltip(button, L.COL_MYTIKAS or "Mytikas", L.COL_MYTIKAS_HINT or "") end
+    if column.key == "mytikas" then W.Tooltip(button, L.COL_MYTIKAS, L.COL_MYTIKAS_HINT) end
     x = x + column.width + 6
     view.Headers[column.key] = button
   end

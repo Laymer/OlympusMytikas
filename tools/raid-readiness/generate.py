@@ -75,7 +75,6 @@ class Pool:
         self.dungeons = {z for z, n in items.zones.items() if n in DUNGEON_NAMES}
         self.by = {}
         for item in items.items.values():
-            level = items.level(item)
             if item.get("phase") != 1 or not item.get("sources") or item.get("reqLvl", 0) > 60 or not item.get("type"):
                 continue
             tiers = set()

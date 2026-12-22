@@ -7,9 +7,5 @@ if grep -rIl 'MytikasV2' Mytikas; then
     echo "The files above still name MytikasV2" >&2
     exit 1
 fi
-test -s scripts/lua-suites.txt
-while read -r suite; do
-    grep -Eq '^[[:space:]]*assert\(' "tests/$suite.lua"
-    lua5.1 "tests/$suite.lua"
-done < scripts/lua-suites.txt
+python3 scripts/suites.py
 python3 scripts/check_candidate.py

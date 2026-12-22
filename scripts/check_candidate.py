@@ -1,10 +1,9 @@
-"""Check the committed archive against tracked files and run release tests."""
+"""Check the committed archive against tracked files."""
 import io
 from pathlib import Path
 import re
 import subprocess
 import sys
-import unittest
 import zipfile
 
 from package_addon import archive_files, check_manifest
@@ -34,7 +33,10 @@ def verify():
         name.removeprefix("Mytikas/") for name in paths if name.endswith(".lua")
     }:
         sys.exit("Duplicate or incomplete TOC")
-    for asset in Path("scripts/required-assets.txt").read_text().splitlines():
+    assets = Path("scripts/required-assets.txt").read_text().splitlines()
+    if not assets or len(assets) != len(set(assets)):
+        sys.exit("Empty or duplicate required assets")
+    for asset in assets:
         if not expected.get(asset):
             sys.exit("Missing asset " + asset)
     print(f"Verified {len(expected)} ZIP files and {len(entries)} TOC entries")
@@ -42,10 +44,3 @@ def verify():
 
 if __name__ == "__main__":
     verify()
-    sys.path.insert(0, str(Path.cwd()))
-    loader = unittest.TestLoader()
-    for module in ("package_addon", "prepare_release", "publish_curseforge"):
-        if not loader.discover("tests", pattern=f"test_{module}.py").countTestCases():
-            sys.exit("Missing or empty suite " + module)
-    suite = loader.discover("tests", pattern="test_*.py")
-    sys.exit(not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful())
