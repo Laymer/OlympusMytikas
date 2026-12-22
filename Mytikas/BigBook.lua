@@ -213,9 +213,9 @@ local function EditTS(name, previous)
 	if not previous or previous ~= lastEdit[Key(name)] then return ts end
 	local sec, ms = ts:match("^(%d+)%.(%d%d%d)$")
 	local oldSec, oldMS = CleanTS(previous):match("^(%d+)%.(%d%d%d)$")
-	if sec and sec == oldSec and ms <= oldMS then
-		if oldMS == "999" then return string.format("%010d.000", tonumber(sec) + 1) end
-		return string.format("%s.%03d", sec, tonumber(oldMS) + 1)
+	if sec and oldSec and (sec < oldSec or (sec == oldSec and ms <= oldMS)) then
+		if oldMS == "999" then return string.format("%010d.000", tonumber(oldSec) + 1) end
+		return string.format("%s.%03d", oldSec, tonumber(oldMS) + 1)
 	end
 	return ts
 end
@@ -301,7 +301,7 @@ local function NormalizeRecords(db)
 	InvalidateSorted()
 end
 
-local needsRepair = false
+local needsRepair = true
 local function DB()
 	if not OM.HasGuildAccess() then return { records = {}, removed = {} } end
 	if type(_G.BigBookDB) ~= "table" then _G.BigBookDB = {} end
@@ -330,7 +330,7 @@ local function ApplyRecord(rec)
 	if not NewerPage(rec, old) then return false end
 	if old and #rec.notes == 0 and type(old.notes) == "table" then rec.notes = old.notes end
 	if rec.short == "" then rec.short = rec.reason end
-	db.records[k], db.removed[k] = rec, nil
+	db.records[k], db.removed[k], lastEdit[k] = rec, nil, nil
 	InvalidateSorted()
 	Changed()
 	return true
@@ -346,7 +346,7 @@ local function ApplyForgive(name, ts)
 	local order = StampOrder(ts)
 	if rec and order < StampOrder(rec.ts) then return false end
 	if had and order <= StampOrder(had) then return false end
-	db.records[k], db.removed[k] = nil, ts
+	db.records[k], db.removed[k], lastEdit[k] = nil, ts, nil
 	if state.selected == k then state.selected = nil end
 	InvalidateSorted()
 	Changed()
@@ -670,7 +670,8 @@ local function Command(msg)
 		if SetLevel(nm, tonumber(lv)) then
 			Say("Level set: " .. nm .. " is now " .. lv)
 		else
-			Say("no page for " .. nm .. " in the book")
+			Say(FindRecord(nm) and ("Could not change the page for " .. nm .. ".")
+				or ("no page for " .. nm .. " in the book"))
 		end
 		return
 	elseif cmd == "note" then
@@ -679,7 +680,8 @@ local function Command(msg)
 		if WriteNote(nm, text) then
 			Say("Margin note added for " .. nm)
 		else
-			Say("no page for " .. nm .. " in the book")
+			Say(FindRecord(nm) and ("Could not change the page for " .. nm .. ".")
+				or ("no page for " .. nm .. " in the book"))
 		end
 		return
 	elseif cmd == "forgive" then
@@ -688,7 +690,8 @@ local function Command(msg)
 		if Forgive(nm) then
 			Say("Struck from the book: " .. nm)
 		else
-			Say("no page for " .. nm .. " in the book")
+			Say(FindRecord(nm) and ("Could not change the page for " .. nm .. ".")
+				or ("no page for " .. nm .. " in the book"))
 		end
 		return
 	elseif cmd == "list" then
@@ -724,7 +727,7 @@ local function Command(msg)
 		Say("/bog add - write your current target in the book")
 		Say("/bog note <name> <text> - add a margin note")
 		Say("/bog level <name> 1-5 - set the level by hand")
-		Say("/bog forgive <name> - tear out the page (final, synced)")
+		Say("/bog forgive <name> - remove this page and older copies from the guild book")
 		Say("/bog list - the worst offenders, worst first")
 		Say("/bog sync - share the whole book with the guild")
 		return

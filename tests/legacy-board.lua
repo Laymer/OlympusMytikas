@@ -96,6 +96,13 @@ local function pages()
     expect(nil,"?","Unknown",false)
     expect("nil","?","Unknown",false)
     for i=1,5 do expect(i,tostring(i),om.BigBook.Levels[i].name,true) end
+    local confirm
+    om.UI.Confirm = function(_, action) confirm = action.run end
+    view:ShowDetail(rec)
+    view.Detail.Delete:GetScript("OnClick")(view.Detail.Delete)
+    local newer = assert(om.BigBook.Add({name=rec.name,level=2,reason="Newer"}))
+    assert(confirm)()
+    assert(om.BigBook.Find(rec.name) == newer, "late confirmation deleted a replacement report")
     assert(#errors == 0, table.concat(errors,"\n"))
 end
 

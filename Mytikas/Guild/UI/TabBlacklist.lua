@@ -831,10 +831,9 @@ local function Build(panel)
   detail.Delete = W.Button(detail, "Delete entry", function()
     local rec = FindPage(view.detailKey)
     if not rec then return end
-    UI.Confirm("Delete " .. rec.name .. " from the book? The entry is removed for everyone and cannot come back.",
+    UI.Confirm("Delete " .. rec.name .. " from the book? This removes the report and older copies for everyone. Newer reports stay.",
       { run = function()
-          book.Forgive(rec.name)
-          view:CloseDetail()
+          if FindPage(rec.name) == rec and book.Forgive(rec.name) then view:CloseDetail() end
           view:Refresh()
         end }, "Delete entry", true)
   end, 108, { small = true })

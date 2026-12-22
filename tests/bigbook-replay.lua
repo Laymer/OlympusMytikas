@@ -34,7 +34,7 @@ local function drain()
     return wire
 end
 
-local function login(saved, allowed)
+local function login(saved, allowed, beforeLogin)
     BigBookDB, access, changes, sent, timers, messages = saved, allowed ~= false, 0, {}, {}, {}
     local om = {
         HasGuildAccess = function() return access end,
@@ -42,6 +42,7 @@ local function login(saved, allowed)
         Say = function(text) messages[#messages + 1] = text end,
     }
     assert(loadfile("Mytikas/BigBook.lua"))("Mytikas", om)
+    if beforeLogin then beforeLogin(om.BigBook) end
     event(nil, "PLAYER_LOGIN")
     return om.BigBook
 end
@@ -136,6 +137,13 @@ access = false
 assert(#drain() == 1, "queued records sent after access loss")
 assert(#login("broken").Sorted() == 0)
 
+-- The first slash command can precede PLAYER_LOGIN.
+book = login({records={false, {name="Legacy"}}}, true, function(early)
+    early.Command("list")
+    assert(#early.Sorted() == 1 and early.Find("Legacy").level == 1)
+end)
+assert(#drain() == 1)
+
 -- Rapid clicks may share a clock tick. Explicitly stale edits must never
 -- delete or broadcast, including through the bulk clear command.
 book = login()
@@ -148,5 +156,13 @@ assert(book.Receive(report("101")))
 assert(not book.Forgive("Sample") and not book.SetLevel("Sample", 3))
 book.Command("clear yes")
 assert(book.Find("Sample").ts == "101" and #drain() == 0)
+
+-- Repeated local actions crossing the millisecond boundary still advance.
+function GetTime() return 1.999 end
+book = login()
+assert(book.Add({name="Sample", level=2}))
+assert(book.SetLevel("Sample", 3))
+assert(book.SetLevel("Sample", 1))
+assert(book.Forgive("Sample") and #drain() == 4)
 
 print("bigbook-replay: OK (ordering, reload, legacy repair, permissions and BOG1)")
