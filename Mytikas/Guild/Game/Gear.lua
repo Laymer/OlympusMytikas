@@ -461,7 +461,7 @@ function GameGear.ItemStats(item, strict)
   if ns.AnySecret(name, link) then return nil end
   local getStats = StatsFunction()
   local raw = getStats and ns.Try(getStats, type(link) == "string" and link or key)
-  if ns.IsSecret(raw) or strict and type(raw) ~= "table" then return nil end
+  if ns.IsRestricted(raw) or strict and type(raw) ~= "table" then return nil end
   local stats = {}
   for k, v in pairs(type(raw) == "table" and raw or {}) do
     if ns.AnySecret(k, v) then return nil end
@@ -492,17 +492,9 @@ end
 local function TooltipLines(itemID)
   local byID = C_TooltipInfo and rawget(C_TooltipInfo, "GetItemByID")
   if byID then
-    local data = ns.Try(byID, itemID)
-    if ns.IsSecret(data) then return nil, true end
-    if type(data) == "table" and type(data.lines) == "table" then
-      local lines = {}
-      for _, line in ipairs(data.lines) do
-        local text = type(line) == "table" and line.leftText or nil
-        if ns.IsSecret(text) then return nil, true end
-        if type(text) == "string" then lines[#lines + 1] = text end
-      end
-      return #lines > 0 and lines or nil
-    end
+    local lines, secret = ns.GearProbe.TooltipData(ns.Try(byID, itemID))
+    if secret then return nil, true end
+    if lines then return #lines > 0 and lines or nil end
   end
   local lines, _, secret = ns.GearProbe.TooltipLines("item:" .. itemID)
   if secret then return nil, true end

@@ -256,22 +256,34 @@ function GearProbe.CraftProbe()
   if #unresolved > 0 then Say("craftprobe: not resolved: " .. table.concat(unresolved, ", ")) end
 end
 
--- Left texts of the tooltip of link: { string } (secret ones left out), the path used ("C_TooltipInfo",
--- "GameTooltip" or nil) and whether a secret line was left out
+-- Both C_TooltipInfo item paths can return restricted data, line lists or rows.
+-- Never use a partial tooltip for requirements or enchant comparisons.
+function GearProbe.TooltipData(data)
+  if ns.IsRestricted(data) then return {}, true end
+  if type(data) ~= "table" then return nil end
+  local rows = data.lines
+  if ns.IsRestricted(rows) then return {}, true end
+  if type(rows) ~= "table" then return nil end
+  local lines = {}
+  for _, line in ipairs(rows) do
+    if ns.IsRestricted(line) then return {}, true end
+    local text = type(line) == "table" and line.leftText
+    if ns.IsSecret(text) then return {}, true end
+    if type(text) == "string" then lines[#lines + 1] = text end
+  end
+  return lines, false
+end
+
+-- Left texts of the tooltip of link, the path used ("C_TooltipInfo", "GameTooltip" or nil)
+-- and whether the client restricted the tooltip
 local scanTip
 function GearProbe.TooltipLines(link)
-  local lines, secret = {}, false
   local info = C_TooltipInfo and rawget(C_TooltipInfo, "GetHyperlink")
   if info then
-    local data = ns.Try(info, link)
-    if type(data) == "table" and type(data.lines) == "table" then
-      for _, line in ipairs(data.lines) do
-        local text = type(line) == "table" and line.leftText
-        if ns.IsSecret(text) then secret = true elseif type(text) == "string" then lines[#lines + 1] = text end
-      end
-      return lines, "C_TooltipInfo", secret
-    end
+    local lines, secret = GearProbe.TooltipData(ns.Try(info, link))
+    if lines then return lines, "C_TooltipInfo", secret end
   end
+  local lines, secret = {}, false
   if not scanTip then
     scanTip = ns.CreateFrame("GameTooltip", "GuildyScanTooltip", nil, "GameTooltipTemplate")
   end
