@@ -16,7 +16,12 @@ local FindPage = book.Find
 
 local function LevelLook(level)
   local def = book.Levels[level]
-  return def.rgb, def.name
+  if def then return def.rgb, def.name end
+  -- Legacy pages can carry a level outside 1..5 (older saves stored it unclamped,
+  -- or not at all). Show it in a neutral grey with an honest label rather than
+  -- dying on the unknown level: the row prints the record's own number beside
+  -- this name, so the page stays readable and is not mistaken for a rated one.
+  return ink.muted, "Unknown"
 end
 
 local function BlInk(text, c)
