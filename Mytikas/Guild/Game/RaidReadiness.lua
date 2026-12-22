@@ -82,7 +82,7 @@ local HIT = {
 }
 
 local function Field(t, key)
-  if type(t) ~= "table" or ns.IsSecret(t) then return nil end
+  if type(t) ~= "table" or ns.IsRestricted(t) then return nil end
   local v = t[key]
   if ns.IsSecret(v) then return nil end
   return v
@@ -94,7 +94,10 @@ local function NodeValue(node)
   local config = ns.Try(Field(talents, "GetActiveConfigID"))
   if type(config) ~= "number" or ns.IsSecret(config) then return nil end
   local info = ns.Try(Field(traits, "GetNodeInfo"), config, node[1])
-  local entry = Field(Field(info, "activeEntry"), "entryID") or Field(Field(info, "entryIDs"), 1)
+  if type(info) ~= "table" or ns.IsRestricted(info) then return nil end
+  local active = info.activeEntry
+  if ns.IsRestricted(active) then return nil end
+  local entry = Field(active, "entryID") or Field(Field(info, "entryIDs"), 1)
   if type(entry) ~= "number" then return nil end
   local definition = Field(ns.Try(Field(traits, "GetEntryInfo"), config, entry), "definitionID")
   if type(definition) ~= "number" then return nil end

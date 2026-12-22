@@ -52,14 +52,14 @@ end
 -- A function of a C_ namespace, nil when there is none
 local function Api(space, name)
   local t = rawget(_G, space)
-  if type(t) ~= "table" or ns.IsSecret(t) then return nil end
+  if type(t) ~= "table" or ns.IsRestricted(t) then return nil end
   local fn = rawget(t, name)
   return type(fn) == "function" and fn or nil
 end
 
--- t[key] of a table that is not secret, nil else; the value may itself be secret
+-- t[key] of a readable table, nil otherwise. The field may itself be secret.
 local function Field(t, key)
-  if type(t) ~= "table" or ns.IsSecret(t) then return nil end
+  if type(t) ~= "table" or ns.IsRestricted(t) then return nil end
   return t[key]
 end
 
@@ -81,9 +81,17 @@ end
 
 -- The entry ID of a node: its active entry, else its first
 local function EntryOf(node)
-  local entry = Field(Field(node, "activeEntry"), "entryID")
-  if type(entry) ~= "number" or ns.IsSecret(entry) then entry = Field(Field(node, "entryIDs"), 1) end
-  return type(entry) == "number" and not ns.IsSecret(entry) and entry or nil
+  local active = Field(node, "activeEntry")
+  if ns.IsRestricted(active) then return nil, true end
+  local entry = Field(active, "entryID")
+  if ns.IsSecret(entry) then return nil, true end
+  if type(entry) ~= "number" then
+    local ids = Field(node, "entryIDs")
+    if ns.IsRestricted(ids) then return nil, true end
+    entry = Field(ids, 1)
+    if ns.IsSecret(entry) then return nil, true end
+  end
+  return type(entry) == "number" and entry or nil
 end
 
 -- The subtree a node belongs to: an ID, nil without one, nil, true when secret
@@ -92,10 +100,11 @@ local function SubTreeOf(configID, node)
   if ns.IsSecret(sub) then return nil, true end
   if type(sub) == "number" and sub ~= 0 then return sub end
   local entryInfo = Api("C_Traits", "GetEntryInfo")
-  local entry = EntryOf(node)
+  local entry, hidden = EntryOf(node)
+  if hidden then return nil, true end
   if not (entryInfo and entry) then return nil end
   local info = ns.Try(entryInfo, configID, entry)
-  if ns.IsSecret(info) then return nil, true end
+  if ns.IsRestricted(info) then return nil, true end
   sub = Field(info, "subTreeID")
   if ns.IsSecret(sub) then return nil, true end
   return type(sub) == "number" and sub ~= 0 and sub or nil
@@ -114,18 +123,18 @@ local function ReadConfig(configID)
   if not (getConfig and getNodes and getNode) or type(configID) ~= "number" or ns.IsSecret(configID) then return nil end
   local info = ns.Try(getConfig, configID)
   local treeIDs = Field(info, "treeIDs")
-  if type(treeIDs) ~= "table" or ns.IsSecret(treeIDs) then return nil end
+  if type(treeIDs) ~= "table" or ns.IsRestricted(treeIDs) then return nil end
   local read = { info = info, trees = {}, subs = {}, subOrder = {} }
   for i, treeID in ipairs(treeIDs) do
     if ns.IsSecret(treeID) then return nil end
     local nodes = ns.Try(getNodes, treeID)
-    if type(nodes) ~= "table" or ns.IsSecret(nodes) then return nil end
+    if type(nodes) ~= "table" or ns.IsRestricted(nodes) then return nil end
     local tree = { id = treeID, ranks = 0, nodes = {}, nodeIDs = nodes }
     read.trees[i] = tree
     for _, nodeID in ipairs(nodes) do
       if ns.IsSecret(nodeID) then return nil end
       local node = ns.Try(getNode, configID, nodeID)
-      if ns.IsSecret(node) then return nil end
+      if ns.IsRestricted(node) then return nil end
       if type(node) == "table" then
         local ranks, secret = NodeRanks(node)
         if secret then return nil end
@@ -230,7 +239,7 @@ end
 local function SpecNames(classID)
   if type(classID) ~= "number" or ns.IsSecret(classID) then return nil end
   local ids = ns.Try(Api("C_SpecializationInfo", "GetSpecIDs"), classID)
-  if type(ids) ~= "table" or ns.IsSecret(ids) or #ids ~= 3 then return nil end
+  if type(ids) ~= "table" or ns.IsRestricted(ids) or #ids ~= 3 then return nil end
   local byID = rawget(_G, "GetSpecializationInfoByID") or Api("C_SpecializationInfo", "GetSpecializationInfoByID")
   if not byID then return nil end
   local names = {}
@@ -339,7 +348,7 @@ end
 -- with a target that was inspected, the inspect config: config fields, trees with node count and ranks,
 -- the first nodes' fields and their entries', and what Guildy reads from it
 local function Show(value, depth)
-  if ns.IsSecret(value) then return "<secret>" end
+  if ns.IsRestricted(value) then return "<secret>" end
   if type(value) ~= "table" then return tostring(value) end
   if (depth or 0) > 0 then return "{…}" end
   local keys = {}
@@ -388,7 +397,7 @@ local function ProbeConfig(label, configID)
       local posX = node.posX
       if ns.IsSecret(posX) or type(posX) ~= "number" then posX = nil end
       local groupIDs = node.groupIDs
-      if ns.IsSecret(groupIDs) or type(groupIDs) ~= "table" then groupIDs = {} end
+      if ns.IsRestricted(groupIDs) or type(groupIDs) ~= "table" then groupIDs = {} end
       for _, g in ipairs(groupIDs) do
         if not ns.IsSecret(g) then
           local s = groups[g] or { n = 0, r = 0 }
@@ -400,8 +409,8 @@ local function ProbeConfig(label, configID)
       if posX then xs[posX] = (xs[posX] or 0) + ranks end
       local entry = EntryOf(node)
       local entryData = entry and entryInfo and ns.Try(entryInfo, configID, entry)
-      local cost = entryData and type(entryData.entryCost) == "table" and entryData.entryCost[1]
-      local cid = type(cost) == "table" and cost.ID or "-"
+      local cost = Field(Field(entryData, "entryCost"), 1)
+      local cid = Field(cost, "ID") or "-"
       if not ns.IsSecret(cid) then
         local s = costs[cid] or { n = 0, r = 0 }
         s.n, s.r = s.n + 1, s.r + ranks
@@ -423,7 +432,7 @@ local function ProbeConfig(label, configID)
     P(("%s: entry cost currency %s"):format(label, table.concat(parts, "  ")))
     local currencies = ns.Try(Api("C_Traits", "GetTreeCurrencyInfo"), configID, tree.id, false)
     P(("%s: tree currencies %s"):format(label, Show(currencies)))
-    if type(currencies) == "table" then
+    if type(currencies) == "table" and not ns.IsRestricted(currencies) then
       for _, c in ipairs(currencies) do P(("%s:   currency %s"):format(label, Show(c))) end
     end
   end

@@ -343,46 +343,58 @@ Board.MANAGER_RANK = "Valar"
 Board.DENIED = "only the guild master or " .. Board.MANAGER_RANK ..
 	" can remove entries or clear what the bank owes"
 
--- RankOf walks the whole roster, and it runs once per synced row via
--- CanManage(sender) during a digest - a 100-row burst would otherwise
--- scan the roster 100 times. A small TTL cache keyed by the name asked
--- covers a whole burst; "" remembers a name that is not on the roster.
+-- Forever sends both "First Last" and "First-Last". A local realm suffix
+-- can also look like a surname. Check both readings against the entire roster
+-- and grant authority only when exactly one row matches.
+function Board.SenderKeys(name, realm)
+	if Secret(name) or type(name) ~= "string" or not name:find("%S") then return nil end
+	name = ns.Names.Lower(name)
+	local stem, suffix = name:match("^(.+)%-([^%-]+)$")
+	local alias
+	if suffix == realm then alias = stem:gsub("%-", " ", 1) end
+	if not name:find(" ", 1, true) then name = name:gsub("%-", " ", 1) end
+	return name, alias
+end
+
+-- Cache the result for a digest burst. Guild and roster events clear the cache.
 local rankOfCache, rankOfCacheAt = {}, 0
 Board.RankOf = function(name)
-	if type(name) ~= "string" or name == "" then return nil end
+	local realm = ns.Names.Lower(Realm())
+	local key, alias = Board.SenderKeys(name, realm)
+	if not key then return nil end
 	if type(GetNumGuildMembers) ~= "function" or type(GetGuildRosterInfo) ~= "function" then return nil end
 	local now = Mono()
 	if now - rankOfCacheAt > 10 then rankOfCache, rankOfCacheAt = {}, now end
-	local hit = rankOfCache[name]
-	if hit ~= nil then
-		if hit.r == "" then return nil end
-		return hit.r, hit.i
-	end
-	local ok, count = pcall(GetNumGuildMembers)
-	if not ok or Secret(count) then return nil end
-	count = tonumber(count)
-	if not count or count < 1 or count > 5000 then return nil end
+	local cacheKey = realm .. "|" .. name
+	local hit = rankOfCache[cacheKey]
+	if hit then return hit.r, hit.i end
+	local count = Num(Ask(GetNumGuildMembers), 1, 5000)
+	if not count then return nil end
+	local found = {}
 	for i = 1, count do
-		local good, member, rankName, rankIndex = pcall(GetGuildRosterInfo, i)
-		if good and not Secret(member, rankName, rankIndex) and SameName(member, name) then
-			rankOfCache[name] = { r = rankName, i = tonumber(rankIndex) }
-			return rankName, tonumber(rankIndex)
+		local ok, member, rank, index = pcall(GetGuildRosterInfo, i)
+		if not ok then return nil end
+		local full, alternate = Board.SenderKeys(member, realm)
+		if not full then return nil end
+		if full == key or full == alias or (alternate and (alternate == key or alternate == alias)) then
+			if found.r or Secret(rank, index) or type(rank) ~= "string" or not rank:find("%S")
+				or type(index) ~= "number" or not Num(index, 0, 9) then return nil end
+			found.r, found.i = rank, index
 		end
 	end
-	rankOfCache[name] = { r = "" }
-	return nil
+	rankOfCache[cacheKey] = found
+	return found.r, found.i
 end
 
--- With no name this checks this character; with a sender name it checks that sender's guild rank.
--- Anything unreadable fails closed.
-Board.CanManage = function(name)
+-- A remote message never inherits this character's rank, even on a leader's client.
+function Board.CanManageSender(sender)
 	if not ns.HasGuildAccess() then return false end
-	if name and name ~= "" and not SameName(name, MyName()) then
-		local rankName, rankIndex = Board.RankOf(name)
-		if not rankName and not rankIndex then return false end
-		if rankIndex == 0 then return true end
-		return type(rankName) == "string" and rankName:lower() == Board.MANAGER_RANK:lower()
-	end
+	local rank, index = Board.RankOf(sender)
+	return index == 0 or (rank ~= nil and rank:lower() == Board.MANAGER_RANK:lower())
+end
+
+function Board.CanManage(...)
+	if select("#", ...) > 0 then return Board.CanManageSender(...) end
 	return ns.HasLeadershipAccess()
 end
 
@@ -403,6 +415,29 @@ local DEFAULTS = {
 	minimap = true,
 	minimapAngle = 210,
 }
+
+-- Keep valid entries on both sides of a hole in a legacy list. The length
+-- operator alone can stop at the first gap and lose an existing claim.
+function Board.RepairList(list, claims)
+	if type(list) ~= "table" then return {} end
+	local keys, highest, valid = {}, 0, true
+	for k, value in pairs(list) do
+		local name = value
+		if claims then name = type(value) == "table" and value.name end
+		if type(k) == "number" and k > 0 and k % 1 == 0
+			and type(name) == "string" and name:find("%S") then
+			keys[#keys + 1] = k
+			highest = math.max(highest, k)
+		else
+			valid = false
+		end
+	end
+	if valid and #keys == highest then return list end
+	table.sort(keys)
+	local result = {}
+	for i, k in ipairs(keys) do result[i] = list[k] end
+	return result
+end
 
 local function Init()
 	if type(KillOnSightDB) ~= "table" then KillOnSightDB = {} end
@@ -480,9 +515,15 @@ local function Init()
 		local entries = type(scope) == "table" and type(scope.entries) == "table" and scope.entries or nil
 		if entries then
 			for _, e in pairs(entries) do
-				if type(e) == "table" and not e.paid and not e.refunded and not e.refundDue then
-					if (tonumber(e.want) or 0) > DEFAULT_REWARD then e.want = DEFAULT_REWARD end
-					if (tonumber(e.funded) or 0) > DEFAULT_REWARD then e.funded = DEFAULT_REWARD end
+				if type(e) == "table" then
+					-- The migration flags predate the lists, including on settled rows.
+					e.stamp = tonumber(e.stamp) or 0
+					e.victims = Board.RepairList(e.victims, false)
+					e.claims = Board.RepairList(e.claims, true)
+					if not e.paid and not e.refunded and not e.refundDue then
+						if (tonumber(e.want) or 0) > DEFAULT_REWARD then e.want = DEFAULT_REWARD end
+						if (tonumber(e.funded) or 0) > DEFAULT_REWARD then e.funded = DEFAULT_REWARD end
+					end
 				end
 			end
 		end
@@ -491,8 +532,13 @@ local function Init()
 	return db
 end
 
-local function DB()
-	if not db then Init() end
+local function DB(reload)
+	-- SavedVariables are account-wide. Defer migration until guild identity
+	-- is available and never expose the cached board to an unrelated alt.
+	if not ns.HasGuildAccess() then
+		return setmetatable({scopes = {}, bank = {}}, {__index = DEFAULTS})
+	end
+	if reload or not db then Init() end
 	return db
 end
 
@@ -508,7 +554,12 @@ ns.SetEnabled = function(on)
 	end
 	ns.warned = {}
 	MapLib.pinDirty = true
-	if not on then pcall(MapLib.Release, nil) end
+	if not on then
+		Board.DiscardPending()
+		pcall(MapLib.Release, nil)
+	elseif Board.PrepareScope then
+		Board.PrepareScope()
+	end
 	if ns.RefreshMarks then pcall(ns.RefreshMarks) end
 	return on
 end
@@ -539,7 +590,9 @@ end
 
 local QueueRefreshMarks -- forward: the coalesced rescan lives with the
                         -- nameplate events further down the file
+local kosNameMapCache, kosNameMapAt = nil, 0
 local function Bump(entry)
+	kosNameMapCache = nil
 	clock = clock + 1
 	entry.stamp = clock
 	DB().clock = clock
@@ -574,6 +627,7 @@ end
 local function AddClaim(entry, name, at)
 	name = Clean(name, MAX_NAME)
 	if name == "" then return false end
+	entry.claims = Board.RepairList(entry.claims, true)
 	for i = 1, #entry.claims do
 		if entry.claims[i].name == name then
 			entry.claims[i].at = at
@@ -668,8 +722,8 @@ end
 -- When an unclaimed bounty has to go back. A claim stops the clock: the money is owed to the killer
 -- from then on, and only a human paying him (or /kos refund) settles it. Once the refund is decided
 -- it has no clock left: it waits for a human, not for a date.
-local function RefundDue(e)
-	if not e or e.paid or e.refunded or e.refundDue then return nil end
+local function RefundDue(e, checkExpiry)
+	if not e or e.paid or e.refunded or (e.refundDue and not checkExpiry) then return nil end
 	if (tonumber(e.funded) or 0) <= 0 then return nil end
 	if e.claims and #e.claims > 0 then return nil end
 	local days = tonumber(e.refundDays) or tonumber(DB().refundDays) or 0
@@ -710,12 +764,20 @@ end
 -- E rows carry the money and the trust state as they are: funded > 0 means a member asked for a live
 -- bounty, and field 23 says whether a manager has cleared that member's debt. A plain name (funded =
 -- 0) reaches every client as a name only, so nobody can see a payable bounty that was not requested.
-local function RowFor(e, quiet)
+local function RowFor(e, quiet, omitClearance)
 	local victims, claims = {}, {}
-	for i = 1, #e.victims do victims[i] = Clean(e.victims[i], 24) end
-	for i = 1, #e.claims do
-		local c = e.claims[i]
-		claims[i] = Clean(c.name, 24) .. "@" .. tostring(math.floor(tonumber(c.at) or 0))
+	-- A legacy or hand-edited entry may carry no table here: the row still has to
+	-- build, so a field that is not a table reads as empty and the broadcast survives.
+	if type(e.victims) == "table" then
+		for i = 1, #e.victims do victims[i] = Clean(e.victims[i], 24) end
+	end
+	if type(e.claims) == "table" then
+		for i = 1, #e.claims do
+			local c = e.claims[i]
+			if type(c) == "table" and type(c.name) == "string" and c.name:find("%S") then
+				claims[#claims + 1] = Clean(c.name, 24) .. "@" .. tostring(math.floor(tonumber(c.at) or 0))
+			end
+		end
 	end
 	return table.concat({
 		"E", e.guid, tostring(math.floor(tonumber(e.stamp) or 0)),
@@ -730,7 +792,7 @@ local function RowFor(e, quiet)
 		Clean(e.paidTo, 24) or "", tostring(math.floor(tonumber(e.paidAt) or 0)),
 		Clean(e.refundedTo, 24) or "", tostring(math.floor(tonumber(e.refundedAt) or 0)),
 		tostring(math.floor(tonumber(e.refundDays) or (DB().refundDays or 0))),
-		e.paidUp and "1" or "0",
+		(e.paidUp and not omitClearance) and "1" or "0",
 		-- last known spot: map, tenths of a percent x/y, when, exact or nearby
 		e.spot and tostring(math.floor(tonumber(e.spot.map) or 0)) or "0",
 		e.spot and tostring(math.floor(tonumber(e.spot.x) or 0)) or "0",
@@ -742,8 +804,8 @@ local function RowFor(e, quiet)
 		-- An expired layer is not sent at all: old clients have no TTL and would show it forever.
 		ns.LayerFresh(e) and ns.LayerWire(e.klayer) or "",
 		-- 1.2.2: when and by whom a member's debt was marked paid up, for the ledger history
-		tostring(math.floor(tonumber(e.clearedAt) or 0)),
-		Clean(e.clearedBy, 24) or "",
+		omitClearance and "0" or tostring(math.floor(tonumber(e.clearedAt) or 0)),
+		omitClearance and "" or Clean(e.clearedBy, 24),
 		-- 1.2.2: a fresh add carries its own birth stamp. A deletion outranks every old copy of
 		-- a row, so only this mark can bring a deleted name back.
 		tostring(math.floor(tonumber(e.reborn) or 0)),
@@ -893,8 +955,31 @@ local function CanSend()
 	return Ask(IsInGuild) == true
 end
 
-local function QueueParts(payload, urgent, target)
+local parts = {}
+function Board.DiscardPending()
+	for _, out in ipairs({ Board.liveReports, queue, Board.snapshot }) do
+		for i = #out, 1, -1 do out[i] = nil end
+	end
+	backoff, backoffAt = 0, 0
+	Board.transferScope = nil
+	kosNameMapCache = nil
+	parts = {}
+end
+
+function Board.CheckScope()
+	local scope = Scope()
+	if Board.transferScope and Board.transferScope ~= scope then Board.DiscardPending() end
+	Board.transferScope = scope
+end
+
+local function QueueParts(payload, urgent, target, managerOnly)
+	if not CanSend() then return end
+	Board.CheckScope()
 	local out = target or queue
+	-- Keep the permission on every fragment and every retry, outside the wire text.
+	local function append(text)
+		out[#out + 1] = managerOnly and { text = text } or text
+	end
 	if payload == "H" or payload == "Q" then
 		for i = 1, #out do if out[i] == payload then return end end
 	end
@@ -905,7 +990,7 @@ local function QueueParts(payload, urgent, target)
 	-- The receiver refuses to file a chunk set with more than 40 parts, so a large payload is sent
 	-- as several sets and rows are never split across two of them.
 	if #payload <= MSG_MAX then
-		out[#out + 1] = payload
+		append(payload)
 		if urgent then backoff, backoffAt = 0, 0 end
 		return
 	end
@@ -934,7 +1019,7 @@ local function QueueParts(payload, urgent, target)
 		local count = math.ceil(#block / CHUNK)
 		for i = 1, #block, CHUNK do
 			local index = math.floor((i - 1) / CHUNK) + 1
-			out[#out + 1] = ("C%d:%d:%d:%s"):format(cid, index, count, block:sub(i, i + CHUNK - 1))
+			append(("C%d:%d:%d:%s"):format(cid, index, count, block:sub(i, i + CHUNK - 1)))
 		end
 	end
 	if urgent then backoff, backoffAt = 0, 0 end
@@ -959,9 +1044,18 @@ local function Pump()
 	local now = Mono()
 	if now < backoffAt then return end
 	local out = #Board.liveReports > 0 and Board.liveReports or (#queue > 0 and queue or Board.snapshot)
-	if not out[1] or not CanSend() then return end
+	if not out[1] then return end
+	Board.CheckScope()
+	if not out[1] then return end
+	if not ns.Enabled() or not DB().share then Board.DiscardPending(); return end
+	if not CanSend() then return end
 	local part = table.remove(out, 1)
-	local ok, res = pcall(SendFn(), PREFIX, part, "GUILD")
+	local text = part
+	if type(part) == "table" then
+		if not Board.CanManage() then return end
+		text = part.text
+	end
+	local ok, res = pcall(SendFn(), PREFIX, text, "GUILD")
 	if ok and (res == nil or res == true or res == 0) then
 		stats.sent = stats.sent + 1
 		backoff = 0
@@ -982,15 +1076,31 @@ local function Pump()
 	end
 end
 
+-- A member may forward a kill or sighting without asserting a manager's
+-- clearance. Manual refunds travel only from managers. Automatic expiry
+-- remains verifiable from the original deposit date.
+function Board.ForSend(entry, quiet)
+	local due = entry.refundDue and RefundDue(entry, true)
+	local refund = entry.refunded or (entry.refundDue and not (due and Clock() >= due))
+	local clearance = entry.paidUp or (tonumber(entry.clearedAt) or 0) > 0
+	if refund or clearance then
+		if Board.CanManage() then return RowFor(entry, quiet), true end
+		if refund then return nil end
+	end
+	return RowFor(entry, quiet, clearance), false
+end
+
 local function Broadcast(entry, quiet)
 	if not CanSend() then return false end
-	QueueParts(RowFor(entry, quiet), false)
+	local row, managerOnly = Board.ForSend(entry, quiet)
+	if not row then return false end
+	QueueParts(row, false, nil, managerOnly)
 	return true
 end
 
 local function BroadcastRemoval(guid)
 	if not CanSend() then return false end
-	QueueParts("R~" .. guid .. "~" .. tostring(clock), false)
+	QueueParts("R~" .. guid .. "~" .. tostring(clock), false, nil, true)
 	return true
 end
 
@@ -1034,7 +1144,7 @@ function Board.RecordAudit(rec)
 end
 
 function Board.ApplyAudit(rec, sender)
-	if not Board.CanManage(sender) then return false end
+	if not Board.CanManageSender(sender) then return false end
 	return Board.RecordAudit(rec)
 end
 
@@ -1044,7 +1154,7 @@ function Board.Audit(action, who, target, detail)
 		target = Clean(target or "", MAX_NAME), detail = Clean(detail, 80) }
 	if rec.who == "" or rec.target == "" then return nil end
 	Board.RecordAudit(rec)
-	if Board.CanManage() and CanSend() then QueueParts(Board.AuditRow(rec), false) end
+	if Board.CanManage() and CanSend() then QueueParts(Board.AuditRow(rec), false, nil, true) end
 	return rec
 end
 
@@ -1367,7 +1477,7 @@ end
 -- way. The ledger key makes a repeated or replayed row harmless.
 function Board.BoardCredit(rec)
 	if not Board.ApplyBoardCredit(rec) then return false end
-	if CanSend() then QueueParts(Board.BoardRow(rec), false) end
+	if CanSend() then QueueParts(Board.BoardRow(rec), false, nil, rec.kind == "P") end
 	return true
 end
 
@@ -1491,7 +1601,11 @@ function Board.PastPrize()
 end
 
 function Board.ApplyBoardPaid(rec, sender)
-	if not Board.CanManage(sender) then return false, Board.DENIED end
+	if not Board.CanManageSender(sender) then return false, Board.DENIED end
+	return Board.RecordBoardPaid(rec)
+end
+
+function Board.RecordBoardPaid(rec)
 	if type(rec) ~= "table" then return false end
 	local who = Clean(rec.who or "", MAX_NAME)
 	local at = math.floor(tonumber(rec.at) or 0)
@@ -1556,9 +1670,9 @@ function Board.BoardPaid(who, by)
 	end
 	local rec = { kind = "P", who = target.who, by = Clean(by or MyName(), MAX_NAME),
 		month = month, at = Clock() }
-	if not Board.ApplyBoardPaid(rec, MyName()) then return false, "that prize was already recorded as paid" end
+	if not Board.RecordBoardPaid(rec) then return false, "that prize was already recorded as paid" end
 	Board.Audit("P", rec.by, target.who, Money(amount) .. " for " .. month)
-	if CanSend() then QueueParts(Board.BoardRow(rec), false) end
+	if CanSend() then QueueParts(Board.BoardRow(rec), false, nil, rec.kind == "P") end
 	Say("%s handed %s the %s prize pool for %d kill%s.",
 		rec.by, target.who, Money(amount), target.count,
 		target.count == 1 and "" or "s")
@@ -2893,13 +3007,16 @@ local function SendDigest(urgent)
 		return true
 	end
 	local s = Store()
-	local rows, now = {}, Clock()
+	local rows, decisions, now = {}, {}, Clock()
 	for i = 1, recent do QueueParts(DeathRow(deaths[i]), urgent, Board.snapshot) end
 	for i = recent + 1, math.min(#deaths, DIGEST_DEATHS) do rows[#rows + 1] = DeathRow(deaths[i]) end
 	for _, e in pairs(s.entries) do
-		if not Board.Expired(e, now) then rows[#rows + 1] = RowFor(e, true) end
+		if not Board.Expired(e, now) then
+			local row, managerOnly = Board.ForSend(e, true)
+			local dest = managerOnly and decisions or rows
+			if row then dest[#dest + 1] = row end
+		end
 	end
-	for guid, stamp in pairs(s.removed) do rows[#rows + 1] = "R~" .. guid .. "~" .. tostring(stamp) end
 	-- the monthly credits and the payment travel too, so a member who installs mid-month sees the
 	-- same ranking, the same prize pool and the same settlement
 	local board = s.board or {}
@@ -2908,20 +3025,23 @@ local function SendDigest(urgent)
 		rows[#rows + 1] = Board.BoardRow({ kind = "C", who = rec.who, target = rec.target,
 			tname = rec.tname, amount = rec.amount, at = rec.at })
 	end
-	if board.award and board.award.who and board.award.who ~= "" then
-		rows[#rows + 1] = Board.BoardRow({ kind = "P", who = board.award.who,
-			by = board.award.by, month = board.award.month, at = board.award.at })
-	end
-	-- The audit travels to managers only, so a late-joining officer sees who did what too.
+	if #rows > 0 then QueueParts(table.concat(rows, ";"), urgent, Board.snapshot) end
+	-- Keep decisions separate so losing rank never interrupts ordinary reports.
 	if Board.CanManage() then
+		for guid, stamp in pairs(s.removed) do
+			decisions[#decisions + 1] = "R~" .. guid .. "~" .. tostring(stamp)
+		end
+		if board.award and board.award.who and board.award.who ~= "" then
+			decisions[#decisions + 1] = Board.BoardRow({ kind = "P", who = board.award.who,
+				by = board.award.by, month = board.award.month, at = board.award.at })
+		end
 		local audit = s.audit or {}
 		for i = 1, math.min(#audit, Board.AUDIT_DIGEST) do
-			rows[#rows + 1] = Board.AuditRow(audit[i])
+			decisions[#decisions + 1] = Board.AuditRow(audit[i])
 		end
+		if #decisions > 0 then QueueParts(table.concat(decisions, ";"), urgent, Board.snapshot, true) end
 	end
-	if #rows == 0 then return recent > 0 end
-	QueueParts(table.concat(rows, ";"), urgent, Board.snapshot)
-	return true
+	return #Board.snapshot > 0 or recent > 0
 end
 
 function Board.AskForUpdates(manual)
@@ -2936,6 +3056,7 @@ function Board.AskForUpdates(manual)
     for i = #queue,1,-1 do
         if queue[i] == "H" or queue[i] == "Q" then table.remove(queue,i) end
     end
+    Board.CheckScope()
     table.insert(queue,1,manual and "Q" or "H")
     if manual then backoff, backoffAt = 0, 0 end
     return true, "Waiting for guild"
@@ -3103,7 +3224,7 @@ local function KeepLocalProof(e)
 end
 
 local function ApplyEntry(remote, sender)
-	if Board.Expired(remote, Clock()) then return false end
+	if not ns.HasGuildAccess() or Board.Expired(remote, Clock()) then return false end
 	Board.MonthTerm(remote)
 	local s = Store()
 	-- A manager's delete is final. An ordinary copy of the row never brings a deleted name back,
@@ -3111,6 +3232,19 @@ local function ApplyEntry(remote, sender)
 	local tomb = tonumber(s.removed[remote.guid]) or 0
 	if tomb > 0 and (tonumber(remote.reborn) or 0) <= tomb then return false end
 	local mine = s.entries[remote.guid]
+	if not Board.CanManageSender(sender) then
+		-- Never accept a completed refund, an early refund or a modern
+		-- clearance from a regular member, even when field 31 is zero.
+		if remote.refunded then return false end
+		if remote.refundDue then
+			local due = RefundDue(mine or remote, true)
+			if not due or Clock() < due then return false end
+		end
+		remote.paidUp = remote.legacyPaidUp or false
+		remote.clearedAt, remote.clearedBy = nil, nil
+		if mine and (mine.refunded or mine.refundDue)
+			and (tonumber(remote.reborn) or 0) <= (tonumber(mine.reborn) or 0) then return false end
+	end
 	if mine and mine.kos then remote.kos = true end
 	-- A legacy row's "paid up" is an assumption from the old flat deposit, not a decision, so a
 	-- live row's debt state always wins. A row without a real clearance time (an old client's
@@ -3121,8 +3255,9 @@ local function ApplyEntry(remote, sender)
 	end
 	local fresh = mine == nil
 	if mine then
-		if remote.stamp < mine.stamp then return false end
-		if remote.stamp == mine.stamp then
+		local current = tonumber(mine.stamp) or 0
+		if remote.stamp < current then return false end
+		if remote.stamp == current then
 			-- Snapshot the fields a merge can change, so an echo of a row this client already
 			-- has is recognised as no change: no new stamp, no re-broadcast.
 			local before = {
@@ -3139,6 +3274,7 @@ local function ApplyEntry(remote, sender)
 				if merged[k] ~= v then changed = true break end
 			end
 			s.entries[remote.guid] = merged
+		kosNameMapCache = nil
 			if changed then
 				Bump(merged)
 				Broadcast(merged, true)
@@ -3157,6 +3293,7 @@ local function ApplyEntry(remote, sender)
 	remote.src = "shared"
 	KeepLocalProof(remote)
 	s.entries[remote.guid] = remote
+	kosNameMapCache = nil
 	-- A real player's row replaces the name-only stand-in for the same name, exactly as AddKill
 	-- does on the sender's client. Retire the stand-in here too, and mark it deleted, so a
 	-- delayed old copy of that stand-in cannot bring the loose name back.
@@ -3183,7 +3320,7 @@ local function ApplyEntry(remote, sender)
 end
 
 local function ApplyRemoval(row, sender)
-	if not Board.CanManage(sender) then return false end
+	if not Board.CanManageSender(sender) then return false end
 	local f = Fields(row)
 	local guid = Board.TargetID(f[2])
 	local stamp = Num(f[3], 0, 4294967295)
@@ -3195,14 +3332,13 @@ local function ApplyRemoval(row, sender)
 	-- this client (reborn newer than the delete) outranks it, so an old R row cannot erase it.
 	if mine and (tonumber(mine.reborn) or 0) > stamp then return false end
 	s.entries[guid] = nil
+	kosNameMapCache = nil
 	if stamp > (tonumber(s.removed[guid]) or -1) then s.removed[guid] = stamp end
 	MapLib.pinDirty = true
 	QueueRefreshMarks()
 	RefreshIfShown()
 	return true
 end
-
-local parts = {}
 
 -- The gquit spit claim table lives at file scope: both the "S" claim
 -- receiver (in the sync dispatch) and SpitOnLeave share it.
@@ -3220,19 +3356,6 @@ local function Handle(payload, sender)
 		if kind == "E" then
 			local entry = ParseEntry(row)
 			if entry then
-				-- A plain member's bounties, deposits and deaths still sync. Hand-overs, refunds and
-				-- debt clearances are manager decisions: only a manager's row may carry them, so one
-				-- person cannot settle a refund or wipe a requester's debt on everybody's board.
-				if not Board.CanManage(sender) then
-					entry.refunded, entry.refundedBy = nil, nil
-					entry.refundedTo, entry.refundedAt = nil, nil
-					-- A real clearance (a time and a name) is a manager decision. Without one, a
-					-- plain member is only ever relaying, so the claim and its flag are dropped;
-					-- a legacy row's paidUp assumption (no clearance time) still travels.
-					if (tonumber(entry.clearedAt) or 0) > 0 then
-						entry.paidUp, entry.clearedAt, entry.clearedBy = nil, nil, nil
-					end
-				end
 				ApplyEntry(entry, sender)
 			end
 		elseif kind == "R" then
@@ -3280,8 +3403,8 @@ local function Handle(payload, sender)
 end
 
 local function OnAddonMessage(prefix, text, dist, sender)
-	if prefix ~= PREFIX then return end
 	if Secret(prefix, text, dist, sender) then return end
+	if prefix ~= PREFIX or type(sender) ~= "string" or not sender:find("%S") then return end
 	if type(text) ~= "string" or text == "" then return end
 	if dist == "WHISPER" and text:sub(1, 2) == "I~" then
 		if ns.HandleInviteAsk then pcall(ns.HandleInviteAsk, text, sender) end
@@ -3310,6 +3433,7 @@ local function OnAddonMessage(prefix, text, dist, sender)
 	if Ask(IsInGuild) ~= true then return end
 	text = Plain(text)
 	if not text or text == "" then return end
+	Board.CheckScope()
 	local id, index, count = text:match("^C(%d+):(%d+):(%d+):")
 	if id then
 		id, index, count = tonumber(id), tonumber(index), tonumber(count)
@@ -3486,6 +3610,10 @@ end
 -- they actually handed it over.
 local function Expire(guid, why)
 	local e = Entry(guid)
+	if why == "expired" then
+		local due = RefundDue(e)
+		if not due or Clock() < due then return false end
+	elseif not Board.CanManage() then return false, Board.DENIED end
 	if not e then return false, "no entry" end
 	if e.paid then return false, "already paid" end
 	if e.refunded then return false, "already handed back" end
@@ -4227,6 +4355,11 @@ ns.FreezeBoardOrder = function()
 	end
 end
 
+-- A copy stored under an alt must respect the active board's removal.
+function Board.RemovedHere(mine, e)
+	return mine.removed[e.guid] or (type(e.name) == "string" and mine.removed["n:" .. e.name:lower()])
+end
+
 -- The permanent list is ACCOUNT-WIDE: a standing kill order follows every
 -- character. The active scope's rows come first (they are the synced ones);
 -- rows living in other scopes on this account - an alt's realm/guild scope,
@@ -4234,7 +4367,7 @@ end
 -- by the name key so the same player never shows twice.
 ns.KosList = function()
 	if not ns.HasGuildAccess() then return {} end
-	local list, seen = {}, {}
+	local list, seen, mine = {}, {}, Store()
 	for _, e in ipairs(SortedEntries()) do
 		if e.kos then
 			list[#list + 1] = e
@@ -4248,11 +4381,11 @@ ns.KosList = function()
 		local extra = {}
 		for _, s in pairs(scopes) do
 			local entries = type(s) == "table" and s.entries or nil
-			if entries and s ~= Store() then
+			if type(entries) == "table" and s ~= mine then
 				for _, e in pairs(entries) do
 					if type(e) == "table" and e.kos then
 						local key = ns.KosKey(e.name) or e.guid
-						if key and not seen[key] then
+						if key and not seen[key] and not Board.RemovedHere(mine, e) then
 							seen[key] = true
 							extra[#extra + 1] = e
 						end
@@ -4278,7 +4411,6 @@ ns.KosKey = function(value)
 	return plain ~= "" and plain or nil
 end
 
-local kosNameMapCache, kosNameMapAt = nil, 0
 ns.KosNameMap = function()
 	if not ns.HasGuildAccess() then return {} end
 	local now = Mono()
@@ -4303,7 +4435,9 @@ ns.KosNameMap = function()
 	if type(scopes) == "table" then
 		for _, s in pairs(scopes) do
 			if type(s) == "table" and s ~= mine and type(s.entries) == "table" then
-				for _, e in pairs(s.entries) do add(e) end
+				for _, e in pairs(s.entries) do
+					if type(e) == "table" and not Board.RemovedHere(mine, e) then add(e) end
+				end
 			end
 		end
 	end
@@ -4482,7 +4616,7 @@ end
 -- same flag the add box sets (wire field 37), so every guildmate receives the row and a death still
 -- never adds anybody by itself.
 function ns.MakePermanent(entry, speak)
-	if not entry then return false, "no entry" end
+	if not ns.HasGuildAccess() or not entry or Entry(entry.guid) ~= entry then return false, "no entry" end
 	local name = entry.name or ""
 	if entry.kos then
 		if speak ~= false then
@@ -4791,6 +4925,7 @@ end
 -- player is seen, AddKill folds the loose row onto his real GUID. "permanent" also puts the name on
 -- the guild's Permanent KoS page.
 function ns.AddName(name, want, reason, permanent)
+	if not ns.HasGuildAccess() then return nil end
 	name = Clean(name or "", MAX_NAME)
 	if name == "" then return nil, "no name" end
 	local s = Store()
@@ -5152,6 +5287,7 @@ local function Handler(msg)
 	end
 	if cmd == "share" then
 		DB().share = DB().share == false
+		if not DB().share then Board.DiscardPending() end
 		Say("sharing the board is now %s.", DB().share and "on" or "off")
 		return
 	end
@@ -5451,7 +5587,12 @@ local function On(event, fn)
 end
 
 frame:RegisterEvent("PLAYER_GUILD_UPDATE")
+frame:RegisterEvent("GUILD_ROSTER_UPDATE")
 frame:SetScript("OnEvent", function(self, event, ...)
+	if event == "GUILD_ROSTER_UPDATE" or event == "PLAYER_GUILD_UPDATE" then
+		rankOfCache = {}
+		if not ns.HasGuildAccess() then Board.DiscardPending() else Board.CheckScope() end
+	end
 	if event == "PLAYER_GUILD_UPDATE" and not ns.HasGuildAccess() then
 		pcall(MapLib.Release, nil)
 		pcall(RefreshMarks)
@@ -5508,8 +5649,8 @@ On("PLAYER_LOGIN", function()
 	Board.EnsurePrefix()
 end)
 
-On("PLAYER_LOGIN", function()
-	DB()
+function Board.PrepareScope()
+	if not ns.Enabled() or Board.preparedScope == Scope() then return end
 	Board.CleanScopes(Clock())
 	Board.BoardRollover(Clock())
 	-- Permanent rows are ACCOUNT-WIDE: adopt any kos rows living in OTHER
@@ -5522,7 +5663,7 @@ On("PLAYER_LOGIN", function()
 		local adopted = 0
 		for _, s in pairs(DB().scopes) do
 			local entries = type(s) == "table" and s.entries or nil
-			if entries and s ~= mine then
+			if type(entries) == "table" and s ~= mine then
 				for _, e in pairs(entries) do
 					if type(e) == "table" and e.kos and type(e.name) == "string" and e.name ~= "" then
 						local key = ns.KosKey(e.name)
@@ -5533,12 +5674,7 @@ On("PLAYER_LOGIN", function()
 								break
 							end
 						end
-						-- a delete is final: if this character has the row's
-						-- tombstone - by guid or by its hand-typed name key -
-						-- the cross-scope copy must NOT be adopted back
-						local dead = mine.removed[e.guid]
-							or (type(e.name) == "string" and mine.removed["n:" .. e.name:lower()]) or nil
-						if not dup and not dead then
+						if not dup and not Board.RemovedHere(mine, e) then
 							ns.AddName(e.name, 0, "", true)
 							adopted = adopted + 1
 						end
@@ -5550,6 +5686,12 @@ On("PLAYER_LOGIN", function()
 			Say("permanent list repaired: %d name(s) adopted from another character's board.", adopted)
 		end
 	end
+	Board.preparedScope = Scope()
+end
+
+On("PLAYER_GUILD_UPDATE", Board.PrepareScope)
+On("PLAYER_LOGIN", function()
+	Board.PrepareScope()
 	if ns.Enabled() then ShowWelcome() end
 	if type(C_Timer) == "table" and type(C_Timer.NewTicker) == "function" then
 		local live = function() return ns.Enabled() end
@@ -5662,7 +5804,7 @@ SLASH_KILLONSIGHT2 = "/killonsight"
 SlashCmdList["KILLONSIGHT"] = function(msg) Handler(msg) end
 
 ns.Handler = Handler
-ns.Init = Init
+ns.Init = function() return DB(true) end
 -- The merged shell calls this from its on/off button; KoS stands alone if it is absent.
 KillOnSight_SetEnabled = ns.SetEnabled
 KillOnSight_Enabled = ns.Enabled
