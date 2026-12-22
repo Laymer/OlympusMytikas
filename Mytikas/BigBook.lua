@@ -7,7 +7,7 @@
 --
 -- Records are guild-synced over the BOG1 addon prefix (same idea as the KoS
 -- board: changes broadcast on GUILD, last write wins by timestamp, forgive
--- tombstones are final). The book never moves gold and holds no bounty.
+-- tombstones win ties). The book never moves gold and holds no bounty.
 -- Works locally with nobody else running it.
 -- ===========================================================================
 
@@ -36,6 +36,7 @@ local function Trim(s)
 end
 
 local function CleanField(s, maxlen)
+	if type(s) ~= "string" and type(s) ~= "number" then return "" end
 	local t = tostring(s or ""):gsub("[\t\r\n]+", " ")
 	t = Trim(t)
 	if maxlen and #t > maxlen then t = t:sub(1, maxlen) end
@@ -187,20 +188,59 @@ local function InvalidateSorted()
 	sortedCache = nil
 end
 
-local function DB()
-	if not OM.HasGuildAccess() then return { records = {}, removed = {} } end
-	_G.BigBookDB = _G.BigBookDB or {}
-	local db = _G.BigBookDB
-	if type(db.records) ~= "table" then
-		db.records = {}
-		InvalidateSorted()
+-- Older saves used numbers or unpadded seconds. Keep the original text
+-- on BOG1 and compare decimal values without rounding a fractional digit.
+-- An undated legacy page sorts before every dated change.
+local function CleanTS(ts)
+	local s = CleanField(ts)
+	if #s <= 20 and (s:match("^%d+$") or s:match("^%d+%.%d+$")) then return s end
+	return ""
+end
+
+local function StampOrder(ts)
+	local whole, fraction = CleanTS(ts):match("^(%d+)%.?(%d*)$")
+	if not whole then return "" end
+	whole = whole:gsub("^0+", "")
+	return string.format("%20s.%s", whole, fraction:gsub("0+$", ""))
+end
+
+-- Two edits may share a clock tick, or GetTime may wrap before time().
+-- Advance only our own last edit. An incoming future stamp must never
+-- cause an older local forgiveness to leapfrog that report.
+local lastEdit = {}
+local function EditTS(name, previous)
+	local ts = NowTS()
+	if not previous or previous ~= lastEdit[Key(name)] then return ts end
+	local sec, ms = ts:match("^(%d+)%.(%d%d%d)$")
+	local oldSec, oldMS = CleanTS(previous):match("^(%d+)%.(%d%d%d)$")
+	if sec and sec == oldSec and ms <= oldMS then
+		if oldMS == "999" then return string.format("%010d.000", tonumber(sec) + 1) end
+		return string.format("%s.%03d", sec, tonumber(oldMS) + 1)
 	end
-	db.removed = type(db.removed) == "table" and db.removed or {}
-	return db
+	return ts
+end
+
+local function CleanNotes(notes)
+	local out = {}
+	if type(notes) ~= "table" then return out end
+	local indices = {}
+	for i in pairs(notes) do
+		if type(i) == "number" and i >= 1 and i == math.floor(i) then indices[#indices + 1] = i end
+	end
+	table.sort(indices)
+	for _, i in ipairs(indices) do
+		local n = notes[i]
+		local text = type(n) == "table" and CleanField(n.text, 160)
+		if text and text ~= "" then
+			if #out >= 20 then table.remove(out, 1) end
+			out[#out + 1] = { text = text, by = CleanField(n.by, 24), ts = CleanTS(n.ts) }
+		end
+	end
+	return out
 end
 
 local function CleanRecord(r)
-	if type(r) ~= "table" then return nil end
+	if type(r) ~= "table" or type(r.name) ~= "string" then return nil end
 	local name = NamePart(r.name)
 	if name == "" then return nil end
 	local level = math.floor(tonumber(r.level) or 0)
@@ -216,134 +256,115 @@ local function CleanRecord(r)
 		reason = CleanField(r.reason, 200),
 		short = CleanField(r.short or r.reason, 60),
 		by = CleanField(r.by, 24),
-		ts = CleanField(r.ts, 20),
-		notes = type(r.notes) == "table" and r.notes or {},
+		ts = CleanTS(r.ts),
+		notes = CleanNotes(r.notes),
 	}
 end
 
+-- Preserve the existing author tie-break. If even the author matches,
+-- resolve conflicting pages consistently on all clients. Short text and
+-- notes are absent from A messages and must survive an exact replay.
+local tieFields = { "by", "name", "surname", "level", "class", "where", "date", "reason" }
+local function NewerPage(rec, old)
+	if not old then return true end
+	local a, b = StampOrder(rec.ts), StampOrder(old.ts)
+	if a ~= b then return a > b end
+	for _, field in ipairs(tieFields) do
+		if rec[field] ~= old[field] then return rec[field] > old[field] end
+	end
+	return false
+end
+
+-- Repair positional keys and malformed saves before the login sync. Use
+-- the live merge rules for collisions, including stale forgiveness markers
+-- left by older versions. Build new maps so pairs never visits a moved row.
+local function NormalizeRecords(db)
+	local records, removed = {}, {}
+	for key, value in pairs(db.removed) do
+		local k, ts = type(key) == "string" and Key(key) or "", CleanTS(value)
+		if k ~= "" and ts ~= "" and StampOrder(ts) > StampOrder(removed[k]) then
+			removed[k] = ts
+		end
+	end
+	for _, row in pairs(db.records) do
+		local rec = CleanRecord(row)
+		if rec then
+			local k = Key(rec.name)
+			if (not removed[k] or StampOrder(rec.ts) > StampOrder(removed[k]))
+				and NewerPage(rec, records[k]) then
+				records[k], removed[k] = rec, nil
+			end
+		end
+	end
+	db.records, db.removed = records, removed
+	if state.selected and not records[state.selected] then state.selected = nil end
+	InvalidateSorted()
+end
+
+local needsRepair = false
+local function DB()
+	if not OM.HasGuildAccess() then return { records = {}, removed = {} } end
+	if type(_G.BigBookDB) ~= "table" then _G.BigBookDB = {} end
+	local db = _G.BigBookDB
+	if type(db.records) ~= "table" then
+		db.records = {}
+		InvalidateSorted()
+	end
+	db.removed = type(db.removed) == "table" and db.removed or {}
+	-- Membership may still be unknown at PLAYER_LOGIN.
+	if needsRepair then
+		NormalizeRecords(db)
+		needsRepair = false
+	end
+	return db
+end
+
 local function ApplyRecord(rec)
+	if not OM.HasGuildAccess() then return false end
 	rec = CleanRecord(rec)
 	if not rec then return false end
 	local db = DB()
 	local k = Key(rec.name)
-	local gone = db.removed[k]
-	if gone and gone >= rec.ts then return false end
-	local old = db.records[k]
-	if old then
-		if rec.ts < (old.ts or "") then return false end
-		if rec.ts == (old.ts or "") and rec.by < (old.by or "") then return false end
-		if #rec.notes == 0 and type(old.notes) == "table" then rec.notes = old.notes end
-	end
+	local gone, old = db.removed[k], db.records[k]
+	if gone and StampOrder(gone) >= StampOrder(rec.ts) then return false end
+	if not NewerPage(rec, old) then return false end
+	if old and #rec.notes == 0 and type(old.notes) == "table" then rec.notes = old.notes end
 	if rec.short == "" then rec.short = rec.reason end
-	db.records[k] = rec
+	db.records[k], db.removed[k] = rec, nil
 	InvalidateSorted()
 	Changed()
 	return true
 end
 
 local function ApplyForgive(name, ts)
-	local db = DB()
+	if not OM.HasGuildAccess() then return false end
 	local k = Key(name)
-	if k == "" then return false end
-	ts = CleanField(ts, 20)
-	-- Only drop the sorted cache when something actually changed: a sync
-	-- burst replays forgiven pages we already hold, and each of those used
-	-- to invalidate the cache for nothing.
-	local had = db.removed[k]
-	local changed = false
-	if not had or ts > had then db.removed[k] = ts; changed = true end
-	if db.records[k] then db.records[k] = nil; changed = true end
-	if changed then
-		if state.selected == k then state.selected = nil end
-		InvalidateSorted()
-		Changed()
-	end
+	ts = CleanTS(ts)
+	if k == "" or ts == "" then return false end
+	local db = DB()
+	local rec, had = db.records[k], db.removed[k]
+	local order = StampOrder(ts)
+	if rec and order < StampOrder(rec.ts) then return false end
+	if had and order <= StampOrder(had) then return false end
+	db.records[k], db.removed[k] = nil, ts
+	if state.selected == k then state.selected = nil end
+	InvalidateSorted()
+	Changed()
 	return true
 end
 
--- Legacy and hand-edited saves predate the current schema: a record can lack
--- surname/by/notes, carry a numeric ts, an out-of-range level, or sit under a
--- key that is not Key(name) (the old positional keying). Every write path
--- sanitizes, but reads consume the raw table - one malformed record crashes
--- the sort, the list render and the repair commands themselves, and a
--- positional-key record can never be forgiven away. Repair every record in
--- place once per login, the way KoS Init() and Recruit EnsureDB() repair
--- their saved tables. Tombstones stay final: a record whose name key is in
--- db.removed is dropped, never resurrected. The pass is silent - the login
--- sync that already runs carries the repaired book to the guild as usual.
-local function NormalizeRecords()
-	if not OM.HasGuildAccess() then return false end
-	local db = DB()
-	local records, removed = db.records, db.removed
-	local changed = false
-	-- tombstones first: records are checked against them, and a legacy
-	-- numeric tombstone would crash every comparison that reads it
-	for k, v in pairs(removed) do
-		if type(v) == "number" then
-			removed[k] = CleanField(v, 20)
-			changed = true
-		elseif type(v) ~= "string" then
-			removed[k] = nil
-			changed = true
-		end
-	end
-	-- re-homed records are applied after the walk: pairs() must not gain
-	-- new keys while it runs
-	local moves = {}
-	for k, r in pairs(records) do
-		local clean = CleanRecord(r)
-		if not clean then
-			-- not a record, or no name to key on: nothing can render it
-			records[k] = nil
-			changed = true
-		elseif removed[Key(clean.name)] then
-			-- forgiven: deletes are final
-			records[k] = nil
-			changed = true
-		else
-			local nk = Key(clean.name)
-			if k ~= nk then
-				records[k] = nil
-				changed = true
-				moves[#moves + 1] = { k = nk, rec = clean }
-			else
-				-- rewrite in place even when the record already looks
-				-- clean: the saved table is what gets repaired, and one
-				-- cache drop per login is cheaper than proving identity
-				records[k] = clean
-				changed = true
-			end
-		end
-	end
-	for i = 1, #moves do
-		local m = moves[i]
-		local old = records[m.k]
-		-- newest wins, same gate as ApplyRecord; the stored ts may still be
-		-- legacy, so compare on its text form
-		if not old or m.rec.ts >= tostring(old.ts or "") then
-			records[m.k] = m.rec
-		end
-	end
-	if changed then
-		if state.selected and not records[state.selected] then
-			state.selected = nil
-		end
-		InvalidateSorted()
-	end
-	return changed
-end
-
 local function AddNote(name, text, ts, by)
+	if not OM.HasGuildAccess() then return false end
 	local db = DB()
 	local rec = db.records[Key(name)]
 	text = CleanField(text, 160)
 	if not rec or text == "" then return false end
 	rec.notes = type(rec.notes) == "table" and rec.notes or {}
-	ts = CleanField(ts, 20)
+	ts = CleanTS(ts)
 	by = CleanField(by, 24)
 	for i = 1, #rec.notes do
 		local n = rec.notes[i]
-		if n.text == text and n.by == by and n.ts == ts then return false end
+		if n.text == text and n.by == by and StampOrder(n.ts) == StampOrder(ts) then return false end
 	end
 	if #rec.notes >= 20 then table.remove(rec.notes, 1) end
 	rec.notes[#rec.notes + 1] = { text = text, by = by, ts = ts }
@@ -353,12 +374,12 @@ end
 
 local function SortedRecords()
 	if not OM.HasGuildAccess() then return {} end
-	if sortedCache then return sortedCache end
+	if sortedCache and not needsRepair then return sortedCache end
 	local out = {}
 	for _, r in pairs(DB().records) do out[#out + 1] = r end
 	table.sort(out, function(a, b)
 		-- legacy records can carry a nil level: sort on the guarded value
-		local la, lb = a.level or 0, b.level or 0
+		local la, lb = tonumber(a.level) or 0, tonumber(b.level) or 0
 		if la ~= lb then return la > lb end
 		return Key(a.name) < Key(b.name)
 	end)
@@ -463,17 +484,7 @@ local function Receive(msg, sender)
 	local f = SplitTabs(msg)
 	local kind = f[1]
 	if kind == "A" then
-		-- Burst fast path: most A messages in a sync burst are copies we
-		-- already hold (same or older ts). Reject those BEFORE the full
-		-- CleanRecord pass - ApplyRecord still re-checks both gates after
-		-- cleaning, so this is a pure pre-filter, never a replacement.
-		local db = DB()
-		local k = Key(f[4])
-		local ts = CleanField(f[2], 20)
-		local gone = db.removed[k]
-		if gone and gone >= ts then return false end
-		local old = db.records[k]
-		if old and ts < (old.ts or "") then return false end
+		if not f[10] or (f[2] ~= "" and CleanTS(f[2]) == "") then return false end
 		return ApplyRecord({
 			ts = f[2], by = f[3] ~= "" and f[3] or sender, name = f[4], surname = f[5],
 			level = f[6], class = f[7], where = f[8], date = f[9], reason = f[10],
@@ -493,10 +504,11 @@ local function Upsert(fields)
 		class = fields.class, where = fields.where,
 		date = fields.date ~= "" and fields.date or Today(),
 		reason = fields.reason, short = fields.short,
-		by = fields.by or PlayerName(), ts = fields.ts or NowTS(),
+		by = fields.by or PlayerName(), ts = fields.ts,
 	})
 	if not rec then return nil end
 	local old = FindRecord(rec.name)
+	if not fields.ts then rec.ts = EditTS(rec.name, old and old.ts or DB().removed[Key(rec.name)]) end
 	if old then
 		rec.notes = old.notes
 		if fields.keepBy then rec.by = old.by end
@@ -504,6 +516,7 @@ local function Upsert(fields)
 		if rec.date == "" then rec.date = old.date end
 	end
 	if not ApplyRecord(rec) then return nil end
+	if not fields.ts then lastEdit[Key(rec.name)] = rec.ts end
 	Broadcast(MsgRecord(rec))
 	return FindRecord(rec.name)
 end
@@ -512,8 +525,9 @@ local function Forgive(name)
 	if not OM.HasGuildAccess() then return false end
 	local rec = FindRecord(name)
 	if not rec then return false end
-	local ts = NowTS()
-	ApplyForgive(rec.name, ts)
+	local ts = EditTS(rec.name, rec.ts)
+	if not ApplyForgive(rec.name, ts) then return false end
+	lastEdit[Key(rec.name)] = ts
 	Broadcast(table.concat({ "F", ts, PlayerName(), Key(rec.name) }, "\t"))
 	return true
 end
@@ -525,12 +539,12 @@ local function SetLevel(name, level)
 	if level < 1 then level = 1 end
 	if level > 5 then level = 5 end
 	if level == rec.level then return true end
-	Upsert({
+	local saved = Upsert({
 		name = rec.name, surname = rec.surname, level = level, class = rec.class,
 		where = rec.where, date = rec.date, reason = rec.reason, short = rec.short,
 		keepBy = true,
 	})
-	return true
+	return saved and true or false
 end
 
 local function ClassFromUnit(unit)
@@ -691,13 +705,18 @@ local function Command(msg)
 			return
 		end
 		local recs = SortedRecords()
-		local ts = NowTS()
+		local count = 0
 		for i = 1, #recs do
-			ApplyForgive(recs[i].name, ts)
-			sendQueue[#sendQueue + 1] = table.concat({ "F", ts, PlayerName(), Key(recs[i].name) }, "\t")
+			local rec = recs[i]
+			local ts = EditTS(rec.name, rec.ts)
+			if ApplyForgive(rec.name, ts) then
+				lastEdit[Key(rec.name)] = ts
+				count = count + 1
+				sendQueue[#sendQueue + 1] = table.concat({ "F", ts, PlayerName(), Key(rec.name) }, "\t")
+			end
 		end
 		PumpQueue()
-		Say("Every page struck: " .. #recs .. " names forgiven.")
+		Say("Names forgiven: " .. count)
 		return
 	elseif cmd == "help" or cmd == "?" then
 		Say("/bog - open the book (or /mytikas book)")
@@ -869,9 +888,7 @@ evf:SetScript("OnEvent", function(_, event, prefix, msg, channel)
 			pcall(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX)
 		end
 		pcall(HookMenus)
-		-- repair legacy/malformed saved records before the sync burst reads
-		-- them (the pass itself is silent; the burst carries the result)
-		pcall(NormalizeRecords)
+		needsRepair = true
 		EnqueueSync()
 		return
 	end
