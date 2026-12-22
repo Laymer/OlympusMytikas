@@ -733,7 +733,7 @@ local function BuildProfessions(panel)
   local L = ns.L
   local head = OptText(panel, "GameFontNormal", L.OPTIONS_SHARE_HEAD)
   head:SetPoint("TOPLEFT", 4, -2)
-  panel.Share = Check(panel, L.SHARE, function(self) ns.Settings().share = self:GetChecked() and true or false end)
+  panel.Share = Check(panel, L.SHARE, function(self) ns.Sync.SetSharing(self:GetChecked()) end)
   panel.Share:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 2, -8)
   local tip = OptText(panel, "GameFontDisableSmall", L.SHARE_TIP)
   tip:SetPoint("TOPLEFT", panel.Share, "BOTTOMLEFT", 26, -2)

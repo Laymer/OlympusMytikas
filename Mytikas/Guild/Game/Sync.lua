@@ -153,9 +153,70 @@ function Sync.OnBlocked(kind, addon, func)
   Debug("the game stopped an addon: %s", Sync.lastBlocked)
 end
 
--- Sends one part. Returns false when the game refused it for now (its limit): it is to be sent again.
-local function RawSend(text)
+-- The current character can be known before its first profession scan adds it to ownChars.
+local function IsOwnKey(key)
+  local db = ns.DB()
+  return (db and type(db.ownChars) == "table" and db.ownChars[key]) or key == ns.Names.Key(ns.PlayerName())
+end
+
+local function OwnKeys()
+  local db, keys = ns.DB(), { [ns.Names.Key(ns.PlayerName())] = true }
+  for key in pairs(db and type(db.ownChars) == "table" and db.ownChars or {}) do keys[key] = true end
+  return keys
+end
+
+-- Keep ownership at encoding time even if a character is later removed from ownChars.
+-- Check again at dispatch in case a relay has since been identified as our own.
+local function Personal(message)
+  if message.personal then return true end
+  if message.key then return IsOwnKey(message.key) end
+  if message.summary then
+    for key in pairs(OwnKeys()) do
+      if message.summary[key] then return true end
+    end
+  end
+  return false
+end
+
+local function StopIfEmpty()
+  if not queue[1] and ticker then
+    ticker:Cancel()
+    ticker = nil
+  end
+end
+
+local shareRevision, guildRevision = 0, 0
+local function CancelPersonalTimers()
+  shareRevision = shareRevision + 1
+  if ownTimer then ownTimer:Cancel() ownTimer = nil end
+end
+
+function Sync.SetSharing(enabled)
   if not ns.HasGuildAccess() then return end
+  ns.Settings().share = enabled and true or false
+  if enabled then return end
+  -- Cancel even a partially sent message. A quick off/on must not revive stale payloads or offers.
+  CancelPersonalTimers()
+  for i = #queue, 1, -1 do
+    if Personal(queue[i]) then table.remove(queue, i) end
+  end
+  StopIfEmpty()
+end
+
+ns.On("GUILD", function()
+  if not ns.HasGuildAccess() then
+    guildRevision = guildRevision + 1
+    CancelPersonalTimers()
+    queue = {}
+    StopIfEmpty()
+  end
+end)
+
+-- Check every part, including a retry or restart. nil cancels the message, false retries later.
+local function RawSend(message)
+  if not ns.HasGuildAccess() or ns.Stress.on then return nil end
+  if not ns.Settings().share and Personal(message) then return nil end
+  local text = message.parts[message.next]
   local send = (C_ChatInfo and C_ChatInfo.SendAddonMessage) or rawget(_G, "SendAddonMessage")
   if not send then return true end
   local ok, result = pcall(send, Proto.PREFIX, text, "GUILD")
@@ -200,10 +261,16 @@ local function Pump()
     if message then
       -- a long message only starts once it can be through before its receivers drop what they have of it
       if message.next == 1 and #message.parts - allowance > EXPIRE_ROOM then break end
-      if not RawSend(message.parts[message.next]) then
+      local sent = RawSend(message)
+      if sent == nil then
+        table.remove(queue, 1) -- cancelled messages do not count as sent (Saw)
+        message = nil
+      elseif not sent then
         allowance = 0 -- the game's own count is lower than ours: wait
         break
       end
+    end
+    if message then
       if message.next == 1 then message.began = GetTime() end -- (Saw: who logs in later missed it)
       message.lastAt = GetTime()
       allowance = allowance - 1
@@ -215,10 +282,7 @@ local function Pump()
       end
     end
   end
-  if not queue[1] and ticker then
-    ticker:Cancel()
-    ticker = nil
-  end
+  StopIfEmpty()
 end
 
 -- How many messages wait to be sent (for /guildy debug and tests)
@@ -234,10 +298,13 @@ end
 -- Puts an encoded message in line (nothing when it is too long for its receivers). opts (optional):
 -- still() is asked right before its first part goes out, false leaves it out (an offer someone else answered
 -- while it waited: after a login the line can be minutes long, found in game 2026-11-30); sent(began) runs once
--- its last part went out, with the GetTime() its first part went out at.
+-- its last part went out, with the GetTime() its first part went out at. key identifies a member record,
+-- summary is a set of keys in a SUM slice, personal marks a correction for a character just disowned.
 local function Enqueue(kind, payload, opts)
   local message = { parts = Proto.Chunk(NewId(), payload), payload = payload, next = 1, kind = kind,
-    still = opts and opts.still, sent = opts and opts.sent }
+    still = opts and opts.still, sent = opts and opts.sent, key = opts and opts.key, summary = opts and opts.summary,
+    personal = opts and opts.personal }
+  message.personal = Personal(message)
   -- receivers drop a message of more parts than that, and Pump never starts one beyond EXPIRE_ROOM: it
   -- would hold up everything behind it for good (a summary of a guild of a thousand, 2026-11-16)
   if #message.parts > math.min(Proto.MAX_PARTS, EXPIRE_ROOM + SEND_BURST) then
@@ -277,11 +344,6 @@ local function Send(kind, data, opts)
   ns.Perf.Call("send", kind, SendNow, kind, data, opts)
 end
 
-local function IsOwnKey(key)
-  local db = ns.DB()
-  return (db and db.ownChars and db.ownChars[key]) and true or false
-end
-
 -- offers (sorted keys) with the summary sender's own and then the player's own character first: the
 -- offers stop at MAX_OFFERS in name order, and these two must not wait behind it (found in game
 -- 2026-11-14: a member named "wuzuw ..." never got his own record back, so his gear never went out)
@@ -304,10 +366,13 @@ end
 -- once per moment. Only with settings.share; the reading itself is the game's (Game/Gear.lua, Game/Talents.lua).
 local ownRefresh
 local function RefreshOwnGear()
-  if ownRefresh or not ns.Settings().share then return end
-  ownRefresh = true
+  if ownRefresh == shareRevision or not ns.Settings().share then return end
+  local revision = shareRevision
+  ownRefresh = revision
   C_Timer.After(3 + math.random() * 4, function()
+    if revision ~= ownRefresh then return end
     ownRefresh = nil
+    if revision ~= shareRevision or not ns.Settings().share or not ns.HasGuildAccess() then return end
     if ns.GameTalents then ns.SafeCall(ns.GameTalents.ReadOwn, true) end
     if ns.GameGear then ns.SafeCall(ns.GameGear.ReadOwn, true) end
   end)
@@ -329,7 +394,7 @@ local function SendMember(key, still)
   end
   if not any then return end
   local digest = P.Digest({ members = { [key] = record } })
-  Send("PROF", { m = record.name, p = profs }, { still = still, sent = function(at) Saw(seen, key, digest[key] or 0, at) end })
+  Send("PROF", { m = record.name, p = profs }, { key = key, still = still, sent = function(at) Saw(seen, key, digest[key] or 0, at) end })
 end
 
 -- The summary in slices (Protocol.SliceOf) once it is too long for one message: from a few hundred
@@ -343,19 +408,32 @@ local SUMMARY_GAP = 2             -- seconds between slices
 local SUMMARY_MAPS = { "d", "s", "f", "c", "g", "k" }
 
 local function SendSummarySlice(full, i, n)
-  if not IsInGuild() then return end
+  if full.guildRevision ~= guildRevision or not ns.HasGuildAccess() or ns.Stress.on then return end
   local slice = n > 1 and { i, n } or nil
   local data = { b = full.b, j = full.j, x = (not slice or i == 0) and full.x or nil,
     n = (not slice or i == 0) and full.n or nil, h = (not slice or i == 0) and full.h or nil,
     a = (not slice or i == 0) and full.a or nil, r = slice }
-  for _, field in ipairs(SUMMARY_MAPS) do data[field] = Proto.SliceMap(full[field], slice) end
+  -- Timestamps also reveal which characters we track. Preserve other members' digests on opt-out.
+  local summary, personal = {}, false
+  local share = full.revision == shareRevision and ns.Settings().share
+  local own = OwnKeys()
+  for _, field in ipairs(SUMMARY_MAPS) do
+    local map = Proto.SliceMap(full[field], slice)
+    for key in pairs(map) do
+      if full.own[key] or own[key] then
+        if share then personal = true else map[key] = nil end
+      end
+      if map[key] then summary[key] = true end
+    end
+    data[field] = map
+  end
   local payload = Proto.Encode("SUM", data, ns.Version())
   if Proto.PartCount(payload) > SUMMARY_PARTS and n < Proto.MAX_SLICES then
     SendSummarySlice(full, i, n * 2)
     SendSummarySlice(full, i + n, n * 2)
     return
   end
-  Enqueue("SUM", payload)
+  Enqueue("SUM", payload, { summary = summary, personal = personal })
 end
 
 function Sync.SendSummary()
@@ -363,7 +441,8 @@ function Sync.SendSummary()
   if not guild then return end
   ns.EventRoles.Prune(guild, ns.GameEvents.Now()) -- (the roles of events long over go before they are counted)
   -- (b also when nothing of the bank is known yet: "I can take it", so someone offers it)
-  local full = { d = P.Digest(guild), s = ns.Stats.Digest(guild), f = ns.Family.Digest(guild),
+  local full = { guildRevision = guildRevision, revision = ns.Settings().share and shareRevision, own = OwnKeys(),
+    d = P.Digest(guild), s = ns.Stats.Digest(guild), f = ns.Family.Digest(guild),
     b = ns.Bank.Digest(guild.bank) or { at = 0, ts = 0, n = 0 }, j = ns.Tenure.Digest(guild.joined),
     c = ns.Cooldowns.Digest(guild.cooldowns, ns.Now()), g = ns.Gear.Digest(guild.gear, ns.Now()),
     k = ns.Talents.Digest(guild.talents, ns.Now()), x = ns.Blacklist.Digest(guild.blacklist),
@@ -651,14 +730,14 @@ local function UpdateOwnFamily()
   return changed
 end
 
-local function SendFamily(ownerKey, still)
+local function SendFamily(ownerKey, still, personal)
   local guild = ns.GuildData()
   local rec = guild and type(guild.families) == "table" and guild.families[ownerKey]
   if type(rec) ~= "table" or not rec.ts then return end
   if IsOwnKey(ownerKey) and not ns.Settings().share then return end
   local owner = guild.members[ownerKey] and guild.members[ownerKey].name or ownerKey
   Send("FAM", { m = owner, f = ns.Family.Wire(rec) },
-    { still = still, sent = function(at) Saw(seenFamilies, ownerKey, rec.ts, at) end })
+    { key = ownerKey, personal = personal, still = still, sent = function(at) Saw(seenFamilies, ownerKey, rec.ts, at) end })
 end
 
 -- A character's profession cooldowns (own ones only with settings.share)
@@ -670,7 +749,7 @@ local function SendCooldowns(key, still)
   if IsOwnKey(key) and not ns.Settings().share then return end
   local member, m = guild.members[key], ns.Roster.Find(key)
   local name = (member and member.name) or (m and ns.Names.Normalize(m.fullName)) or key
-  Send("CD", { m = name, c = ns.Cooldowns.Wire(rec) }, { still = still, sent = function(at) Saw(seenCooldowns, key, rec.ts, at) end })
+  Send("CD", { m = name, c = ns.Cooldowns.Wire(rec) }, { key = key, still = still, sent = function(at) Saw(seenCooldowns, key, rec.ts, at) end })
 end
 
 -- Cooldowns of a character changed (the own ones, read in the game): share them
@@ -696,7 +775,7 @@ local function SendGear(key, still)
   -- the own character's best item per slot rides along, so every client reaches the same item level
   local claim = IsOwnKey(key) and type(guild.gearBest) == "table" and guild.gearBest[key] or nil
   Send("GEAR", { m = name, g = rec and ns.Gear.Wire(rec, claim) or nil, k = tal and ns.Talents.Wire(tal) or nil },
-    { still = still, sent = function(at)
+    { key = key, still = still, sent = function(at)
       if rec then Saw(seenGear, key, rec.ts, at) end
       if tal then Saw(seenTalents, key, tal.ts, at) end
     end })
@@ -713,7 +792,7 @@ local function SendStats(key, still)
   local stats = record and record.stats
   if type(stats) ~= "table" or not stats.ts or not stats.v then return end
   if IsOwnKey(key) and not ns.Settings().share then return end
-  Send("STAT", { m = record.name, s = ns.Stats.Wire(stats) }, { still = still, sent = function(at) Saw(seenStats, key, stats.ts, at) end })
+  Send("STAT", { m = record.name, s = ns.Stats.Wire(stats) }, { key = key, still = still, sent = function(at) Saw(seenStats, key, stats.ts, at) end })
 end
 
 -- Statistics of a member changed (own or read nearby): share them
@@ -728,7 +807,8 @@ end
 
 -- Own data changed: share it a few seconds later (several scans in a row become one message)
 function Sync.OwnChanged()
-  if ownTimer then ownTimer:Cancel() end
+  if ownTimer then ownTimer:Cancel() ownTimer = nil end
+  if not ns.Settings().share then return end
   ownTimer = C_Timer.NewTimer(5, function()
     ownTimer = nil
     SendMember(ns.Names.Key(ns.PlayerName()))
@@ -780,6 +860,13 @@ ns.On("GUILD", function() digests = {} end)
 local pendingOffers = {}
 ns.On("GUILD", function() pendingOffers = {} end)
 local function Offer(kind, key, wait, send)
+  if IsOwnKey(key) then
+    if not ns.Settings().share then return end
+    local revision, personalSend = shareRevision, send
+    send = function()
+      if revision == shareRevision and ns.Settings().share then personalSend() end
+    end
+  end
   local pending = pendingOffers
   local id = kind .. ":" .. key
   if not pending[id] then
@@ -1256,8 +1343,12 @@ end
 -- After login: say what we know once the roster is there
 function Sync.Start()
   MarkUser(ns.PlayerName(), ns.Version())
-  C_Timer.After(3 + math.random() * 3, function() ns.SafeCall(SendHello, true) end)
+  local revision = guildRevision
+  C_Timer.After(3 + math.random() * 3, function()
+    if revision == guildRevision then ns.SafeCall(SendHello, true) end
+  end)
   C_Timer.After(10 + math.random() * 10, function()
+    if revision ~= guildRevision or not ns.HasGuildAccess() then return end
     local ok, changed = pcall(UpdateOwnFamily)
     ns.SafeCall(Sync.SendSummary)
     if ns.Settings().share then
@@ -1292,7 +1383,7 @@ function Sync.Disown(key)
   local changed = UpdateOwnFamily()
   if rec and guild then
     guild.families[key] = rec
-    if ns.Settings().share then SendFamily(key) end
+    if ns.Settings().share then SendFamily(key, nil, true) end
     changed[#changed + 1] = key
   end
   ns.Fire("FAMILY")
