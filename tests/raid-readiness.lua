@@ -623,19 +623,22 @@ ok(not e.read and e.input.anticipation == nil, "another talent in that place: as
 C_Traits.GetNodeInfo = function() return SECRET end
 ns.Fire("TALENTS", "fenna")
 ok(not Game.Get(me).read, "secret talents are not read")
-local blocked = setmetatable({}, { __index = function() error("indexed restricted talent row") end })
-canaccesstable = function(value) return value ~= blocked end
-spell = 12297
-for _, row in ipairs({ blocked, { activeEntry = blocked, entryIDs = { 105975 }, ranksPurchased = 3 },
-  { entryIDs = blocked, ranksPurchased = 3 } }) do
-  C_Traits.GetNodeInfo = function() return row end
+-- The baseline predates the client table access predicate.
+if arg[1] ~= "base" or ns.IsRestricted then
+  local blocked = setmetatable({}, { __index = function() error("indexed restricted talent row") end })
+  canaccesstable = function(value) return value ~= blocked end
+  spell = 12297
+  for _, row in ipairs({ blocked, { activeEntry = blocked, entryIDs = { 105975 }, ranksPurchased = 3 },
+    { entryIDs = blocked, ranksPurchased = 3 } }) do
+    C_Traits.GetNodeInfo = function() return row end
+    ns.Fire("READINESS_SELF")
+    ok(not Game.Get(me).read, "restricted talent row leaves the bonus unknown")
+  end
+  canaccesstable = nil
+  C_Traits.GetNodeInfo = function() return { activeEntry = { entryID = 105975 }, ranksPurchased = 3 } end
   ns.Fire("READINESS_SELF")
-  ok(not Game.Get(me).read, "restricted talent row leaves the bonus unknown")
+  ok(Game.Get(me).input.anticipation == 12, "talent bonuses recover after access returns")
 end
-canaccesstable = nil
-C_Traits.GetNodeInfo = function() return { activeEntry = { entryID = 105975 }, ranksPurchased = 3 } end
-ns.Fire("READINESS_SELF")
-ok(Game.Get(me).input.anticipation == 12, "talent bonuses recover after access returns")
 C_Traits, C_ClassTalents = nil, nil
 
 -- 17. Roles: local, checked at every change

@@ -1,0 +1,9 @@
+addon-load
+forever-map
+rank-roster
+raid
+raid-readiness
+bigbook-replay
+gear-privacy
+restricted-tables
+legacy-board

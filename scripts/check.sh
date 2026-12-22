@@ -7,8 +7,8 @@ if grep -rIl 'MytikasV2' Mytikas; then
     echo "The files above still name MytikasV2" >&2
     exit 1
 fi
-for suite in addon-load forever-map rank-roster raid raid-readiness; do
+while read -r suite; do
     grep -Eq '^[[:space:]]*assert\(' "tests/$suite.lua"
     lua5.1 "tests/$suite.lua"
-done
+done < scripts/lua-suites.txt
 python3 scripts/check_candidate.py
