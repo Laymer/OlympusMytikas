@@ -1,3 +1,11 @@
+Mytikas 2.3.12 for WoW Forever 1.60.1
+
+- Restored the four navigation labels when the guild window refreshes.
+- Sync returns to the newest guild deaths and shows whether reports arrive.
+- KoS periodically requests updates when the feed falls behind.
+- A missing recent death can appear as * From board when the killer,
+  victim and location agree. This preview is never shared or scored.
+
 Mytikas 2.3.11 for WoW Forever 1.60.1
 
 - Mytikas no longer replaces Blizzard's chat functions. This addresses
