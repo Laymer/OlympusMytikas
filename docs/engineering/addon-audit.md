@@ -122,10 +122,20 @@ The load fixture evaluates TOC chunks with simulated APIs. It cannot verify rend
 
 addon-load drives simulated events and captures warnings, sounds and sends. forever-map checks coordinate conversion. rank-roster covers departure, ambiguity, normalized overwrite and repeated refresh. raid covers Core Names, EventRoles and Gear with an injected permission callback and scheduled cache change. The callback bypasses real calendar permissions. The synthetic cache does not exercise Game/Gear listeners. raid-readiness compares the Lua score with the Python calibration for all 28 profiles, and runs the game side with a made-up guild. addon-load opens the Raid Readiness tab in all eight languages and fails on any caught error, addon message, inspection or chat post. See performance.md for pure function probes. The supplied seed, original scenario list and other discovery findings were unavailable for comparison.
 
-## Follow-up A · BigBook replay
+## Maintenance checks in 2.4.1
 
-Planning reproduced an older forgiveness removing a newer report. In an isolated guild fixture apply a report at T2 then replay forgiveness at T1. Check the report before and after reload. Decide timestamp ordering and equal-time semantics before changing merge behavior. Risk is lost moderation history.
+### Big Book repair and replay
 
-## Follow-up B · gear privacy
+`tests/bigbook-replay.lua` checks authorized reads, positional keys, numeric timestamps, malformed notes, command handling, the login snapshot and both orders of report and forgiveness. Older reports and deletions lose. Forgiveness wins a tie. Equal-time reports compare author and then the remaining shared fields so peers agree. Repeated messages leave the notes and local short description intact. An accepted newer report retires an older deletion. `tests/legacy-board.lua` exercises the guild list and detail card, including a replacement report arriving before a deletion is confirmed.
 
-Planning reproduced delivery to the sender after opt-out. Queue personal gear with sharing on, disable sharing, drain timers and inspect captured payloads. Review cancellation and a final permission check at dispatch, including retries. Treat queued data as potentially exposed until resolved. Neither issue is fixed here.
+### Sharing withdrawal
+
+`tests/gear-privacy.lua` uses the real encoder and queue with synthetic guild data. It simulates throttling, a partial send, restarts, toggling off and back on, disowning an alt, and guild access loss. The queue checks each fragment against current permission and remembers ownership at encoding. Summary timestamps for the player's characters are filtered when sharing is off. Other members can still send their observations. Previously delivered data cannot be recalled.
+
+### Kill on Sight
+
+`tests/legacy-board.lua` covers missing and sparse lists, earned kill credit, duplicate kills, stable wire fields, delayed membership, account-wide permanent names and withdrawal during a fragmented digest. Manual refunds, audit records, debt clearances, removals and prize decisions need current management rights. A regular member can still report a kill or forward an ordinary sighting. A timed refund must agree with the original deposit date.
+
+### Restricted client data
+
+`tests/restricted-tables.lua` simulates denied access on club lists, item stats, tooltip rows, talent nodes and statistics. The fixture traps both indexing and iteration. It checks recovery on the next readable result. The original Alterac Valley report had no stack trace. Live verification is still required to identify its exact source.

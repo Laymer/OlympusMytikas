@@ -137,7 +137,7 @@ COMMANDS
 /bog add       write your current target in the book
 /bog note <name> <text>  a margin note on a page
 /bog level <name> 1-5    set a level by hand
-/bog forgive <name>  tear out the page (final)
+/bog forgive <name>  remove this report and older copies from the guild book
 /bog list      the worst offenders, worst first
 /bog sync      share the whole book with the guild
 /bog clear     forgive everyone (asks first: /bog clear yes)
@@ -145,6 +145,11 @@ COMMANDS
 
 NOTES
 -----
+- To stop sharing your characters' gear, talents, statistics, professions,
+  recipes, cooldowns and linked characters, open Options > Professions and
+  turn off "Share my character data with guildmates". This cancels queued
+  updates. Other members keep copies already received and can still
+  share their own observations.
 - The on/off pill on the window turns the Kill on Sight half off
   (no notices, no sync, no badges). Recruit keeps working.
 - The minimap button: left click opens the window, right click posts
@@ -162,4 +167,4 @@ NOTES
   who have the addon (pins on the world map and minimap, expires after
   90 seconds). Off by default.
 
-- Mytikas 2.3.0
+- Mytikas 2.4.1

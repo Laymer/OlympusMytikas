@@ -1,3 +1,21 @@
+Mytikas 2.4.1 for WoW Forever 1.60.1
+
+- Turning off character sharing in Professions cancels queued updates,
+  including retries. The setting explains what it shares in all eight
+  languages. Guildmates keep data they already received.
+- Old Kill on Sight entries can sync and receive kill credit again.
+  A roster change invalidates cached permissions. Pending officer
+  actions stop if you lose the required rank.
+- The Big Book repairs older saved pages. An old forgiveness message
+  can no longer erase a newer report. Forgiveness wins an exact tie.
+  The guild window handles missing authors and invalid strike levels.
+- Mytikas skips restricted item, tooltip, talent and statistics data
+  while the game blocks access. This addresses errors reproduced in
+  simulated battleground transitions.
+
+Tested outside the game. Live Alterac Valley and two-client guild
+sync still need verification.
+
 Mytikas 2.4.0 for WoW Forever 1.60.1
 
 - New guild tab: Raid Readiness. It compares each member's gear with

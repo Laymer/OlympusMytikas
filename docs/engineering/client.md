@@ -7,6 +7,8 @@ Back up WTF and the addon with WoW closed. Exercise each supported client with c
 - [ ] Compare member and editor actions on two clients. Replay old roles and reset to auto.
 - [ ] Observe a cold shield cache, then a completed lookup. Test sharing withdrawal before queued delivery using synthetic data.
 - [ ] Exercise reports and forgiveness out of order. Record timestamps and reload results.
+- [ ] Seed an old synthetic KoS row missing both lists. Confirm a party kill earns one credit, including after reload. Demote a manager during sync and verify pending decisions stop.
+- [ ] Enter Alterac Valley while the raid fills, open the guild window and inspect the Lua error log during the countdown. Check that stats and talents recover when the client allows access again.
 - [ ] Smoke test Recruit, KoS alerts, bank access and sounds.
 
 ## Repository administrator
