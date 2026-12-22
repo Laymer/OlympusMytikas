@@ -99,6 +99,10 @@ Navigation = function(key)
 			b:ClearAllPoints()
 			b:SetPoint("TOPLEFT", shell, "TOPLEFT", x, -6)
 			b:SetStyle(id == key and "chip-on" or "chip")
+			-- These buttons move whenever guild/roster information changes.
+			-- Keep the caption independent of the native button text state.
+			b.Label:SetText(spec[2])
+			b.Label:Show()
 			b:Show()
 			x = x + width + 6
 		else
@@ -120,7 +124,7 @@ local function BuildShell(panel)
 	f.omLogo = logo
 	for _, spec in ipairs(TABS) do
 		local id = spec[1]
-		local b = OM.Button(f, spec[2], spec[3], 26, "chip")
+		local b = OM.Button(f, spec[2], spec[3], 26, "chip", true)
 		b:SetScript("OnClick", function() OM.Show(id) end)
 		tabButtons[id] = b
 	end
@@ -617,7 +621,7 @@ local function MyVersion()
 	if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
 		v = GetAddOnMetadata("Mytikas", "Version")
 	end
-	if type(v) ~= "string" or v == "" then v = "2.3.11" end
+	if type(v) ~= "string" or v == "" then v = "2.3.12" end
 	return v
 end
 

@@ -940,6 +940,21 @@ local function QueueParts(payload, urgent, target)
 	if urgent then backoff, backoffAt = 0, 0 end
 end
 
+function Board.EnsurePrefix()
+    local api = C_ChatInfo or {}
+    local check = api.IsAddonMessagePrefixRegistered
+    if type(check) == "function" then
+        ns.prefixRegistered = Ask(check, PREFIX) == true
+    end
+    if ns.prefixRegistered then return true end
+    local register = api.RegisterAddonMessagePrefix or rawget(_G, "RegisterAddonMessagePrefix")
+    if type(register) ~= "function" then return false end
+    local ok, result = pcall(register, PREFIX)
+    ns.prefixRegistered = ok and result ~= false
+    if type(check) == "function" then ns.prefixRegistered = Ask(check, PREFIX) == true end
+    return ns.prefixRegistered
+end
+
 local function Pump()
 	local now = Mono()
 	if now < backoffAt then return end
@@ -1190,7 +1205,23 @@ end
 
 -- A login without a readable realm writes to ?|Faction. Include that history
 -- only when one named realm group can own it. Keep the actual stores separate.
-local function SortedDeaths(mineOnly)
+-- E (board) and D (death) can arrive independently. Recover a display
+-- row only from an unambiguous single kill with matching victim and spot.
+-- Never persist, relay or credit this inference. A real D takes priority.
+function Board.ReportFromEntry(e, cutoff, now)
+    if type(e) ~= "table" or (e.src ~= "death" and e.src ~= "shared")
+        or e.kos or e.kills ~= 1 or not Guid(e.guid) or type(e.name) ~= "string"
+        or e.name == "" or type(e.victims) ~= "table" or #e.victims ~= 1 then return end
+    local who, at = e.victims[1], tonumber(e.killAt)
+    if type(who) ~= "string" or who == "" or who == "someone" or e.by ~= who
+        or e.reason ~= "killed " .. who or not at or at <= cutoff or at > now
+        or type(e.spot) ~= "table" or tonumber(e.spot.at) ~= at then return end
+    return { at=at, kguid=e.guid, kname=e.name, kclass=e.class or "", vname=who,
+        vguid="", spot=e.spot, klevel=e.klevel, klayer=e.klayer, klayerAt=e.klayerAt,
+        layerNew=e.layerNew, fromBoard=true }
+end
+
+local function SortedDeaths(mineOnly, reportsOnly)
     local active, faction = Scope(), Faction()
     local unknown = "?|" .. faction
     local scopes, other = DB().scopes
@@ -1214,10 +1245,31 @@ local function SortedDeaths(mineOnly)
             end
         end
     end
-    collect(Deaths())
+    local current = Store()
+    collect(current.deaths)
     if other and (active == unknown or active == other) then
         local alt = scopes[active == unknown and other or unknown]
         if alt then collect(alt.deaths) end
+    end
+    if not reportsOnly and ns.HasGuildAccess() then
+        local now = Clock()
+        local newest = 0
+        for _, d in ipairs(out) do newest = math.max(newest, tonumber(d.at) or 0) end
+        for _, e in pairs(current.entries) do
+            if (tonumber(e.killAt) or 0) > newest then
+                local d = Board.ReportFromEntry(e, cutoff, now)
+                if d and not current.removed[d.kguid] and not current.removed["n:" .. d.kname:lower()] then
+                    local confirmed = false
+                    for _, otherRow in ipairs(out) do
+                        if otherRow.kguid == d.kguid and math.abs(otherRow.at - d.at) <= 2 then
+                            confirmed = true
+                            break
+                        end
+                    end
+                    if not confirmed then collect({d}) end
+                end
+            end
+        end
     end
     table.sort(out, function(a,b)
         if a.at == b.at then return DeathKey(a) < DeathKey(b) end
@@ -2831,12 +2883,12 @@ local function SendDigest(urgent)
 	if not CanSend() then return false end
 	-- Send recent reports first, independently of the slower board transfer.
 	-- A late joiner can still catch up while another snapshot is in flight.
-	local deaths = SortedDeaths(false)
+	local deaths = SortedDeaths(false, true)
 	local recent = math.min(#deaths, 5)
 	if #Board.snapshot > 0 then
-		if #queue == 0 and (not Board.lastCatchup or Mono() - Board.lastCatchup >= 25) then
+		if (not Board.lastCatchup or Mono() - Board.lastCatchup >= 25) then
 			Board.lastCatchup = Mono()
-			for i = 1, recent do QueueParts(DeathRow(deaths[i]), false) end
+			for i = 1, recent do QueueParts(DeathRow(deaths[i]), false, Board.liveReports) end
 		end
 		return true
 	end
@@ -2870,6 +2922,23 @@ local function SendDigest(urgent)
 	if #rows == 0 then return recent > 0 end
 	QueueParts(table.concat(rows, ";"), urgent, Board.snapshot)
 	return true
+end
+
+function Board.AskForUpdates(manual)
+    if not ns.Enabled() or not CanSend() then return false, "Sharing off or guild unavailable" end
+    local now = Mono()
+    if not Board.EnsurePrefix() then return false, "KoS channel unavailable" end
+    if Board.lastRequest and now - Board.lastRequest < (manual and 10 or HELLO_EVERY) then
+        return false, "Already requested"
+    end
+    Board.lastRequest = now
+    -- A request must not wait behind hundreds of old entries or a broken digest.
+    for i = #queue,1,-1 do
+        if queue[i] == "H" or queue[i] == "Q" then table.remove(queue,i) end
+    end
+    table.insert(queue,1,manual and "Q" or "H")
+    if manual then backoff, backoffAt = 0, 0 end
+    return true, "Waiting for guild"
 end
 
 -- ============================================================================ the guild bank
@@ -3170,7 +3239,10 @@ local function Handle(payload, sender)
 			ApplyRemoval(row, sender)
 		elseif kind == "D" then
 			local d = ParseDeath(row)
-			if d then ApplyDeath(d) end
+			if d then
+                stats.deathRows = (stats.deathRows or 0) + 1
+                if ApplyDeath(d) then stats.newDeaths = (stats.newDeaths or 0) + 1 end
+            end
 		elseif kind == "B" then
 			local rec = Board.ParseBoardRow(row)
 			if rec then
@@ -4564,6 +4636,9 @@ local function Status()
 	Say("board: %d entries, %d queued - scope %s", count, Board.Pending(), Scope())
 	local history = SortedDeaths(false)
     Say("guild feed: %d reports, latest: %s", #history, history[1] and Ago(history[1].at) or "none")
+    Say("this session: %d death reports received, %d new; latest source: %s",
+        stats.deathRows or 0, stats.newDeaths or 0,
+        history[1] and (history[1].fromBoard and "board recovery" or "death report") or "none")
     Say("death recap: %s (ready now: %s) - last death: %s",
 		type(recap) == "table" and "present" or "MISSING", has, lastWhy)
 	Say("kill event: %s - in a guild: %s - sharing: %s - sent %d, refused %d, failed %d, heard %d",
@@ -5070,9 +5145,9 @@ local function Handler(msg)
 		return
 	end
 	if cmd == "sync" then
-		QueueParts("Q", true)
-		SendDigest(true)
-		Say("asked the guild for its board and sent ours.")
+		local sent, message = Board.AskForUpdates(true)
+		if sent then pcall(SendDigest, true) end
+		Say("%s", message)
 		return
 	end
 	if cmd == "share" then
@@ -5430,6 +5505,11 @@ ns.SpitOnLeave = SpitOnLeave
 
 On("PLAYER_LOGIN", function()
 	DB()
+	Board.EnsurePrefix()
+end)
+
+On("PLAYER_LOGIN", function()
+	DB()
 	Board.CleanScopes(Clock())
 	Board.BoardRollover(Clock())
 	-- Permanent rows are ACCOUNT-WIDE: adopt any kos rows living in OTHER
@@ -5471,14 +5551,6 @@ On("PLAYER_LOGIN", function()
 		end
 	end
 	if ns.Enabled() then ShowWelcome() end
-	ns.prefixRegistered = false
-	if type(C_ChatInfo) == "table" and type(C_ChatInfo.RegisterAddonMessagePrefix) == "function" then
-		local ok, result = pcall(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX)
-        ns.prefixRegistered = ok and result ~= false
-        if type(C_ChatInfo.IsAddonMessagePrefixRegistered) == "function" then
-            ns.prefixRegistered = Ask(C_ChatInfo.IsAddonMessagePrefixRegistered, PREFIX) == true
-        end
-	end
 	if type(C_Timer) == "table" and type(C_Timer.NewTicker) == "function" then
 		local live = function() return ns.Enabled() end
 		C_Timer.NewTicker(SEND_INTERVAL, function() if live() then pcall(Pump) end end)
@@ -5501,8 +5573,22 @@ On("PLAYER_LOGIN", function()
 		-- Old rows stay in saved variables with 0 level/layer. Repair them from Mytikas evidence and
 		-- LayerSwap's letter table on login so the board shows the fix without needing a new death.
 		C_Timer.After(2, function() if ns.Enabled() then pcall(ns.BackfillSavedInfo) end end)
-		C_Timer.After(8, function() if ns.Enabled() then pcall(Sweep) SendDigest(false) QueueParts("H", false) end end)
-		C_Timer.After(HELLO_EVERY, function() if ns.Enabled() then QueueParts("H", false) end end)
+		C_Timer.After(8, function()
+            if ns.Enabled() then
+                Board.AskForUpdates(false)
+                pcall(Sweep)
+                pcall(SendDigest, false)
+            end
+        end)
+		if type(C_Timer.NewTicker) == "function" then
+            C_Timer.NewTicker(60, function()
+                if not ns.Enabled() or not CanSend() then return end
+                local rows = Deaths()
+                if not ns.prefixRegistered or not rows[1] or Clock() - (tonumber(rows[1].at) or 0) >= HELLO_EVERY then
+                    Board.AskForUpdates(false)
+                end
+            end)
+        end
 		C_Timer.After(20, function()
 			-- Let other clients answer the first digest first, then remind debtors.
 			if ns.Enabled() then pcall(Remind) end
@@ -5800,6 +5886,10 @@ OM.RegisterPage("kos", function(pf)
     views.feed = feedCard
     ui.feedTitle = OM.Label(feedCard, 11, "", ink[1], ink[2], ink[3])
     ui.feedTitle:SetPoint("TOPLEFT", feedCard, "TOPLEFT", 16, -6)
+    local syncNote = OM.Label(feedCard, 10, "", sub[1], sub[2], sub[3])
+    syncNote:SetPoint("BOTTOMLEFT", feedCard, "BOTTOMLEFT", 16, 5)
+    local recoveryNote = OM.Label(feedCard, 10, "", sub[1], sub[2], sub[3])
+    recoveryNote:SetPoint("BOTTOMRIGHT", feedCard, "BOTTOMRIGHT", -12, 5)
     local mineBtn = OM.Button(feedCard, "Mine", 46, 18, "ghost")
     mineBtn:SetPoint("TOPRIGHT", feedCard, "TOPRIGHT", -10, -4)
     mineBtn:SetScript("OnClick", function()
@@ -6076,7 +6166,25 @@ OM.RegisterPage("kos", function(pf)
           "Clears the requester's debt: only after the 1g was handed to the bank. GM or Valar.", 74 },
         { "Post owed",    function() PostOwed(OfficerChannel()) end,
           "Posts the debt list to the officers, so the people who owe see it.", 74 },
-        { "Sync",         function() QueueParts("Q", true); SendDigest(true) end,
+        { "Sync",         function()
+              ui.feedOffset, ui.mineOnly = 0, false
+              mineBtn:SetText("Mine")
+              ui.refreshFeed()
+              local sent, message = Board.AskForUpdates(true)
+              if not sent and message == "Already requested" then return end
+              syncNote:SetText(message)
+              ui.syncToken = (ui.syncToken or 0) + 1
+              local token, received, added = ui.syncToken, stats.deathRows or 0, stats.newDeaths or 0
+              if sent then
+                  C_Timer.After(12, function()
+                      if ui.syncToken ~= token then return end
+                      if (stats.newDeaths or 0) > added then syncNote:SetText("New reports received")
+                      elseif (stats.deathRows or 0) > received then syncNote:SetText("No newer reports received")
+                      else syncNote:SetText("No death reports received yet - /kos status") end
+                  end)
+                  pcall(SendDigest, true)
+              end
+          end,
           "Asks every guildmate for their board, so the lists agree.", 52 },
         { "Delete",       function()
               local e = needSel("delete him")
@@ -6415,11 +6523,13 @@ OM.RegisterPage("kos", function(pf)
         local range = #list > 0 and ("%d-%d of %d"):format(ui.feedOffset + 1,
             math.min(ui.feedOffset + DEATH_ROWS, #list), #list) or "none in 7 days"
         ui.feedTitle:SetText((ui.mineOnly and "My deaths" or "Guild deaths") .. "   /   " .. range)
+        local recovery = false
         for i = 1, DEATH_ROWS do
             local row = ui.deaths[i]
             local d = list[ui.feedOffset + i]
             if d then
                 row.death = d
+                if d.fromBoard then recovery = true end
                 row:Show()
                 row.killer:SetText(d.kname ~= "" and d.kname or "Unknown")
                 local rr, gg, bb = ClassRGB(d.kclass)
@@ -6431,7 +6541,7 @@ OM.RegisterPage("kos", function(pf)
                 else
                     row.victim:SetTextColor(sub[1], sub[2], sub[3])
                 end
-                row.when:SetText(Ago(d.at))
+                row.when:SetText(Ago(d.at) .. (d.fromBoard and "*" or ""))
                 row.when:SetTextColor(sub[1], sub[2], sub[3])
                 local e = Entry(d.kguid)
                 if not e then
@@ -6449,6 +6559,7 @@ OM.RegisterPage("kos", function(pf)
                 row:Hide()
             end
         end
+        recoveryNote:SetText(recovery and "* From board" or "")
     end
 
     -- THE refresh hook the engine calls through RefreshIfShown

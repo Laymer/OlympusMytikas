@@ -218,7 +218,7 @@ end
 --   tab      bare ink text + underline      (page tabs)
 --   pill-on / pill-off                      (the KoS switch, textured pill)
 --   chip / chip-on                          (sub-tab chips)
-function OM.Button(parent, text, w, h, style)
+function OM.Button(parent, text, w, h, style, staticCaption)
 	local b = CreateFrame("Button", nil, parent)
 	b:SetSize(w or 120, h or 24)
 	b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -229,8 +229,16 @@ function OM.Button(parent, text, w, h, style)
 	fs:SetAllPoints(b)
 	fs:SetJustifyV("MIDDLE")
 	b.Label = fs
-	if b.SetFontString then pcall(b.SetFontString, b, fs) end
-	b:SetText(text or "")
+	if staticCaption then
+		fs:ClearAllPoints()
+		fs:SetPoint("CENTER", b, "CENTER", 0, 0)
+		fs:SetWidth(w - 4)
+		fs:SetHeight(h - 2)
+		fs:SetWordWrap(false)
+	else
+		if b.SetFontString then pcall(b.SetFontString, b, fs) end
+		b:SetText(text or "")
+	end
 
 	local edges = {
 		{ "TOPLEFT", "TOPRIGHT", 0, 0, 0, -1 },

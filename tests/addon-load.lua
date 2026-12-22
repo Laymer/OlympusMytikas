@@ -601,3 +601,55 @@ else
     assert(frame.AddMessage==originalAdd and env.print==originalPrint)
     print("PASS: original chat functions, 10000 system lines, held output and replay")
 end
+
+if version ~= "2.3.11" and version ~= "2.3.10" and version ~= "2.3.9" then
+do
+    function Widget:Disable() self.disabled=true end
+    identity(true, home, "Valar", 1)
+    OM.Show("kos")
+    local shell=assert(rawget(_G,"__frame_MytikasFrame"))
+    for key,title in pairs({guide="Start here",recruit="Recruit",kos="Kill on Sight",officers="Leadership"}) do
+        local b=shell.tabButtons[key]
+        assert(b.Label:GetText()==title)
+        b.Label:SetText("")
+        OM.Show("kos")
+        assert(b.Label:GetText()==title)
+    end
+    local store=OM.KosStore()
+    local now=env.GetServerTime()
+    local guid="Player-1-0A0A0A0A"
+    local e={guid=guid,name="Example",class="MAGE",src="shared",kills=1,at=now,killAt=now,
+        by="Witness",victims={"Witness"},claims={},reason="killed Witness",spot={at=now,kind="nearby",map=1,x=100,y=234}}
+    store.entries[guid]=e
+    store.deaths={}
+    for i=1,100 do store.deaths[i]={at=now-90000-i,kguid="Player-1-11223344",kname="Older",vname="Witness",kclass="MAGE"} end
+    assert(#OM.SortedDeaths(false)==100 and OM.SortedDeaths(false)[1].fromBoard)
+    assert(not OM.SortedDeaths(false,true)[1].fromBoard)
+    OM.ui.refreshFeed()
+    assert(OM.ui.deaths[1].death.fromBoard and OM.ui.deaths[1].killer:GetText()=="Example")
+    e.reason="added by Witness"
+    assert(not OM.SortedDeaths(false)[1].fromBoard)
+    e.reason="killed Witness"
+    e.victims[2]="Other"
+    assert(not OM.SortedDeaths(false)[1].fromBoard)
+    e.victims[2]=nil
+    local report="D~"..now.."~"..guid.."~MAGE~Example~Witness~Player-1-12341234"
+    for i=1,3 do fire("CHAT_MSG_ADDON","KOS",report,"GUILD","Guildmate") end
+    assert(store.deaths[1].at==now and store.deaths[2].at<now and #store.deaths==100)
+    assert(not OM.SortedDeaths(false)[1].fromBoard)
+    local click=OM.ui.actionBtns[6]:GetScript("OnClick")
+    local registered=false
+    env.C_ChatInfo.IsAddonMessagePrefixRegistered=function() return registered end
+    env.C_ChatInfo.RegisterAddonMessagePrefix=function(p) registered=p=="KOS";return registered end
+    OM.ui.feedOffset,OM.ui.mineOnly=10,true
+    table.insert(OM.queue,1,"old")
+    click()
+    assert(registered and OM.queue[1]=="Q" and OM.queue[2]=="old")
+    assert(OM.ui.feedOffset==0 and not OM.ui.mineOnly)
+    click()
+    assert(OM.queue[2]=="old")
+    print("PASS: Sync re-registers, prioritizes one request and resets feed filters")
+    print("PASS: navigation captions, full feed, missing report recovery, exclusions, real report precedence")
+end
+
+end
