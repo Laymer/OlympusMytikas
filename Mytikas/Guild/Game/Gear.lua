@@ -244,6 +244,7 @@ end
 -- render, and the index takes in what loaded (GEAR_INFO).
 local itemState = {}
 local requestedItems = {} -- itemID -> true: asked from the game this session (only the retry asks again)
+local retryAllowed = {} -- optional gate for lookups initiated by an open detail view
 local waitSince = {}      -- itemID -> GetTime() when it began waiting (or was asked again)
 local retried = {}        -- itemID -> true: asked a second time
 local heard = {}          -- itemID Guildy tracks -> the last event that answered it ("GET_ITEM_INFO_RECEIVED" | "ITEM_DATA_LOAD_RESULT")
@@ -325,7 +326,7 @@ end
 -- itemID was asked twice and never answered: gone for the session, like an item the game does not have
 local function GiveUp(itemID)
   itemState[itemID] = "gone"
-  waitSince[itemID] = nil
+  waitSince[itemID], retryAllowed[itemID] = nil, nil
   GameGear.gone = GameGear.gone + 1
   InfoChanged()
 end
@@ -350,7 +351,7 @@ local infoCache = {} -- itemID -> item info of a loaded item, for the session (i
 -- event (whatever IsItemDataCachedByID says). One that did not is asked for and then not read again until
 -- the game answers, the client says it has it, or WAIT_RETRY seconds passed: then it is read and asked
 -- once more, and after as long again without an answer it counts as gone.
-function GameGear.ItemInfo(itemID)
+function GameGear.ItemInfo(itemID, allowed)
   local known = infoCache[itemID]
   if known then return known end
   itemID = ToId(itemID)
@@ -358,6 +359,7 @@ function GameGear.ItemInfo(itemID)
   known = infoCache[itemID]
   if known then return known end
   local state = itemState[itemID]
+  if not state or retryAllowed[itemID] then retryAllowed[itemID] = allowed end
   if state == "gone" then return nil, true end
   local cached = IsCached(itemID)
   local retry = false
@@ -379,7 +381,7 @@ function GameGear.ItemInfo(itemID)
     if state == "answered" or cached == true then
       -- the game says it has the item, and still gives nothing to work with: it never will
       itemState[itemID] = "gone"
-      waitSince[itemID] = nil
+      waitSince[itemID], retryAllowed[itemID] = nil, nil
       return nil, true
     end
     -- in flight already when GetItemInfo above asked: the client asks the server once
@@ -389,7 +391,7 @@ function GameGear.ItemInfo(itemID)
   local info = { name = name, equipLoc = equipLoc, level = level, reqLevel = type(reqLevel) == "number" and reqLevel or 0,
     classID = classID, subclassID = subclassID, bind = bind, quality = quality }
   infoCache[itemID] = info
-  itemState[itemID], waitSince[itemID] = nil, nil
+  itemState[itemID], waitSince[itemID], retryAllowed[itemID] = nil, nil, nil
   if state then InfoChanged() end -- it was loading: the index takes it in, whether or not an event came
   return info
 end
@@ -403,7 +405,7 @@ function GameGear.CachedItemInfo(itemID)
   if not itemID then return nil end
   if itemState[itemID] == "gone" then return nil, true end
   if infoCache[itemID] then return infoCache[itemID] end
-  if IsCached(itemID) == true then return GameGear.ItemInfo(itemID) end
+  if itemState[itemID] == "answered" or IsCached(itemID) == true then return GameGear.ItemInfo(itemID) end
   return nil
 end
 
@@ -412,8 +414,15 @@ function Sweep()
   local left = false
   for itemID in pairs(waitSince) do
     if itemState[itemID] == "wait" then
-      GameGear.ItemInfo(itemID)
-      if itemState[itemID] == "wait" then left = true end
+      local allowed = retryAllowed[itemID]
+      if allowed and not allowed() then
+        itemState[itemID], waitSince[itemID], retryAllowed[itemID] = nil, nil, nil
+        retried[itemID], requestedItems[itemID] = nil, nil
+        InfoChanged()
+      else
+        GameGear.ItemInfo(itemID, allowed)
+        if itemState[itemID] == "wait" then left = true end
+      end
     else
       waitSince[itemID] = nil
     end
@@ -432,7 +441,7 @@ end
 -- The stats of itemID or of a stored worn item (its suffix counts) as GetItemStats gives them
 -- ({ ITEM_MOD_*_SHORT = n, RESISTANCE0_NAME = armor }); nil while the item is not loaded (asked once)
 -- or anything about it is secret, nil, true when the game has no such item
-function GameGear.ItemStats(item)
+function GameGear.ItemStats(item, strict)
   local isItem = type(item) == "table"
   local fast = (isItem and statsByItem or statsByID)[item]
   if fast then return fast end
@@ -452,11 +461,16 @@ function GameGear.ItemStats(item)
   if ns.AnySecret(name, link) then return nil end
   local getStats = StatsFunction()
   local raw = getStats and ns.Try(getStats, type(link) == "string" and link or key)
-  if ns.IsSecret(raw) then return nil end
+  if ns.IsSecret(raw) or strict and type(raw) ~= "table" then return nil end
   local stats = {}
   for k, v in pairs(type(raw) == "table" and raw or {}) do
     if ns.AnySecret(k, v) then return nil end
     if type(k) == "string" and type(v) == "number" then stats[k] = v end
+  end
+  -- An empty answer can be transient. Only cache it for verified statless items.
+  if not next(stats) and ns.RaidProfiles and not ns.RaidProfiles.bare[id] then
+    if strict then return nil end
+    return stats
   end
   statsCache[key] = stats
   if item ~= nil then (isItem and statsByItem or statsByID)[item] = stats end
@@ -1251,7 +1265,7 @@ local function Locale() return ns.Try(rawget(_G, "GetLocale")) or "enUS" end
 -- the enchantment's tooltip names nothing: { [enchantID] = { [itemID] = true } }, for the session
 local enchantMisses = {}
 
-function GameGear.EnchantText(itemID, enchantID)
+function GameGear.EnchantText(itemID, enchantID, allowed)
   local db = ns.DB()
   if not db or type(enchantID) ~= "number" or enchantID == 0 then return nil end
   local names = G.EnchantCache(db, Locale())
@@ -1259,7 +1273,7 @@ function GameGear.EnchantText(itemID, enchantID)
   local misses = enchantMisses[enchantID]
   if misses and misses[itemID] then return nil end
   -- a tooltip of an item the client lacks would ask the server again on every render
-  local info, gone = GameGear.ItemInfo(itemID)
+  local info, gone = GameGear.ItemInfo(itemID, allowed)
   if not info then
     if gone then return nil end
     return nil, true
@@ -1298,6 +1312,7 @@ function GameGear.OnItemInfo(itemID, success, event)
     itemState[itemID] = "gone"
     waitSince[itemID] = nil
     if requestedItems[itemID] then GameGear.gone = GameGear.gone + 1 end
+    if retryAllowed[itemID] then retryAllowed[itemID] = nil InfoChanged() end
     return
   end
   if state == "wait" then itemState[itemID] = "answered" end

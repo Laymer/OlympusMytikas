@@ -1,3 +1,20 @@
+Mytikas 2.4.0 for WoW Forever 1.60.1
+
+- New guild tab: Raid Readiness. It compares each member's gear with
+  published gear lists for The Barrow Deeps and shows a score from 0 to
+  100, what the score is made of and the best next steps.
+- Works from the gear Mytikas already has, also for offline members.
+  It inspects nobody, sends nothing and leaves nobody out.
+- Missing slots show a range or a minimum with Incomplete. Suggestions
+  account for enchant restrictions, unique items and both weapon slots.
+- 25 of 28 specializations show Low confidence after model checks.
+  Small changes in stat weights can change the readiness label.
+- You can score a member in another role. That stays on your computer.
+- The score is about gear only. It was calibrated with a simulator and
+  has not been checked against real raids. This version was tested
+  outside the game, not in the game client.
+- Weights and item data: wowsims (MIT License).
+
 Mytikas 2.3.12 for WoW Forever 1.60.1
 
 - The private party warning is louder, with clearer speech.

@@ -317,6 +317,7 @@ function GameTalents.OnPointsChanged()
   pointsTimer = C_Timer.NewTimer(POINTS_WAIT, function()
     pointsTimer = nil
     ns.SafeCall(GameTalents.ReadOwn)
+    ns.Fire("READINESS_SELF")
   end)
 end
 
