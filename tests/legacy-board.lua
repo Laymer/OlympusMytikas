@@ -45,7 +45,7 @@ local function board(migrated, outsider)
     end
     assert(om.SendDigest(true))
     for i=1,10 do om.Pump() end
-    assert(table.concat(parts):find(om.RowFor(bounty,true),1,true), "legacy digest missing from dispatch")
+    assert(table.concat(parts):find(om.RowFor(bounty,true,true),1,true), "legacy digest missing from dispatch")
     fire("PARTY_KILL", "Player-1-99999999", guid)
     assert(not bounty.paid and #bounty.claims == 0, "another player's kill counted")
     -- A stale row can also arrive after login.
@@ -167,3 +167,81 @@ local function permissions()
 end
 permissions()
 print("PASS: live KoS manager and sharing checks on dispatch and replay")
+
+local function settlements()
+    local env, om, fire = client()
+    local manager, sent = true, {}
+    env.GetGuildInfo = function() return "Olympus Mytikas", manager and "Valar" or "Member", manager and 1 or 3 end
+    env.C_ChatInfo.SendAddonMessage = function(prefix,text)
+        if prefix == "KOS" then sent[#sent+1] = text end
+        return true
+    end
+    fire("ADDON_LOADED", "Mytikas")
+    fire("PLAYER_LOGIN")
+    local store, guid = om.KosStore(), "Player-1-11221122"
+    local function row(stamp)
+        return {guid=guid,name="Example",funded=10000,want=10000,fundedAt=env.GetServerTime(),fundedBy="Payer",
+            victims={},claims={},stamp=stamp}
+    end
+    local function incoming(e)
+        fire("CHAT_MSG_ADDON","KOS",om.RowFor(e,true),"GUILD","Other")
+        assert(not om.reported,"an entry update failed inside the event handler")
+    end
+    store.entries[guid] = row()
+    local remote = row(2)
+    remote.paidUp = true
+    incoming(remote)
+    assert(om.Entry(guid).stamp == 2 and #om.Ious() == 1, "an ordinary relay cleared a debt without a timestamp")
+    remote.stamp, remote.refundDue = 3, true
+    incoming(remote)
+    assert(#om.Ious() == 1, "a member forced an early refund")
+    remote.refundDue, remote.refunded, remote.funded = nil, true, 0
+    incoming(remote)
+    assert(#om.Ious() == 1, "a member erased a live deposit")
+    assert(om.PaidUp("Payer"))
+    assert(om.SendDigest(true))
+    manager = false
+    for i=1,10 do om.Pump() end
+    assert(#sent == 0, "queued debt clearance sent after demotion")
+    manager = true
+    store.entries[guid] = row(4)
+    assert(om.Refund(guid))
+    assert(om.SendDigest(true))
+    manager = false
+    for i=1,10 do om.Pump() end
+    assert(#sent == 0, "queued manual refund sent after demotion")
+    manager = true
+    assert(om.SendDigest(true))
+    for i=1,10 do om.Pump() end
+    assert(#sent > 0, "authorized snapshot was suppressed")
+    sent = {}
+    om.QueueParts("Q")
+    env.UnitFactionGroup = function() return "Horde" end
+    fire("PLAYER_GUILD_UPDATE","player")
+    om.Pump()
+    assert(#sent == 0, "old board sent after scope changed")
+end
+settlements()
+print("PASS: missing revisions, debt rights, refund dispatch and scope changes")
+
+local function permanent()
+    local env, om, fire = client()
+    local member = false
+    env.IsInGuild = function() return member end
+    env.GetGuildInfo = function() return "Olympus Mytikas","Valar",1 end
+    local id = "n:example"
+    local alt = {guid=id,name="Example",kos=true}
+    env.KillOnSightDB.scopes = { ["Other|Alliance"] = { entries = { [id]=alt } } }
+    fire("ADDON_LOADED", "Mytikas")
+    fire("PLAYER_LOGIN")
+    assert(#om.KosList() == 0)
+    member = true
+    fire("PLAYER_GUILD_UPDATE","player")
+    assert(om.KosEntryByName("Example") and om.KosNameMap().example, "late login skipped permanent rows")
+    assert(om.Remove(id, true))
+    assert(#om.KosList() == 0 and not om.KosNameMap().example, "an alternate copy bypassed a deletion")
+    assert(om.AddName("Example",0,"",true))
+    assert(#om.KosList() == 1 and om.KosNameMap().example, "explicit new entry did not restore the mark")
+end
+permanent()
+print("PASS: delayed membership, alternate copies and permanent marks")
