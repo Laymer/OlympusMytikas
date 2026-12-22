@@ -233,3 +233,26 @@ for _, event in ipairs({ false, true }) do
   assert(attempts == 1, "stale guild traffic survived loss of access")
 end
 print("gear privacy: queued sends, fragments, retries, relays, offers, digests and access checked")
+
+-- Verify that the actual options checkbox reaches the cancellation path.
+do
+  local env, om, fire = assert(loadfile("tests/addon-load.lua"))("fixture")
+  fire("ADDON_LOADED", "Mytikas")
+  fire("PLAYER_LOGIN")
+  om.UI.OpenGuildTab("professions")
+  om.UI.ShowOptions("professions")
+  local check = assert(om.UI.Options().Panels.professions.Share)
+  local changes, set = 0, om.Sync.SetSharing
+  om.Sync.SetSharing = function(on) changes = changes+1; return set(on) end
+  for _, on in ipairs({true,false,true}) do
+    check:SetChecked(on)
+    check:GetScript("OnClick")(check)
+    assert(om.Settings().share == on)
+  end
+  assert(changes == 3, "Professions checkbox bypassed queue cancellation")
+  for _, language in ipairs(om.Locale.Languages()) do
+    local text = om.LocaleTables[language]
+    assert(text.SHARE and text.SHARE_TIP and text.OPTIONS_SHARE_HEAD)
+    assert(text.FAQ_SHARE_A:find(text.SHARE, 1, true), language.." refers to the wrong sharing toggle")
+  end
+end

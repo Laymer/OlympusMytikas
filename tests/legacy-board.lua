@@ -252,3 +252,31 @@ local function permanent()
 end
 permanent()
 print("PASS: delayed membership, alternate copies and permanent marks")
+
+-- Two fragments from the same authorized sender cannot span a guild change.
+do
+    local env, om, fire = client()
+    local member = true
+    env.IsInGuild = function() return member end
+    env.GetNumGuildMembers = function() return 1 end
+    env.GetGuildRosterInfo = function() return "Officer Example", "Valar", 1 end
+    fire("ADDON_LOADED", "Mytikas")
+    fire("PLAYER_LOGIN")
+    local store = om.KosStore()
+    local id = "Player-1-11001100"
+    store.entries[id] = {guid=id,name="Example",victims={},claims={},stamp=1}
+    local function fragment(part)
+        fire("CHAT_MSG_ADDON","KOS",part,"GUILD","Officer Example")
+    end
+    fragment("C3:1:2:R~"..id)
+    member = false
+    fire("PLAYER_GUILD_UPDATE","player")
+    member = true
+    fire("PLAYER_GUILD_UPDATE","player")
+    fragment("C3:2:2:~999")
+    assert(store.entries[id], "a removal was assembled across guild sessions")
+    fragment("C4:1:2:R~"..id)
+    fragment("C4:2:2:~999")
+    assert(not store.entries[id], "authorized removal dropped after rejoining")
+end
+print("PASS: incomplete KoS messages expire at guild boundaries")
