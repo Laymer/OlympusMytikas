@@ -24,12 +24,17 @@ def lua_suites(historical=False):
     return names
 
 
-def run_lua(name, root="."):
+def run_lua(name, root=".", historical=False):
     path = f"tests/{name}.lua"
-    result = subprocess.run(["lua5.1", RUNNER, path], cwd=root, text=True, capture_output=True, timeout=90)
-    if result.returncode or not result.stdout.endswith(f"QA complete {path}\n"):
+    cmd = ["lua5.1", RUNNER, path]
+    if historical:
+        cmd.append("historical")
+    result = subprocess.run(cmd, cwd=root, text=True, capture_output=True, timeout=90)
+    completed = re.search(r"QA complete " + re.escape(path) + r" ([1-9]\d*)\n\Z", result.stdout)
+    if result.returncode or not completed:
         sys.exit(f"{path} failed or skipped\n{result.stdout}{result.stderr}")
     print(result.stdout, end="")
+    return int(completed[1])
 
 
 def test_ids(suite):
@@ -71,10 +76,9 @@ if __name__ == "__main__":
     parser.add_argument("--inventory", type=Path)
     args = parser.parse_args()
     names = lua_suites(args.historical)
-    for name in names:
-        run_lua(name)
+    inventory = {name: run_lua(name, historical=args.historical) for name in names}
     try:
-        inventory = names + python_tests()
+        inventory.update(dict.fromkeys(python_tests(), 1))
     except SystemExit as exc:
         if not exc.code:
             sys.exit("Python suite exited before completion")

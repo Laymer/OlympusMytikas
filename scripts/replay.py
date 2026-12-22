@@ -30,7 +30,7 @@ def exercise(root, historical):
     if historical:
         cmd.append("--historical")
     subprocess.run(cmd, check=True, cwd=root)
-    return set(json.loads(inventory.read_text()))
+    return json.loads(inventory.read_text())
 
 
 def replay(base, head):
@@ -46,11 +46,13 @@ def replay(base, head):
         if (old / manifest).exists():
             shutil.copyfile(old / manifest, shared / manifest)
         previous = exercise(old, old_format)
-        if exercise(shared, old_format) != previous:
+        if exercise(shared, old_format).keys() != previous.keys():
             sys.exit("Baseline test inventory changed during replay")
         current = exercise(new, new_format)
-        if previous - current:
-            sys.exit(f"Retain baseline suites and test IDs when replacing coverage: {previous - current}")
+        reduced = {name: (count, current.get(name, 0)) for name, count in previous.items()
+                   if current.get(name, 0) < count}
+        if reduced:
+            sys.exit(f"Missing test IDs or fewer executed Lua assertion sites (base, head): {reduced}")
 
 
 if __name__ == "__main__":
