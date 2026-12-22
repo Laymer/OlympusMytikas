@@ -39,6 +39,9 @@ roster[#roster+1] = {"Sam-Alpha","Member",3}
 fire("GUILD_ROSTER_UPDATE")
 receive("Officer-Fixture",false)
 receive("Sam Alpha",false)
+roster[1], roster[#roster] = roster[#roster], roster[1]
+fire("GUILD_ROSTER_UPDATE")
+receive("Sam Alpha",false)
 local prize = {who="Winner",month="2026-01",prize=7000,count=1}
 store.board.history = {prize}
 local rec = {kind="P",who=prize.who,month=prize.month,at=env.GetServerTime(),by="Tester"}
