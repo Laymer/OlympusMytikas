@@ -71,11 +71,15 @@ function GameStats.ReadOwn()
   local list = ns.Try(rawget(_G, "GetStatisticsCategoryList"))
   local count = rawget(_G, "GetCategoryNumAchievements")
   local get = rawget(_G, "GetStatistic")
-  if type(list) ~= "table" or not count or not get then return nil end
+  if type(list) ~= "table" or ns.IsRestricted(list) or not count or not get then return nil end
   local values, ids, any = {}, {}, false
   for _, categoryID in ipairs(list) do
-    for i = 1, ns.Try(count, categoryID) or 0 do
+    if ns.IsSecret(categoryID) then return nil end
+    local n = ns.Try(count, categoryID)
+    if ns.IsSecret(n) then return nil end
+    for i = 1, n or 0 do
       local quantity, _, statID = ns.Try(get, categoryID, i)
+      if ns.AnySecret(quantity, statID) then return nil end
       if type(statID) == "number" then
         ids[#ids + 1] = statID
         any = true
@@ -101,7 +105,7 @@ function GameStats.OwnPvpRank()
   local factions = rawget(_G, "C_MajorFactions")
   local get = type(factions) == "table" and factions.GetMajorFactionProgressionInfo
   local info = get and ns.Try(get, PVP_RANK_FACTION)
-  local rank = type(info) == "table" and info.renownLevel
+  local rank = type(info) == "table" and not ns.IsRestricted(info) and info.renownLevel
   if type(rank) ~= "number" or ns.IsSecret(rank) or rank < 0 or rank > S.MAX_PVP_RANK then return nil end
   return math.floor(rank)
 end
