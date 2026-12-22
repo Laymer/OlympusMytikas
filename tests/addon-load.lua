@@ -332,6 +332,10 @@ local function fire(event, ...)
         end
     end
 end
+-- Other suites can seed their own SavedVariables before the first event.
+if ... == "fixture" then
+    return env, ns, fire, Widget
+end
 -- A renamed/fresh install has no settings yet; unrelated addon events can
 -- arrive before our own ADDON_LOADED. The enable check must not create or
 -- replace settings before WoW restores them.

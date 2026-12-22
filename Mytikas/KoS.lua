@@ -404,6 +404,29 @@ local DEFAULTS = {
 	minimapAngle = 210,
 }
 
+-- Keep valid entries on both sides of a hole in a legacy list. The length
+-- operator alone can stop at the first gap and lose an existing claim.
+function Board.RepairList(list, claims)
+	if type(list) ~= "table" then return {} end
+	local keys, highest, valid = {}, 0, true
+	for k, value in pairs(list) do
+		local name = value
+		if claims then name = type(value) == "table" and value.name end
+		if type(k) == "number" and k > 0 and k % 1 == 0
+			and type(name) == "string" and name:find("%S") then
+			keys[#keys + 1] = k
+			highest = math.max(highest, k)
+		else
+			valid = false
+		end
+	end
+	if valid and #keys == highest then return list end
+	table.sort(keys)
+	local result = {}
+	for i, k in ipairs(keys) do result[i] = list[k] end
+	return result
+end
+
 local function Init()
 	if type(KillOnSightDB) ~= "table" then KillOnSightDB = {} end
 	db = KillOnSightDB
@@ -481,13 +504,9 @@ local function Init()
 		if entries then
 			for _, e in pairs(entries) do
 				if type(e) == "table" then
-					-- RowFor and AddClaim take the length of victims and claims: a legacy entry
-					-- saved before those tables existed carries nil, and the one-time migrations
-					-- above never materialized them (a profile migrated long ago can still lack
-					-- them). Materialize on EVERY load, so a broadcast or a kill claim can never
-					-- die on a missing table.
-					if type(e.victims) ~= "table" then e.victims = {} end
-					if type(e.claims) ~= "table" then e.claims = {} end
+					-- The migration flags predate the lists, including on settled rows.
+					e.victims = Board.RepairList(e.victims, false)
+					e.claims = Board.RepairList(e.claims, true)
 					if not e.paid and not e.refunded and not e.refundDue then
 						if (tonumber(e.want) or 0) > DEFAULT_REWARD then e.want = DEFAULT_REWARD end
 						if (tonumber(e.funded) or 0) > DEFAULT_REWARD then e.funded = DEFAULT_REWARD end
@@ -500,8 +519,13 @@ local function Init()
 	return db
 end
 
-local function DB()
-	if not db then Init() end
+local function DB(reload)
+	-- SavedVariables are account-wide. Defer migration until guild identity
+	-- is available and never expose the cached board to an unrelated alt.
+	if not ns.HasGuildAccess() then
+		return setmetatable({scopes = {}, bank = {}}, {__index = DEFAULTS})
+	end
+	if reload or not db then Init() end
 	return db
 end
 
@@ -583,9 +607,7 @@ end
 local function AddClaim(entry, name, at)
 	name = Clean(name, MAX_NAME)
 	if name == "" then return false end
-	-- A legacy or hand-edited entry may carry no claims table: materialize it here
-	-- so the claim is recorded instead of crashing the handler and being silently lost.
-	if type(entry.claims) ~= "table" then entry.claims = {} end
+	entry.claims = Board.RepairList(entry.claims, true)
 	for i = 1, #entry.claims do
 		if entry.claims[i].name == name then
 			entry.claims[i].at = at
@@ -732,7 +754,9 @@ local function RowFor(e, quiet)
 	if type(e.claims) == "table" then
 		for i = 1, #e.claims do
 			local c = e.claims[i]
-			claims[i] = Clean(c.name, 24) .. "@" .. tostring(math.floor(tonumber(c.at) or 0))
+			if type(c) == "table" and type(c.name) == "string" and c.name:find("%S") then
+				claims[#claims + 1] = Clean(c.name, 24) .. "@" .. tostring(math.floor(tonumber(c.at) or 0))
+			end
 		end
 	end
 	return table.concat({
@@ -5680,7 +5704,7 @@ SLASH_KILLONSIGHT2 = "/killonsight"
 SlashCmdList["KILLONSIGHT"] = function(msg) Handler(msg) end
 
 ns.Handler = Handler
-ns.Init = Init
+ns.Init = function() return DB(true) end
 -- The merged shell calls this from its on/off button; KoS stands alone if it is absent.
 KillOnSight_SetEnabled = ns.SetEnabled
 KillOnSight_Enabled = ns.Enabled

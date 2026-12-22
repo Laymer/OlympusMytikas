@@ -16,12 +16,9 @@ local FindPage = book.Find
 
 local function LevelLook(level)
   local def = book.Levels[level]
-  if def then return def.rgb, def.name end
-  -- Legacy pages can carry a level outside 1..5 (older saves stored it unclamped,
-  -- or not at all). Show it in a neutral grey with an honest label rather than
-  -- dying on the unknown level: the row prints the record's own number beside
-  -- this name, so the page stays readable and is not mistaken for a rated one.
-  return ink.muted, "Unknown"
+  if def then return def.rgb, def.name, level end
+  -- Keep the old number visible without treating it as a valid strike count.
+  return ink.muted, UNKNOWN or "Unknown", tonumber(level) or "?"
 end
 
 local function BlInk(text, c)
@@ -635,7 +632,7 @@ local function Build(panel)
     elseif reason:find("pull", 1, true) then
       return "The tank was ready. Unfortunately, it was the next dungeon's tank."
     end
-    return quips[rec.level]
+    return quips[rec.level] or ""
   end
   local function label(parent, text, x, y, colour)
     local t = W.Text(parent, "GameFontHighlightSmall", text)
@@ -844,7 +841,10 @@ local function Build(panel)
   detail.Delete:SetPoint("BOTTOMRIGHT", -8, 8)
   local function ChangeLevel(delta)
     local rec = FindPage(view.detailKey)
-    if rec then book.SetLevel(rec.name, rec.level + delta); view:Refresh() end
+    if rec and book.Levels[rec.level] then
+      book.SetLevel(rec.name, rec.level + delta)
+      view:Refresh()
+    end
   end
   detail.Up = W.Button(detail, "+ Level", function() ChangeLevel(1) end, 80, { small = true })
   detail.Up:SetPoint("RIGHT", detail.Delete, "LEFT", -6, 0)
@@ -885,18 +885,20 @@ local function Build(panel)
     self.detailKey = rec.name
     local pin = OnOurKosBoard(rec.name) and KOS_PIN or ""
     d.Name:SetText(pin .. DisplayName(rec))
-    d.Up:SetEnabled(rec.level < 5)
-    d.Down:SetEnabled(rec.level > 1)
-    local rgb, lname = LevelLook(rec.level)
-    d.Level:SetText(rec.level .. "/5  -  " .. lname)
+    local rgb, lname, number = LevelLook(rec.level)
+    local known = book.Levels[rec.level] ~= nil
+    d.Up:SetEnabled(known and rec.level < 5)
+    d.Down:SetEnabled(known and rec.level > 1)
+    d.Level:SetText(number .. "/5  -  " .. lname)
     for i, mark in ipairs(strikes) do
-      local c = i <= rec.level and rgb or ink.hair
-      mark:SetColorTexture(c[1], c[2], c[3], i <= rec.level and 1 or 0.4)
+      local active = known and i <= rec.level
+      local c = active and rgb or ink.hair
+      mark:SetColorTexture(c[1], c[2], c[3], active and 1 or 0.4)
     end
     d.Level:SetTextColor(rgb[1], rgb[2], rgb[3])
     d.Reason:SetText(rec.reason ~= "" and rec.reason or "no reason given")
     local meta = {}
-    if rec.by ~= "" then meta[#meta + 1] = "Added by " .. rec.by end
+    if rec.by and rec.by ~= "" then meta[#meta + 1] = "Added by " .. rec.by end
     if rec.date ~= "" then meta[#meta + 1] = rec.date end
     if rec.where ~= "" then meta[#meta + 1] = rec.where end
     local notes = type(rec.notes) == "table" and rec.notes or {}
@@ -950,7 +952,7 @@ local function Build(panel)
       if not rec then return end
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
       GameTooltip:SetText(rec.name, ink.heading[1], ink.heading[2], ink.heading[3])
-      if rec.reason ~= "" then GameTooltip:AddLine(rec.reason, 1, 1, 1, true) end
+      if rec.reason and rec.reason ~= "" then GameTooltip:AddLine(rec.reason, 1, 1, 1, true) end
       GameTooltip:AddLine("Click for the full page, margin notes and actions.", ink.muted[1], ink.muted[2], ink.muted[3])
       GameTooltip:Show()
     end)
@@ -963,8 +965,8 @@ local function Build(panel)
     c.name:SetText(pin .. DisplayName(rec))
     c.reason:SetText(rec.short ~= "" and rec.short or rec.reason)
     c.reason:SetTextColor(ink.heading[1], ink.heading[2], ink.heading[3])
-    local rgb, lname = LevelLook(rec.level)
-    c.level:SetText(rec.level .. " - " .. lname)
+    local rgb, lname, number = LevelLook(rec.level)
+    c.level:SetText(number .. " - " .. lname)
     c.level:SetTextColor(rgb[1], rgb[2], rgb[3]) -- the book's strike colour: its own, untouched
     c.by:SetText(rec.by ~= "" and rec.by or "?")
     c.when:SetText(rec.date ~= "" and rec.date or "?")
