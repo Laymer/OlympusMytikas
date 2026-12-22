@@ -7,3 +7,4 @@ bigbook-replay
 gear-privacy
 restricted-tables
 legacy-board
+kos-sender

@@ -343,46 +343,58 @@ Board.MANAGER_RANK = "Valar"
 Board.DENIED = "only the guild master or " .. Board.MANAGER_RANK ..
 	" can remove entries or clear what the bank owes"
 
--- RankOf walks the whole roster, and it runs once per synced row via
--- CanManage(sender) during a digest - a 100-row burst would otherwise
--- scan the roster 100 times. A small TTL cache keyed by the name asked
--- covers a whole burst; "" remembers a name that is not on the roster.
+-- Forever sends both "First Last" and "First-Last". A local realm suffix
+-- can also look like a surname. Check both readings against the entire roster
+-- and grant authority only when exactly one row matches.
+function Board.SenderKeys(name, realm)
+	if Secret(name) or type(name) ~= "string" or not name:find("%S") then return nil end
+	name = ns.Names.Lower(name)
+	local stem, suffix = name:match("^(.+)%-([^%-]+)$")
+	local alias
+	if suffix == realm then alias = stem:gsub("%-", " ", 1) end
+	if not name:find(" ", 1, true) then name = name:gsub("%-", " ", 1) end
+	return name, alias
+end
+
+-- Cache the result for a digest burst. Guild and roster events clear the cache.
 local rankOfCache, rankOfCacheAt = {}, 0
 Board.RankOf = function(name)
-	if type(name) ~= "string" or name == "" then return nil end
+	local realm = ns.Names.Lower(Realm())
+	local key, alias = Board.SenderKeys(name, realm)
+	if not key then return nil end
 	if type(GetNumGuildMembers) ~= "function" or type(GetGuildRosterInfo) ~= "function" then return nil end
 	local now = Mono()
 	if now - rankOfCacheAt > 10 then rankOfCache, rankOfCacheAt = {}, now end
-	local hit = rankOfCache[name]
-	if hit ~= nil then
-		if hit.r == "" then return nil end
-		return hit.r, hit.i
-	end
-	local ok, count = pcall(GetNumGuildMembers)
-	if not ok or Secret(count) then return nil end
-	count = tonumber(count)
-	if not count or count < 1 or count > 5000 then return nil end
+	local cacheKey = realm .. "|" .. name
+	local hit = rankOfCache[cacheKey]
+	if hit then return hit.r, hit.i end
+	local count = Num(Ask(GetNumGuildMembers), 1, 5000)
+	if not count then return nil end
+	local found = {}
 	for i = 1, count do
-		local good, member, rankName, rankIndex = pcall(GetGuildRosterInfo, i)
-		if good and not Secret(member, rankName, rankIndex) and SameName(member, name) then
-			rankOfCache[name] = { r = rankName, i = tonumber(rankIndex) }
-			return rankName, tonumber(rankIndex)
+		local ok, member, rank, index = pcall(GetGuildRosterInfo, i)
+		if not ok then return nil end
+		local full, alternate = Board.SenderKeys(member, realm)
+		if not full then return nil end
+		if full == key or full == alias or (alternate and (alternate == key or alternate == alias)) then
+			if found.r or Secret(rank, index) or type(rank) ~= "string" or not rank:find("%S")
+				or type(index) ~= "number" or not Num(index, 0, 9) then return nil end
+			found.r, found.i = rank, index
 		end
 	end
-	rankOfCache[name] = { r = "" }
-	return nil
+	rankOfCache[cacheKey] = found
+	return found.r, found.i
 end
 
--- With no name this checks this character; with a sender name it checks that sender's guild rank.
--- Anything unreadable fails closed.
-Board.CanManage = function(name)
+-- A remote message never inherits this character's rank, even on a leader's client.
+function Board.CanManageSender(sender)
 	if not ns.HasGuildAccess() then return false end
-	if name and name ~= "" and not SameName(name, MyName()) then
-		local rankName, rankIndex = Board.RankOf(name)
-		if not rankName and not rankIndex then return false end
-		if rankIndex == 0 then return true end
-		return type(rankName) == "string" and rankName:lower() == Board.MANAGER_RANK:lower()
-	end
+	local rank, index = Board.RankOf(sender)
+	return index == 0 or (rank ~= nil and rank:lower() == Board.MANAGER_RANK:lower())
+end
+
+function Board.CanManage(...)
+	if select("#", ...) > 0 then return Board.CanManageSender(...) end
 	return ns.HasLeadershipAccess()
 end
 
@@ -1132,7 +1144,7 @@ function Board.RecordAudit(rec)
 end
 
 function Board.ApplyAudit(rec, sender)
-	if not Board.CanManage(sender) then return false end
+	if not Board.CanManageSender(sender) then return false end
 	return Board.RecordAudit(rec)
 end
 
@@ -1589,7 +1601,11 @@ function Board.PastPrize()
 end
 
 function Board.ApplyBoardPaid(rec, sender)
-	if not Board.CanManage(sender) then return false, Board.DENIED end
+	if not Board.CanManageSender(sender) then return false, Board.DENIED end
+	return Board.RecordBoardPaid(rec)
+end
+
+function Board.RecordBoardPaid(rec)
 	if type(rec) ~= "table" then return false end
 	local who = Clean(rec.who or "", MAX_NAME)
 	local at = math.floor(tonumber(rec.at) or 0)
@@ -1654,7 +1670,7 @@ function Board.BoardPaid(who, by)
 	end
 	local rec = { kind = "P", who = target.who, by = Clean(by or MyName(), MAX_NAME),
 		month = month, at = Clock() }
-	if not Board.ApplyBoardPaid(rec, MyName()) then return false, "that prize was already recorded as paid" end
+	if not Board.RecordBoardPaid(rec) then return false, "that prize was already recorded as paid" end
 	Board.Audit("P", rec.by, target.who, Money(amount) .. " for " .. month)
 	if CanSend() then QueueParts(Board.BoardRow(rec), false, nil, rec.kind == "P") end
 	Say("%s handed %s the %s prize pool for %d kill%s.",
@@ -3216,7 +3232,7 @@ local function ApplyEntry(remote, sender)
 	local tomb = tonumber(s.removed[remote.guid]) or 0
 	if tomb > 0 and (tonumber(remote.reborn) or 0) <= tomb then return false end
 	local mine = s.entries[remote.guid]
-	if not Board.CanManage(sender) then
+	if not Board.CanManageSender(sender) then
 		-- Never accept a completed refund, an early refund or a modern
 		-- clearance from a regular member, even when field 31 is zero.
 		if remote.refunded then return false end
@@ -3304,7 +3320,7 @@ local function ApplyEntry(remote, sender)
 end
 
 local function ApplyRemoval(row, sender)
-	if not Board.CanManage(sender) then return false end
+	if not Board.CanManageSender(sender) then return false end
 	local f = Fields(row)
 	local guid = Board.TargetID(f[2])
 	local stamp = Num(f[3], 0, 4294967295)
@@ -3387,8 +3403,8 @@ local function Handle(payload, sender)
 end
 
 local function OnAddonMessage(prefix, text, dist, sender)
-	if prefix ~= PREFIX then return end
 	if Secret(prefix, text, dist, sender) then return end
+	if prefix ~= PREFIX or type(sender) ~= "string" or not sender:find("%S") then return end
 	if type(text) ~= "string" or text == "" then return end
 	if dist == "WHISPER" and text:sub(1, 2) == "I~" then
 		if ns.HandleInviteAsk then pcall(ns.HandleInviteAsk, text, sender) end

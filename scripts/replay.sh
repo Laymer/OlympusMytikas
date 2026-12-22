@@ -5,7 +5,14 @@ head=${2:-HEAD}
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
 mkdir "$dir/tests"
-git show "$head:scripts/lua-suites.txt" > "$dir/suites"
+if git cat-file -e "$head:scripts/lua-suites.txt" 2>/dev/null; then
+    git show "$head:scripts/lua-suites.txt" > "$dir/suites"
+else
+    # Historical candidates predate the suite manifest.
+    printf '%s\n' addon-load forever-map rank-roster raid raid-readiness > "$dir/suites"
+fi
+test -s "$dir/suites"
+: > "$dir/shared"
 # A regression suite that first ships with the fix can be expected to
 # fail on the older code. Replay all shared suites on both revisions.
 while read -r suite; do

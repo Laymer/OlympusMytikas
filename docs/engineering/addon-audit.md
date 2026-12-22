@@ -134,7 +134,7 @@ addon-load drives simulated events and captures warnings, sounds and sends. fore
 
 ### Kill on Sight
 
-`tests/legacy-board.lua` covers missing and sparse lists, earned kill credit, duplicate kills, stable wire fields, delayed membership, account-wide permanent names and withdrawal during a fragmented digest. Manual refunds, audit records, debt clearances, removals and prize decisions need current management rights. A regular member can still report a kill or forward an ordinary sighting. A timed refund must agree with the original deposit date.
+`tests/legacy-board.lua` covers missing and sparse lists, earned kill credit, duplicate kills, stable wire fields, delayed membership, account-wide permanent names and withdrawal during a fragmented digest. Manual refunds, audit records, debt clearances, removals and prize decisions need current management rights. A regular member can still report a kill or forward an ordinary sighting. A timed refund must agree with the original deposit date. `tests/kos-sender.lua` checks that a message sender matches a single full roster identity before any manager action. An absent, unreadable or ambiguous sender cannot inherit the recipient’s permissions.
 
 ### Restricted client data
 
