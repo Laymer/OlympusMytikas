@@ -541,7 +541,7 @@ ns.SetEnabled = function(on)
 	end
 	ns.warned = {}
 	MapLib.pinDirty = true
-	if not on then pcall(MapLib.Release, nil) end
+	if not on then Board.DiscardPending(); pcall(MapLib.Release, nil) end
 	if ns.RefreshMarks then pcall(ns.RefreshMarks) end
 	return on
 end
@@ -935,8 +935,19 @@ local function CanSend()
 	return Ask(IsInGuild) == true
 end
 
-local function QueueParts(payload, urgent, target)
+function Board.DiscardPending()
+	for _, out in ipairs({ Board.liveReports, queue, Board.snapshot }) do
+		for i = #out, 1, -1 do out[i] = nil end
+	end
+	backoff, backoffAt = 0, 0
+end
+
+local function QueueParts(payload, urgent, target, managerOnly)
 	local out = target or queue
+	-- Keep the permission on every fragment and every retry, outside the wire text.
+	local function append(text)
+		out[#out + 1] = managerOnly and { text = text } or text
+	end
 	if payload == "H" or payload == "Q" then
 		for i = 1, #out do if out[i] == payload then return end end
 	end
@@ -947,7 +958,7 @@ local function QueueParts(payload, urgent, target)
 	-- The receiver refuses to file a chunk set with more than 40 parts, so a large payload is sent
 	-- as several sets and rows are never split across two of them.
 	if #payload <= MSG_MAX then
-		out[#out + 1] = payload
+		append(payload)
 		if urgent then backoff, backoffAt = 0, 0 end
 		return
 	end
@@ -976,7 +987,7 @@ local function QueueParts(payload, urgent, target)
 		local count = math.ceil(#block / CHUNK)
 		for i = 1, #block, CHUNK do
 			local index = math.floor((i - 1) / CHUNK) + 1
-			out[#out + 1] = ("C%d:%d:%d:%s"):format(cid, index, count, block:sub(i, i + CHUNK - 1))
+			append(("C%d:%d:%d:%s"):format(cid, index, count, block:sub(i, i + CHUNK - 1)))
 		end
 	end
 	if urgent then backoff, backoffAt = 0, 0 end
@@ -1001,9 +1012,16 @@ local function Pump()
 	local now = Mono()
 	if now < backoffAt then return end
 	local out = #Board.liveReports > 0 and Board.liveReports or (#queue > 0 and queue or Board.snapshot)
-	if not out[1] or not CanSend() then return end
+	if not out[1] then return end
+	if not ns.Enabled() or not DB().share then Board.DiscardPending(); return end
+	if not CanSend() then return end
 	local part = table.remove(out, 1)
-	local ok, res = pcall(SendFn(), PREFIX, part, "GUILD")
+	local text = part
+	if type(part) == "table" then
+		if not Board.CanManage() then return end
+		text = part.text
+	end
+	local ok, res = pcall(SendFn(), PREFIX, text, "GUILD")
 	if ok and (res == nil or res == true or res == 0) then
 		stats.sent = stats.sent + 1
 		backoff = 0
@@ -1024,15 +1042,15 @@ local function Pump()
 	end
 end
 
-local function Broadcast(entry, quiet)
+local function Broadcast(entry, quiet, managerOnly)
 	if not CanSend() then return false end
-	QueueParts(RowFor(entry, quiet), false)
+	QueueParts(RowFor(entry, quiet), false, nil, managerOnly)
 	return true
 end
 
 local function BroadcastRemoval(guid)
 	if not CanSend() then return false end
-	QueueParts("R~" .. guid .. "~" .. tostring(clock), false)
+	QueueParts("R~" .. guid .. "~" .. tostring(clock), false, nil, true)
 	return true
 end
 
@@ -1086,7 +1104,7 @@ function Board.Audit(action, who, target, detail)
 		target = Clean(target or "", MAX_NAME), detail = Clean(detail, 80) }
 	if rec.who == "" or rec.target == "" then return nil end
 	Board.RecordAudit(rec)
-	if Board.CanManage() and CanSend() then QueueParts(Board.AuditRow(rec), false) end
+	if Board.CanManage() and CanSend() then QueueParts(Board.AuditRow(rec), false, nil, true) end
 	return rec
 end
 
@@ -1409,7 +1427,7 @@ end
 -- way. The ledger key makes a repeated or replayed row harmless.
 function Board.BoardCredit(rec)
 	if not Board.ApplyBoardCredit(rec) then return false end
-	if CanSend() then QueueParts(Board.BoardRow(rec), false) end
+	if CanSend() then QueueParts(Board.BoardRow(rec), false, nil, rec.kind == "P") end
 	return true
 end
 
@@ -1600,7 +1618,7 @@ function Board.BoardPaid(who, by)
 		month = month, at = Clock() }
 	if not Board.ApplyBoardPaid(rec, MyName()) then return false, "that prize was already recorded as paid" end
 	Board.Audit("P", rec.by, target.who, Money(amount) .. " for " .. month)
-	if CanSend() then QueueParts(Board.BoardRow(rec), false) end
+	if CanSend() then QueueParts(Board.BoardRow(rec), false, nil, rec.kind == "P") end
 	Say("%s handed %s the %s prize pool for %d kill%s.",
 		rec.by, target.who, Money(amount), target.count,
 		target.count == 1 and "" or "s")
@@ -2941,7 +2959,6 @@ local function SendDigest(urgent)
 	for _, e in pairs(s.entries) do
 		if not Board.Expired(e, now) then rows[#rows + 1] = RowFor(e, true) end
 	end
-	for guid, stamp in pairs(s.removed) do rows[#rows + 1] = "R~" .. guid .. "~" .. tostring(stamp) end
 	-- the monthly credits and the payment travel too, so a member who installs mid-month sees the
 	-- same ranking, the same prize pool and the same settlement
 	local board = s.board or {}
@@ -2950,20 +2967,24 @@ local function SendDigest(urgent)
 		rows[#rows + 1] = Board.BoardRow({ kind = "C", who = rec.who, target = rec.target,
 			tname = rec.tname, amount = rec.amount, at = rec.at })
 	end
-	if board.award and board.award.who and board.award.who ~= "" then
-		rows[#rows + 1] = Board.BoardRow({ kind = "P", who = board.award.who,
-			by = board.award.by, month = board.award.month, at = board.award.at })
-	end
-	-- The audit travels to managers only, so a late-joining officer sees who did what too.
+	if #rows > 0 then QueueParts(table.concat(rows, ";"), urgent, Board.snapshot) end
+	-- Keep decisions separate so losing rank never interrupts ordinary reports.
 	if Board.CanManage() then
+		local decisions = {}
+		for guid, stamp in pairs(s.removed) do
+			decisions[#decisions + 1] = "R~" .. guid .. "~" .. tostring(stamp)
+		end
+		if board.award and board.award.who and board.award.who ~= "" then
+			decisions[#decisions + 1] = Board.BoardRow({ kind = "P", who = board.award.who,
+				by = board.award.by, month = board.award.month, at = board.award.at })
+		end
 		local audit = s.audit or {}
 		for i = 1, math.min(#audit, Board.AUDIT_DIGEST) do
-			rows[#rows + 1] = Board.AuditRow(audit[i])
+			decisions[#decisions + 1] = Board.AuditRow(audit[i])
 		end
+		if #decisions > 0 then QueueParts(table.concat(decisions, ";"), urgent, Board.snapshot, true) end
 	end
-	if #rows == 0 then return recent > 0 end
-	QueueParts(table.concat(rows, ";"), urgent, Board.snapshot)
-	return true
+	return #Board.snapshot > 0 or recent > 0
 end
 
 function Board.AskForUpdates(manual)
@@ -3580,7 +3601,7 @@ local function ConfirmRefund(guid, by)
 	s.bank.at = Clock()
 	Board.Audit("H", by or MyName(), e.name, Money(amount))
 	Bump(e)
-	Broadcast(e, false)
+	Broadcast(e, false, true)
 	RefreshIfShown()
 	Say("%s handed %s back to %s - off the officers' list.", e.refundedBy, Money(amount), e.refundedTo)
 	return true, amount
@@ -3649,7 +3670,7 @@ local function PaidUp(name, by)
 			e.clearedAt, e.clearedBy = Clock(), Clean(by or MyName(), 24)
 			Board.Audit("U", by or MyName(), e.name, "debt cleared for " .. name)
 			Bump(e)
-			Broadcast(e, false)
+			Broadcast(e, false, true)
 			n = n + 1
 		end
 	end
@@ -5194,6 +5215,7 @@ local function Handler(msg)
 	end
 	if cmd == "share" then
 		DB().share = DB().share == false
+		if not DB().share then Board.DiscardPending() end
 		Say("sharing the board is now %s.", DB().share and "on" or "off")
 		return
 	end
@@ -5493,7 +5515,12 @@ local function On(event, fn)
 end
 
 frame:RegisterEvent("PLAYER_GUILD_UPDATE")
+frame:RegisterEvent("GUILD_ROSTER_UPDATE")
 frame:SetScript("OnEvent", function(self, event, ...)
+	if event == "GUILD_ROSTER_UPDATE" or event == "PLAYER_GUILD_UPDATE" then
+		rankOfCache = {}
+		if not ns.HasGuildAccess() then Board.DiscardPending() end
+	end
 	if event == "PLAYER_GUILD_UPDATE" and not ns.HasGuildAccess() then
 		pcall(MapLib.Release, nil)
 		pcall(RefreshMarks)

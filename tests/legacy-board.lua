@@ -104,3 +104,66 @@ board(true,false)
 board(false,true)
 pages()
 print("PASS: legacy board migration, claim, wire, permissions and report cards")
+
+-- Verify live authority on both sides of the queue, including a refused send.
+local function permissions()
+    local env, om, fire = client()
+    local member, manager, remoteManager, now = true, true, true, 1000
+    env.IsInGuild = function() return member end
+    env.GetGuildInfo = function() return "Olympus Mytikas", manager and "Valar" or "Member", manager and 1 or 3 end
+    env.GetNumGuildMembers = function() return 1 end
+    env.GetGuildRosterInfo = function() return "Officer", remoteManager and "Valar" or "Member", remoteManager and 1 or 3 end
+    env.GetTime = function() return now end
+    fire("ADDON_LOADED", "Mytikas")
+    fire("PLAYER_LOGIN")
+    local store = om.KosStore()
+    local id = "Player-1-11001100"
+    local function seed()
+        store.entries[id] = {guid=id,name="Example",victims={},claims={},stamp=1}
+    end
+    seed()
+    assert(om.CanManage("Officer"))
+    remoteManager = false
+    fire("GUILD_ROSTER_UPDATE")
+    assert(not om.ApplyRemoval("R~"..id.."~999", "Officer") and store.entries[id],
+        "cached management rank survived a roster change")
+    local parts, refuse = {}, true
+    env.C_ChatInfo.SendAddonMessage = function(prefix, part, channel)
+        assert(prefix == "KOS" and channel == "GUILD")
+        if refuse then refuse = false return 3 end
+        parts[#parts+1] = part
+        return true
+    end
+    assert(om.Remove(id, true))
+    om.Pump()
+    assert(not refuse, "expected a retry")
+    manager, now = false, now + 60
+    om.QueueParts("Q")
+    for i=1,10 do om.Pump() end
+    assert(#parts == 1 and parts[1] == "Q", "former manager dispatched privileged traffic")
+    manager = true
+    for i=1,12 do
+        store.audit[i] = {action="R",who="Officer",target="Sample"..i,at=now+i,detail=string.rep("x",50)}
+    end
+    assert(om.SendDigest(true))
+    om.Pump()
+    assert(#parts == 2 and parts[2]:match("^C%d+:1:"), "expected a fragmented management digest")
+    manager = false
+    for i=1,20 do om.Pump() end
+    assert(#parts == 2, "more management fragments sent after demotion")
+    seed()
+    assert(not om.Remove(id,true) and store.entries[id], "former manager removed an entry")
+    om.QueueParts("Q")
+    om.Handler("share")
+    om.Handler("share")
+    om.Pump()
+    assert(#parts == 2, "disabled board traffic resumed on re-enable")
+    om.QueueParts("Q")
+    member = false
+    fire("PLAYER_GUILD_UPDATE", "player")
+    member = true
+    om.Pump()
+    assert(#parts == 2, "board traffic survived guild withdrawal")
+end
+permissions()
+print("PASS: live KoS manager and sharing checks on dispatch and replay")
