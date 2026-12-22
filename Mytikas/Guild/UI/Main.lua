@@ -1282,6 +1282,7 @@ local syncTimer
 local function Refresh(event, ...)
   if not UI.IsShown() or not current or not current.view or not current.view.Refresh then return end
   -- (a drop in a raid redraws no other tab)
+  if event == "READINESS" and (current.key ~= "readiness" or not current.panel:IsVisible()) then return end
   if event == "NEWS" and current.key ~= "info" and current.key ~= "overview" then return end
   if event == "FAME" and current.key ~= "fame" then return end
   ns.Perf.Call("refresh", current.key, ns.SafeCall, current.view.Refresh, current.view, event, ...)
@@ -1303,7 +1304,7 @@ function UI.FlushRefresh()
   syncTimer = nil
   if pending then Refresh(pending.event) end
 end
-for _, event in ipairs({ "ROSTER", "PROFS", "CHAT", "INFO", "HARVEST", "STATS", "USERS", "FAMILY", "GUILD", "COMMUNITY", "BANK", "BLACKLIST", "NEWS", "EVENTS", "NAMES", "FAME", "MYNOTE" }) do
+for _, event in ipairs({ "ROSTER", "PROFS", "CHAT", "INFO", "HARVEST", "STATS", "USERS", "FAMILY", "GUILD", "COMMUNITY", "BANK", "BLACKLIST", "NEWS", "EVENTS", "NAMES", "FAME", "MYNOTE", "READINESS" }) do
   if SYNC_EVENTS[event] then
     ns.On(event, function(...)
       if ns.Sync and ns.Sync.receiving then RefreshLater(event) else Refresh(event, ...) end

@@ -72,3 +72,97 @@ for _,size in ipairs({40, 500, 1000}) do
         gear=gear
     }) do report(name,fn,fn,times) end
 end
+
+-- Raid readiness with a made-up guild: every member scored from nothing (cold), everything already known (warm: the
+-- whole list looked up, filtered and sorted), and one member's new gear in a scored guild. Offline CPU time and
+-- allocations of Lua code only: no frames, no item loading, no client.
+print("\nRaid readiness | N | cold ms | ms/member | cold kB | warm ms | one update ms | cache hits warm | largest step ms")
+local RN = {}
+for _, name in ipairs({"Names","Stats","Gear","StatWeights","Upgrades","Talents","RaidProfiles","RaidReadiness"}) do
+    assert(loadfile("Mytikas/Guild/Core/"..name..".lua"))("Mytikas", RN)
+end
+local timers, guildData = {}, {gear={}, talents={}}
+GetBuildInfo = function() return "1.60.1", "0", "", 16001 end
+GetTime = os.clock
+C_Timer = {After=function(_, fn) timers[#timers+1]=fn end}
+RN.Perf = {Call=function(_, _, fn, ...) return fn(...) end}
+RN.Try = function(fn, ...) if fn then return fn(...) end end
+RN.SafeCall = function(fn, ...) fn(...) return true end
+RN.IsSecret, RN.AnySecret = function() return false end, function() return false end
+RN.On, RN.Fire, RN.Now = function() end, function() end, function() return 1000000 end
+local handlers = {}
+RN.On = function(name, fn) handlers[name] = fn end
+RN.Anon, RN.Stress = {on=false}, {on=false}
+RN.HasGuildAccess, RN.GuildData = function() return true end, function() return guildData end
+local byName, infos = {}, {}
+RN.Roster = {Me=function() end, Find=function(name) return byName[name] end}
+local DATA, fixtures = RN.RaidProfiles, dofile("tests/raid-readiness-data.lua").items
+for _, item in pairs(fixtures) do infos[item[1]] = {equipLoc=item[2]} end
+RN.GameGear = {WarmDone=function() return true end, IsGone=function() return false end,
+    CachedItemInfo=function(id) return infos[id] end, ItemInfo=function(id) return infos[id] end,
+    ItemStats=function(item)
+        return fixtures[item.s and (item.id..":"..item.s) or item.id][3]
+    end}
+assert(loadfile("Mytikas/Guild/Game/RaidReadiness.lua"))("Mytikas", RN)
+local Game, people = RN.GameReadiness, {}
+Game.panel = {IsVisible=function() return true end}
+local function median(list) table.sort(list) return list[math.ceil(#list/2)] end
+for _, size in ipairs({50, 100, 500, 1000}) do
+    for i=#people+1,size do
+        local name = DATA.order[i % #DATA.order + 1]
+        local p, items, trees = DATA.profiles[name], {}, {5, 5, 5}
+        trees[p.tree] = 41
+        for slot, entry in pairs(p[i % 2 == 0 and "pre" or "raid"][1]) do
+            local item = DATA.items[entry[1]]
+            items[slot] = {id=item.id, s=item.suffix, e=entry[2] or 0, original=entry[2]}
+        end
+        people[i] = {key="player"..i, name="Player"..i, classFile=p.class, level=60}
+        byName[people[i].name] = people[i]
+        guildData.gear[people[i].key] = {ts=999000, src="seen", items=items}
+        guildData.talents[people[i].key] = {ts=1, trees=trees}
+    end
+    local cold, kb, warm, one, step, hits = {}, {}, {}, {}, {}, 0
+    for round=1,15 do
+        Game.guild = nil -- forgets every result
+        Game.Check()
+        collectgarbage() collectgarbage("stop")
+        local memory, start, worst = collectgarbage("count"), os.clock(), 0
+        Game.Start(people)
+        while #timers > 0 do
+            local due = timers
+            timers = {}
+            for _, fn in ipairs(due) do
+                local from = os.clock()
+                fn()
+                worst = math.max(worst, os.clock()-from)
+            end
+        end
+        cold[round], kb[round], step[round] = (os.clock()-start)*1000, collectgarbage("count")-memory, worst*1000
+        collectgarbage("restart")
+        for _, m in ipairs(people) do
+            local entry = assert(Game.Peek(m))
+            assert(#entry.r.unknown == 0 and entry.status == "score", m.classFile)
+        end
+        local before, misses = Game.hits, Game.misses
+        start = os.clock()
+        for _=1,10 do
+            local list = {}
+            for _, m in ipairs(people) do list[#list+1] = Game.Get(m) end
+            table.sort(list, function(a, b) if a.r.low ~= b.r.low then return a.r.low > b.r.low end return a.key < b.key end)
+        end
+        warm[round] = (os.clock()-start)*100
+        hits = (Game.hits-before)/((Game.hits-before)+(Game.misses-misses))
+        start = os.clock()
+        for i=1,50 do
+            local head = guildData.gear[people[i].key].items[1]
+            head.e = head.e == 0 and (head.original or 0) or 0
+            handlers.GEAR(people[i].key)
+            Game.Get(people[i])
+        end
+        assert(Game.misses - misses == 50 and hits == 1)
+        one[round] = (os.clock()-start)*20
+        timers = {}
+    end
+    print(("readiness | %d | %.2f | %.4f | %.0f | %.2f | %.3f | %.0f%% | %.2f"):format(size, median(cold), median(cold)/size,
+        median(kb), median(warm), median(one), 100*hits, median(step)))
+end

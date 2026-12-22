@@ -8,6 +8,7 @@ Mytikas/Guild/PRODUCT.md
 Mytikas/Guild/README.md
 Mytikas/Guild/Textures/Dot.tga
 Mytikas/Guild/Textures/Ring.tga
+Mytikas/Guild/WOWSIMS-LICENSE.txt
 Mytikas/INSTRUCTIONS.txt
 Mytikas/LICENSE
 Mytikas/Media/Fonts/OFL.txt

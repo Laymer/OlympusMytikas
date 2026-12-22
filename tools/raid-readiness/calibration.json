@@ -1,0 +1,1167 @@
+{
+ "commit": "40c1345bec8195c7db6418c3bfef1a6fa12beafc",
+ "date": "2026-12-22",
+ "revision": 2,
+ "optimiserBias": {
+  "pre": 0.9474862120177322,
+  "raid": 1.0334671223647787
+ },
+ "profiles": {
+  "WARRIOR_ARMS": {
+   "source": "simulated",
+   "pre": {
+    "published": [
+     2394.3
+    ],
+    "optimised": 2440.4
+   },
+   "raid": {
+    "published": [
+     2990.3
+    ],
+    "optimised": 2781.4
+   },
+   "sampled": {
+    "fresh": [
+     1074.9,
+     0.007,
+     300
+    ],
+    "dungeon": [
+     1759.3,
+     0.0038,
+     300
+    ]
+   },
+   "anchors": [
+    1074.9,
+    1759.3,
+    2394.3,
+    2990.3
+   ],
+   "health": {
+    "pre": [
+     4514
+    ],
+    "raid": [
+     5354
+    ]
+   },
+   "survival": 4514
+  },
+  "WARRIOR_FURY": {
+   "source": "simulated",
+   "pre": {
+    "published": [
+     2235.0
+    ],
+    "optimised": 2347.2
+   },
+   "raid": {
+    "published": [
+     2756.9
+    ],
+    "optimised": 2670.5
+   },
+   "sampled": {
+    "fresh": [
+     850.5,
+     0.0064,
+     300
+    ],
+    "dungeon": [
+     1443.9,
+     0.0038,
+     300
+    ]
+   },
+   "anchors": [
+    850.5,
+    1443.9,
+    2235.0,
+    2756.9
+   ],
+   "health": {
+    "pre": [
+     4094
+    ],
+    "raid": [
+     5114
+    ]
+   },
+   "survival": 4094
+  },
+  "WARRIOR_PROT": {
+   "source": "simulated",
+   "pre": {
+    "published": [
+     1136.0,
+     1037.6
+    ],
+    "optimised": 1285.7
+   },
+   "raid": {
+    "published": [
+     1445.4,
+     1359.0
+    ],
+    "optimised": 1398.6
+   },
+   "sampled": {
+    "fresh": [
+     597.9,
+     0.0037,
+     300
+    ],
+    "dungeon": [
+     910.6,
+     0.0021,
+     300
+    ]
+   },
+   "anchors": [
+    597.9,
+    910.6,
+    1086.8,
+    1402.2
+   ],
+   "swings": {
+    "pre": [
+     3.95,
+     2.78
+    ],
+    "raid": [
+     5.09,
+     4.09
+    ]
+   },
+   "survival": 2.777
+  },
+  "PALADIN_HOLY": {
+   "source": "judgement",
+   "pre": {
+    "published": [],
+    "optimised": 910.2
+   },
+   "raid": {
+    "published": [],
+    "optimised": 1081.0
+   },
+   "sampled": {
+    "fresh": [
+     99.1,
+     0.0099,
+     2800
+    ],
+    "dungeon": [
+     300.8,
+     0.0095,
+     800
+    ]
+   },
+   "anchors": [
+    99.1,
+    300.8,
+    862.4,
+    1117.2
+   ],
+   "health": {
+    "pre": [
+     3081
+    ],
+    "raid": [
+     3711
+    ]
+   },
+   "survival": 3081
+  },
+  "PALADIN_PROT": {
+   "source": "measured",
+   "pre": {
+    "published": [
+     1327.5,
+     1229.1
+    ],
+    "optimised": 1483.1
+   },
+   "raid": {
+    "published": [],
+    "optimised": 1578.4
+   },
+   "sampled": {
+    "fresh": [
+     585.0,
+     0.0044,
+     300
+    ],
+    "dungeon": [
+     927.5,
+     0.0031,
+     300
+    ]
+   },
+   "anchors": [
+    585.0,
+    927.5,
+    1278.3,
+    1631.2
+   ],
+   "swings": {
+    "pre": [
+     2.69,
+     1.86
+    ],
+    "raid": [
+     3.4
+    ]
+   },
+   "survival": 1.856
+  },
+  "PALADIN_RET": {
+   "source": "simulated",
+   "pre": {
+    "published": [
+     2565.7
+    ],
+    "optimised": 2547.2
+   },
+   "raid": {
+    "published": [
+     3213.0
+    ],
+    "optimised": 2951.0
+   },
+   "sampled": {
+    "fresh": [
+     1116.3,
+     0.0059,
+     300
+    ],
+    "dungeon": [
+     1883.3,
+     0.0037,
+     300
+    ]
+   },
+   "anchors": [
+    1116.3,
+    1883.3,
+    2565.7,
+    3213.0
+   ],
+   "health": {
+    "pre": [
+     3891
+    ],
+    "raid": [
+     5196
+    ]
+   },
+   "survival": 3891
+  },
+  "HUNTER_BM": {
+   "source": "simulated",
+   "pre": {
+    "published": [
+     690.2
+    ],
+    "optimised": 770.3
+   },
+   "raid": {
+    "published": [
+     890.8
+    ],
+    "optimised": 857.4
+   },
+   "sampled": {
+    "fresh": [
+     246.3,
+     0.0076,
+     300
+    ],
+    "dungeon": [
+     433.9,
+     0.0043,
+     300
+    ]
+   },
+   "anchors": [
+    246.3,
+    433.9,
+    690.2,
+    890.8
+   ],
+   "health": {
+    "pre": [
+     3572
+    ],
+    "raid": [
+     3797
+    ]
+   },
+   "survival": 3572
+  },
+  "HUNTER_MM": {
+   "source": "simulated",
+   "pre": {
+    "published": [
+     693.8
+    ],
+    "optimised": 755.4
+   },
+   "raid": {
+    "published": [
+     893.5
+    ],
+    "optimised": 875.1
+   },
+   "sampled": {
+    "fresh": [
+     246.0,
+     0.007,
+     300
+    ],
+    "dungeon": [
+     434.1,
+     0.0046,
+     300
+    ]
+   },
+   "anchors": [
+    246.0,
+    434.1,
+    693.8,
+    893.5
+   ],
+   "health": {
+    "pre": [
+     3572
+    ],
+    "raid": [
+     3797
+    ]
+   },
+   "survival": 3572
+  },
+  "HUNTER_SV": {
+   "source": "simulated",
+   "pre": {
+    "published": [
+     729.1
+    ],
+    "optimised": 769.5
+   },
+   "raid": {
+    "published": [
+     916.3
+    ],
+    "optimised": 885.7
+   },
+   "sampled": {
+    "fresh": [
+     293.9,
+     0.0071,
+     300
+    ],
+    "dungeon": [
+     496.5,
+     0.0048,
+     300
+    ]
+   },
+   "anchors": [
+    293.9,
+    496.5,
+    729.1,
+    916.3
+   ],
+   "health": {
+    "pre": [
+     4322
+    ],
+    "raid": [
+     3917
+    ]
+   },
+   "survival": 3917
+  },
+  "ROGUE_ASN": {
+   "source": "simulated",
+   "pre": {
+    "published": [
+     1545.7
+    ],
+    "optimised": 1885.4
+   },
+   "raid": {
+    "published": [
+     2052.5
+    ],
+    "optimised": 2241.8
+   },
+   "sampled": {
+    "fresh": [
+     660.8,
+     0.0068,
+     300
+    ],
+    "dungeon": [
+     1102.8,
+     0.0047,
+     300
+    ]
+   },
+   "anchors": [
+    660.8,
+    1102.8,
+    1545.7,
+    2052.5
+   ],
+   "health": {
+    "pre": [
+     4063
+    ],
+    "raid": [
+     4948
+    ]
+   },
+   "survival": 4063
+  },
+  "ROGUE_COMBAT": {
+   "source": "simulated",
+   "pre": {
+    "published": [
+     1704.9
+    ],
+    "optimised": 1829.2
+   },
+   "raid": {
+    "published": [
+     2081.7
+    ],
+    "optimised": 2183.9
+   },
+   "sampled": {
+    "fresh": [
+     675.7,
+     0.0071,
+     300
+    ],
+    "dungeon": [
+     1115.6,
+     0.0046,
+     300
+    ]
+   },
+   "anchors": [
+    675.7,
+    1115.6,
+    1704.9,
+    2081.7
+   ],
+   "health": {
+    "pre": [
+     4138
+    ],
+    "raid": [
+     4828
+    ]
+   },
+   "survival": 4138
+  },
+  "ROGUE_SUB": {
+   "source": "simulated",
+   "pre": {
+    "published": [
+     1670.7
+    ],
+    "optimised": 1733.6
+   },
+   "raid": {
+    "published": [
+     1945.8
+    ],
+    "optimised": 1942.9
+   },
+   "sampled": {
+    "fresh": [
+     662.8,
+     0.007,
+     300
+    ],
+    "dungeon": [
+     1111.7,
+     0.0046,
+     300
+    ]
+   },
+   "anchors": [
+    662.8,
+    1111.7,
+    1670.7,
+    1945.8
+   ],
+   "health": {
+    "pre": [
+     4138
+    ],
+    "raid": [
+     4858
+    ]
+   },
+   "survival": 4138
+  },
+  "PRIEST_DISC": {
+   "source": "judgement",
+   "pre": {
+    "published": [],
+    "optimised": 905.1
+   },
+   "raid": {
+    "published": [],
+    "optimised": 1059.9
+   },
+   "sampled": {
+    "fresh": [
+     170.2,
+     0.0097,
+     1500
+    ],
+    "dungeon": [
+     413.3,
+     0.0091,
+     300
+    ]
+   },
+   "anchors": [
+    170.2,
+    413.3,
+    857.5,
+    1095.4
+   ],
+   "health": {
+    "pre": [
+     2557
+    ],
+    "raid": [
+     3622
+    ]
+   },
+   "survival": 2557
+  },
+  "PRIEST_HOLY": {
+   "source": "judgement",
+   "pre": {
+    "published": [],
+    "optimised": 917.5
+   },
+   "raid": {
+    "published": [],
+    "optimised": 1082.4
+   },
+   "sampled": {
+    "fresh": [
+     190.2,
+     0.0097,
+     1200
+    ],
+    "dungeon": [
+     445.8,
+     0.0086,
+     300
+    ]
+   },
+   "anchors": [
+    190.2,
+    445.8,
+    869.3,
+    1118.6
+   ],
+   "health": {
+    "pre": [
+     2557
+    ],
+    "raid": [
+     3802
+    ]
+   },
+   "survival": 2557
+  },
+  "PRIEST_SHADOW": {
+   "source": "simulated",
+   "pre": {
+    "published": [
+     631.6
+    ],
+    "optimised": 630.1
+   },
+   "raid": {
+    "published": [
+     840.5
+    ],
+    "optimised": 784.5
+   },
+   "sampled": {
+    "fresh": [
+     138.4,
+     0.01,
+     900
+    ],
+    "dungeon": [
+     359.1,
+     0.0064,
+     300
+    ]
+   },
+   "anchors": [
+    138.4,
+    359.1,
+    631.6,
+    840.5
+   ],
+   "health": {
+    "pre": [
+     2827
+    ],
+    "raid": [
+     4117
+    ]
+   },
+   "survival": 2827
+  },
+  "SHAMAN_ELE": {
+   "source": "simulated",
+   "pre": {
+    "published": [
+     665.1
+    ],
+    "optimised": 624.6
+   },
+   "raid": {
+    "published": [
+     824.3
+    ],
+    "optimised": 799.4
+   },
+   "sampled": {
+    "fresh": [
+     92.7,
+     0.0098,
+     2000
+    ],
+    "dungeon": [
+     282.8,
+     0.0099,
+     300
+    ]
+   },
+   "anchors": [
+    92.7,
+    282.8,
+    665.1,
+    824.3
+   ],
+   "health": {
+    "pre": [
+     4270
+    ],
+    "raid": [
+     4150
+    ]
+   },
+   "survival": 4150
+  },
+  "SHAMAN_ENH": {
+   "source": "simulated",
+   "pre": {
+    "published": [
+     2614.8
+    ],
+    "optimised": 2446.9
+   },
+   "raid": {
+    "published": [
+     3193.8
+    ],
+    "optimised": 2665.8
+   },
+   "sampled": {
+    "fresh": [
+     1116.1,
+     0.006,
+     300
+    ],
+    "dungeon": [
+     1906.3,
+     0.0041,
+     300
+    ]
+   },
+   "anchors": [
+    1116.1,
+    1906.3,
+    2614.8,
+    3193.8
+   ],
+   "health": {
+    "pre": [
+     4105
+    ],
+    "raid": [
+     5035
+    ]
+   },
+   "survival": 4105
+  },
+  "SHAMAN_RESTO": {
+   "source": "judgement",
+   "pre": {
+    "published": [],
+    "optimised": 915.2
+   },
+   "raid": {
+    "published": [],
+    "optimised": 1067.0
+   },
+   "sampled": {
+    "fresh": [
+     101.7,
+     0.0099,
+     3700
+    ],
+    "dungeon": [
+     335.3,
+     0.0094,
+     800
+    ]
+   },
+   "anchors": [
+    101.7,
+    335.3,
+    867.1,
+    1102.8
+   ],
+   "health": {
+    "pre": [
+     2920
+    ],
+    "raid": [
+     3655
+    ]
+   },
+   "survival": 2920
+  },
+  "MAGE_ARCANE": {
+   "source": "measured",
+   "pre": {
+    "published": [
+     763.0
+    ],
+    "optimised": 793.4
+   },
+   "raid": {
+    "published": [
+     949.5
+    ],
+    "optimised": 962.5
+   },
+   "sampled": {
+    "fresh": [
+     219.1,
+     0.0092,
+     500
+    ],
+    "dungeon": [
+     489.4,
+     0.005,
+     300
+    ]
+   },
+   "anchors": [
+    219.1,
+    489.4,
+    763.0,
+    949.5
+   ],
+   "health": {
+    "pre": [
+     3235
+    ],
+    "raid": [
+     4555
+    ]
+   },
+   "survival": 3235
+  },
+  "MAGE_FIRE": {
+   "source": "measured",
+   "pre": {
+    "published": [
+     733.1
+    ],
+    "optimised": 811.9
+   },
+   "raid": {
+    "published": [
+     928.9
+    ],
+    "optimised": 917.3
+   },
+   "sampled": {
+    "fresh": [
+     171.6,
+     0.0098,
+     700
+    ],
+    "dungeon": [
+     410.9,
+     0.0059,
+     300
+    ]
+   },
+   "anchors": [
+    171.6,
+    410.9,
+    733.1,
+    928.9
+   ],
+   "health": {
+    "pre": [
+     3130
+    ],
+    "raid": [
+     3910
+    ]
+   },
+   "survival": 3130
+  },
+  "MAGE_FROST": {
+   "source": "measured",
+   "pre": {
+    "published": [
+     678.2
+    ],
+    "optimised": 700.4
+   },
+   "raid": {
+    "published": [
+     785.1
+    ],
+    "optimised": 741.8
+   },
+   "sampled": {
+    "fresh": [
+     141.9,
+     0.0097,
+     1000
+    ],
+    "dungeon": [
+     360.3,
+     0.0074,
+     300
+    ]
+   },
+   "anchors": [
+    141.9,
+    360.3,
+    678.2,
+    785.1
+   ],
+   "health": {
+    "pre": [
+     3130
+    ],
+    "raid": [
+     4450
+    ]
+   },
+   "survival": 3130
+  },
+  "WARLOCK_AFF": {
+   "source": "measured",
+   "pre": {
+    "published": [
+     619.3
+    ],
+    "optimised": 656.0
+   },
+   "raid": {
+    "published": [
+     795.1
+    ],
+    "optimised": 747.4
+   },
+   "sampled": {
+    "fresh": [
+     153.6,
+     0.0097,
+     900
+    ],
+    "dungeon": [
+     355.8,
+     0.0062,
+     300
+    ]
+   },
+   "anchors": [
+    153.6,
+    355.8,
+    619.3,
+    795.1
+   ],
+   "health": {
+    "pre": [
+     3789
+    ],
+    "raid": [
+     4044
+    ]
+   },
+   "survival": 3789
+  },
+  "WARLOCK_DEMO": {
+   "source": "measured",
+   "pre": {
+    "published": [
+     593.6
+    ],
+    "optimised": 702.5
+   },
+   "raid": {
+    "published": [
+     840.5
+    ],
+    "optimised": 804.5
+   },
+   "sampled": {
+    "fresh": [
+     162.1,
+     0.0099,
+     700
+    ],
+    "dungeon": [
+     373.9,
+     0.006,
+     300
+    ]
+   },
+   "anchors": [
+    162.1,
+    373.9,
+    593.6,
+    840.5
+   ],
+   "health": {
+    "pre": [
+     3414
+    ],
+    "raid": [
+     4074
+    ]
+   },
+   "survival": 3414
+  },
+  "WARLOCK_DESTRO": {
+   "source": "measured",
+   "pre": {
+    "published": [
+     626.9
+    ],
+    "optimised": 706.4
+   },
+   "raid": {
+    "published": [
+     795.9
+    ],
+    "optimised": 778.0
+   },
+   "sampled": {
+    "fresh": [
+     152.9,
+     0.0094,
+     800
+    ],
+    "dungeon": [
+     367.5,
+     0.0063,
+     300
+    ]
+   },
+   "anchors": [
+    152.9,
+    367.5,
+    626.9,
+    795.9
+   ],
+   "health": {
+    "pre": [
+     3504
+    ],
+    "raid": [
+     4389
+    ]
+   },
+   "survival": 3504
+  },
+  "DRUID_BALANCE": {
+   "source": "simulated",
+   "pre": {
+    "published": [
+     600.1
+    ],
+    "optimised": 586.5
+   },
+   "raid": {
+    "published": [
+     769.1
+    ],
+    "optimised": 695.7
+   },
+   "sampled": {
+    "fresh": [
+     111.0,
+     0.0098,
+     1300
+    ],
+    "dungeon": [
+     297.6,
+     0.0085,
+     300
+    ]
+   },
+   "anchors": [
+    111.0,
+    297.6,
+    600.1,
+    769.1
+   ],
+   "health": {
+    "pre": [
+     4098
+    ],
+    "raid": [
+     4623
+    ]
+   },
+   "survival": 4098
+  },
+  "DRUID_CAT": {
+   "source": "simulated",
+   "pre": {
+    "published": [
+     482.4
+    ],
+    "optimised": 495.7
+   },
+   "raid": {
+    "published": [],
+    "optimised": 595.8
+   },
+   "sampled": {
+    "fresh": [
+     172.2,
+     0.0093,
+     300
+    ],
+    "dungeon": [
+     284.6,
+     0.0052,
+     300
+    ]
+   },
+   "anchors": [
+    172.2,
+    284.6,
+    482.4,
+    615.7
+   ],
+   "health": {
+    "pre": [
+     4218
+    ],
+    "raid": [
+     4653
+    ]
+   },
+   "survival": 4218
+  },
+  "DRUID_BEAR": {
+   "source": "simulated",
+   "pre": {
+    "published": [
+     1174.2
+    ],
+    "optimised": 1246.1
+   },
+   "raid": {
+    "published": [],
+    "optimised": 1457.1
+   },
+   "sampled": {
+    "fresh": [
+     456.4,
+     0.0062,
+     300
+    ],
+    "dungeon": [
+     722.7,
+     0.0045,
+     300
+    ]
+   },
+   "anchors": [
+    456.4,
+    722.7,
+    1174.2,
+    1505.9
+   ],
+   "swings": {
+    "pre": [
+     4.39
+    ],
+    "raid": [
+     4.53
+    ]
+   },
+   "survival": 4.386
+  },
+  "DRUID_RESTO": {
+   "source": "judgement",
+   "pre": {
+    "published": [],
+    "optimised": 899.0
+   },
+   "raid": {
+    "published": [],
+    "optimised": 1073.9
+   },
+   "sampled": {
+    "fresh": [
+     151.8,
+     0.01,
+     1700
+    ],
+    "dungeon": [
+     423.9,
+     0.009,
+     400
+    ]
+   },
+   "anchors": [
+    151.8,
+    423.9,
+    851.8,
+    1109.8
+   ],
+   "health": {
+    "pre": [
+     2718
+    ],
+    "raid": [
+     3903
+    ]
+   },
+   "survival": 2718
+  }
+ }
+}

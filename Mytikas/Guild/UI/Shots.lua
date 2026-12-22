@@ -82,6 +82,7 @@ UI.SHOTS = {
     UI.SelectTab("overview")
     UI.SetShotPhase("endgame")
   end },
+  { "24-readiness", Tab("readiness") },
 }
 
 -- /guildy shots bank ------------------------------------------------------------------------------------
@@ -307,6 +308,7 @@ end
 -- Made-up names, notes and chat on or off: the roster is read again and every view drawn anew
 local function Anonymous(on)
   if ns.Anon.on == (on and true or false) then return end
+  ns.Widgets.CloseMenu()
   ns.Anon.Enable(on)
   ns.Roster.Scan()
   ns.Fire("GUILD") -- the guild name in the title

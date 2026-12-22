@@ -91,6 +91,10 @@ GUILD TABS
   level gains, retention, activity, families and achievements.
 - Bank: gold, tab contents and transactions. Visit a guild banker to
   refresh the data you can access. The guild window handles bank sync.
+- Raid Readiness: compares each member's gear with published gear lists
+  for The Barrow Deeps, says why the score is what it is and what to
+  improve first. It is about gear only and leaves nobody out. Weights
+  and item data: wowsims (MIT License, Guild/WOWSIMS-LICENSE.txt).
 
 MYTIKAS (GUILDY BUILT IN)
 -------------------------------

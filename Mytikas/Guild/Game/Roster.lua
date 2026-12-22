@@ -292,6 +292,7 @@ function Roster.Scan()
     if type(guild.gear) == "table" then ns.Gear.Prune(guild.gear, keep) end
     if type(guild.gearBest) == "table" then ns.Gear.Prune(guild.gearBest, keep) end
     if type(guild.talents) == "table" then ns.Talents.Prune(guild.talents, keep) end
+    if ns.GameReadiness and ns.GameReadiness.Supported() and type(guild.raidRoles) == "table" then ns.Gear.Prune(guild.raidRoles, keep) end
   end
   pruneGuild, priorKeys = guild, #members > 0 and byKey or nil
   if NoteJoins(guild) then joinsChanged = true end

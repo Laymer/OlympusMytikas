@@ -1,0 +1,1220 @@
+{
+ "WARRIOR_ARMS": {
+  "cls": "WARRIOR",
+  "tree": 1,
+  "role": "dps",
+  "armor": 4,
+  "weapons": "2h",
+  "weights": {
+   "str": 2.2,
+   "agi": 1.76,
+   "ap": 1,
+   "arp": 0.46,
+   "hit": 5.03,
+   "hitOver": 0.09,
+   "haste": 1.29,
+   "crit": 2.32,
+   "exp": 1.57,
+   "mhDps": 16.71
+  },
+  "source": "simulated",
+  "hitCap": 80,
+  "hitTalent": 0,
+  "pre": [
+   "ui/specs/warrior/dps/gear_sets/prebis_arms.gear.json"
+  ],
+  "raid": [
+   "ui/specs/warrior/dps/gear_sets/bis_arms.gear.json"
+  ],
+  "sim": {
+   "message": "dpsWarrior",
+   "class": "ClassWarrior",
+   "race": "RaceOrc",
+   "talents": "30303213132215201-05050005012-1",
+   "rotation": "ui/specs/warrior/dps/apls/arms.apl.json",
+   "consumables": {
+    "flaskId": "FlaskOfNaturalAggression",
+    "foodId": "SmokedDesertDumplings",
+    "explosiveId": "SAFTCleverDynamite",
+    "mhImbueId": "ElementalSharpeningStone",
+    "extraIds": [
+     "GoblinSapperCharge",
+     "JujuPower",
+     "JujuMight",
+     "BoglingRoot",
+     "ROIDS",
+     "DragonbreathChili"
+    ],
+    "elixirIds": [
+     "ElixirOfTheMongoose"
+    ],
+    "resourcePotId": "MightyRagePotion"
+   },
+   "options": {
+    "classOptions": {
+     "queueDelay": 250,
+     "startingRage": 50,
+     "useBattleShout": true,
+     "defaultStance": "WarriorStanceBerserker",
+     "stanceSnapshot": true
+    }
+   }
+  },
+  "failed": true
+ },
+ "WARRIOR_FURY": {
+  "cls": "WARRIOR",
+  "tree": 2,
+  "role": "dps",
+  "armor": 4,
+  "weapons": "dw",
+  "weights": {
+   "str": 2.2,
+   "agi": 1.7,
+   "ap": 1,
+   "arp": 0.39,
+   "hit": 1.69,
+   "hitOver": 1.69,
+   "haste": 1.76,
+   "crit": 2.26,
+   "exp": 2.35,
+   "mhDps": 12.59,
+   "ohDps": 2.66
+  },
+  "source": "simulated",
+  "hitCap": 80,
+  "hitTalent": 0,
+  "pre": [
+   "ui/specs/warrior/dps/gear_sets/prebis_fury.gear.json"
+  ],
+  "raid": [
+   "ui/specs/warrior/dps/gear_sets/bis_fury.gear.json"
+  ],
+  "sim": {
+   "message": "dpsWarrior",
+   "class": "ClassWarrior",
+   "race": "RaceOrc",
+   "talents": "30303213102-050530035122100231",
+   "rotation": "ui/specs/warrior/dps/apls/fury.apl.json",
+   "consumables": {
+    "flaskId": "FlaskOfNaturalAggression",
+    "foodId": "SmokedDesertDumplings",
+    "explosiveId": "SAFTCleverDynamite",
+    "mhImbueId": "ElementalSharpeningStone",
+    "ohImbueId": "ElementalSharpeningStone",
+    "extraIds": [
+     "GoblinSapperCharge",
+     "JujuPower",
+     "JujuMight",
+     "BoglingRoot",
+     "ROIDS",
+     "DragonbreathChili"
+    ],
+    "elixirIds": [
+     "ElixirOfTheMongoose"
+    ],
+    "resourcePotId": "MightyRagePotion"
+   },
+   "options": {
+    "classOptions": {
+     "queueDelay": 250,
+     "startingRage": 50,
+     "useBattleShout": true,
+     "defaultStance": "WarriorStanceBerserker",
+     "stanceSnapshot": true
+    }
+   }
+  },
+  "failed": true
+ },
+ "WARRIOR_PROT": {
+  "cls": "WARRIOR",
+  "tree": 3,
+  "role": "tank",
+  "armor": 4,
+  "weapons": "shield",
+  "weights": {
+   "sta": 1.15,
+   "hp5": 0.07,
+   "str": 0.62,
+   "agi": 0.56,
+   "ap": 0.27,
+   "hit": 0.68,
+   "hitOver": 0.04,
+   "crit": 0.44,
+   "haste": 0.27,
+   "exp": 2.16,
+   "arp": 0.11,
+   "def": 0.32,
+   "blockr": 0,
+   "blockv": 0.74,
+   "dodge": 0.09,
+   "parry": 0.11,
+   "armor": 0.07,
+   "health": 0.077,
+   "mhDps": 1.39,
+   "barmor": 0.07,
+   "armorx": 0.07
+  },
+  "source": "simulated",
+  "hitCap": 80,
+  "hitTalent": 0,
+  "pre": [
+   "ui/specs/warrior/protection/gear_sets/prebis_balanced.gear.json",
+   "ui/specs/warrior/protection/gear_sets/prebis_offensive.gear.json"
+  ],
+  "raid": [
+   "ui/specs/warrior/protection/gear_sets/bis_balanced.gear.json",
+   "ui/specs/warrior/protection/gear_sets/bis_offensive.gear.json"
+  ],
+  "sim": {
+   "message": "protectionWarrior",
+   "class": "ClassWarrior",
+   "race": "RaceHuman",
+   "talents": "04-05050005-050530120301021351",
+   "rotation": "ui/specs/warrior/protection/apls/default.apl.json",
+   "consumables": {
+    "flaskId": "FlaskOfNaturalPrecision",
+    "foodId": "SmokedDesertDumplings",
+    "conjuredId": "MajorHealthstone9421",
+    "explosiveId": "SAFTCleverDynamite",
+    "mhImbueId": "DenseWeightstone",
+    "extraIds": [
+     "GoblinSapperCharge",
+     "RumseyRum",
+     "JujuPower",
+     "JujuMight",
+     "BoglingRoot",
+     "ROIDS",
+     "DragonbreathChili"
+    ],
+    "elixirIds": [
+     "ElixirOfTheMongoose",
+     "GiftOfArthas",
+     "ElixirOfGreaterFortitude",
+     "ElixirOfGreaterDefense"
+    ],
+    "offensivePotId": "MajorFrenzyPotion"
+   },
+   "tank": true,
+   "options": {
+    "classOptions": {
+     "queueDelay": 250,
+     "useBattleShout": true,
+     "defaultStance": "WarriorStanceDefensive",
+     "stanceSnapshot": true
+    }
+   }
+  },
+  "tank": "WARRIOR",
+  "threat": {
+   "str": 0.62,
+   "agi": 0.4,
+   "ap": 0.27,
+   "hit": 0.68,
+   "hitOver": 0.04,
+   "crit": 0.44,
+   "haste": 0.27,
+   "exp": 2.0,
+   "arp": 0.11,
+   "blockv": 0.3,
+   "mhDps": 1.39
+  },
+  "failed": true
+ },
+ "PALADIN_HOLY": {
+  "cls": "PALADIN",
+  "tree": 1,
+  "role": "heal",
+  "armor": 4,
+  "weapons": "shield",
+  "weights": {
+   "heal": 1,
+   "int": 0.3,
+   "crit": 0.75,
+   "mp5": 0.6,
+   "haste": 0.3,
+   "spi": 0.05,
+   "sta": 0.02
+  },
+  "source": "judgement",
+  "hitCap": 0,
+  "hitTalent": 0,
+  "pre": [],
+  "raid": [],
+  "failed": true
+ },
+ "PALADIN_PROT": {
+  "cls": "PALADIN",
+  "tree": 2,
+  "role": "tank",
+  "armor": 4,
+  "weapons": "shield",
+  "weights": {},
+  "source": "measured",
+  "hitCap": 80,
+  "hitTalent": 30,
+  "pre": [
+   "ui/specs/paladin/protection/gear_sets/balanced_bis.gear.siml",
+   "ui/specs/paladin/protection/gear_sets/offensive_bis.gear.siml"
+  ],
+  "raid": [],
+  "sim": {
+   "settings": "ui/specs/paladin/protection/defaults.siml"
+  },
+  "tank": "PALADIN",
+  "mhDps": 1.4,
+  "threat": {},
+  "failed": true
+ },
+ "PALADIN_RET": {
+  "cls": "PALADIN",
+  "tree": 3,
+  "role": "dps",
+  "armor": 4,
+  "weapons": "2h",
+  "weights": {
+   "str": 2.4,
+   "agi": 1.91,
+   "int": 1.48,
+   "sd": 1.95,
+   "holy": 1.59,
+   "spen": 0.66,
+   "ap": 1,
+   "hit": 7.76,
+   "hitOver": 0.6,
+   "crit": 2.74,
+   "haste": 3.53,
+   "arp": 0.23,
+   "exp": 5.45,
+   "mp5": 0.01,
+   "mhDps": 14.14
+  },
+  "source": "simulated",
+  "hitCap": 80,
+  "hitTalent": 30,
+  "pre": [
+   "ui/specs/paladin/retribution/gear_sets/default.gear.siml"
+  ],
+  "raid": [
+   "ui/specs/paladin/retribution/gear_sets/p1_unsealed_wrath.gear.siml"
+  ],
+  "sim": {
+   "settings": "ui/specs/paladin/retribution/defaults.siml",
+   "over": [
+    "ui/specs/paladin/retribution/builds/unsealed_wrath.siml"
+   ],
+   "rotation": "ui/specs/paladin/retribution/apls/default.apl.siml"
+  },
+  "failed": true
+ },
+ "HUNTER_BM": {
+  "cls": "HUNTER",
+  "tree": 1,
+  "role": "dps",
+  "armor": 3,
+  "weapons": "any",
+  "weights": {
+   "agi": 1,
+   "int": 0.81,
+   "spi": 0.21,
+   "rap": 0.34,
+   "arp": 0.12,
+   "hit": 1.32,
+   "hitOver": 0.05,
+   "crit": 0.87,
+   "haste": 0.71,
+   "mp5": 0.66,
+   "rDps": 3.22
+  },
+  "source": "simulated",
+  "hitCap": 80,
+  "hitTalent": 0,
+  "pre": [
+   "ui/specs/hunter/dps/gear_sets/prebis_turret.gear.siml"
+  ],
+  "raid": [
+   "ui/specs/hunter/dps/gear_sets/bis_turret.gear.siml"
+  ],
+  "sim": {
+   "settings": "ui/specs/hunter/dps/defaults.siml",
+   "over": [
+    "ui/specs/hunter/dps/builds/bm.siml"
+   ]
+  },
+  "failed": true
+ },
+ "HUNTER_MM": {
+  "cls": "HUNTER",
+  "tree": 2,
+  "role": "dps",
+  "armor": 3,
+  "weapons": "any",
+  "weights": {
+   "agi": 1,
+   "int": 0.81,
+   "spi": 0.21,
+   "rap": 0.34,
+   "arp": 0.12,
+   "hit": 1.32,
+   "hitOver": 0.05,
+   "crit": 0.87,
+   "haste": 0.71,
+   "mp5": 0.66,
+   "rDps": 3.22
+  },
+  "source": "simulated",
+  "hitCap": 80,
+  "hitTalent": 0,
+  "pre": [
+   "ui/specs/hunter/dps/gear_sets/prebis_turret.gear.siml"
+  ],
+  "raid": [
+   "ui/specs/hunter/dps/gear_sets/bis_turret.gear.siml"
+  ],
+  "sim": {
+   "settings": "ui/specs/hunter/dps/defaults.siml",
+   "over": [
+    "ui/specs/hunter/dps/builds/mm.siml"
+   ]
+  }
+ },
+ "HUNTER_SV": {
+  "cls": "HUNTER",
+  "tree": 3,
+  "role": "dps",
+  "armor": 3,
+  "weapons": "any",
+  "weights": {
+   "agi": 1,
+   "str": 0.22,
+   "int": 0.44,
+   "spi": 0.03,
+   "ap": 0.2,
+   "rap": 0.19,
+   "arp": 0.14,
+   "hit": 1.43,
+   "hitOver": 0.05,
+   "crit": 0.83,
+   "haste": 0.52,
+   "exp": 0.64,
+   "mp5": 0.1,
+   "mhDps": 2.75,
+   "rDps": 1.76
+  },
+  "source": "simulated",
+  "hitCap": 80,
+  "hitTalent": 30,
+  "pre": [
+   "ui/specs/hunter/dps/gear_sets/prebis_weave.gear.siml"
+  ],
+  "raid": [
+   "ui/specs/hunter/dps/gear_sets/bis_weave.gear.siml"
+  ],
+  "sim": {
+   "settings": "ui/specs/hunter/dps/defaults.siml",
+   "over": [
+    "ui/specs/hunter/dps/builds/sv_weave.siml"
+   ]
+  }
+ },
+ "ROGUE_ASN": {
+  "cls": "ROGUE",
+  "tree": 1,
+  "role": "dps",
+  "armor": 2,
+  "weapons": "dw",
+  "weights": {
+   "agi": 2.06,
+   "str": 1.1,
+   "crit": 2.02,
+   "haste": 1.93,
+   "hit": 2.8,
+   "hitOver": 2.0,
+   "exp": 2.77,
+   "arp": 0.4,
+   "spen": 0.65,
+   "ap": 1,
+   "mhDps": 8.44,
+   "ohDps": 4.16
+  },
+  "source": "simulated",
+  "hitCap": 80,
+  "hitTalent": 30,
+  "pre": [
+   "ui/specs/rogue/dps/gear_sets/muti/muti_preraid.gear.json"
+  ],
+  "raid": [
+   "ui/specs/rogue/dps/gear_sets/muti/muti.gear.json"
+  ],
+  "sim": {
+   "message": "rogue",
+   "class": "ClassRogue",
+   "race": "RaceHuman",
+   "talents": "00530311231251031-32030302020103-001",
+   "rotation": "ui/specs/rogue/dps/apls/default.apl.json",
+   "consumables": {
+    "flaskId": "FlaskOfNaturalPrecision",
+    "elixirIds": [
+     "ElixirOfTheMongoose",
+     "ElixirOfGreaterFortitude",
+     "ElixirOfMinorForce"
+    ],
+    "extraIds": [
+     "JujuMight",
+     "JujuPower",
+     "GroundScorpokAssay",
+     "DragonbreathChili"
+    ],
+    "foodId": "SwiftstrikeSteak",
+    "offensivePotId": "MajorFrenzyPotion",
+    "conjuredId": "ThistleTea",
+    "mhImbueId": "ElementalSharpeningStone",
+    "ohImbueId": "ElementalSharpeningStone",
+    "mhWeaponImbueId": "InstantPoisonVI",
+    "ohWeaponImbueId": "DeadlyPoisonIV"
+   },
+   "options": {
+    "classOptions": {}
+   },
+   "distance": 5,
+   "variables": {
+    "Use Slice and Dice": "true",
+    "Start In Stealth": "false",
+    "Use Backstab": "false",
+    "Use Expose Armor": "false"
+   }
+  }
+ },
+ "ROGUE_COMBAT": {
+  "cls": "ROGUE",
+  "tree": 2,
+  "role": "dps",
+  "armor": 2,
+  "weapons": "dw",
+  "weights": {
+   "agi": 1.96,
+   "str": 1.1,
+   "crit": 1.7,
+   "haste": 1.72,
+   "hit": 2.42,
+   "hitOver": 1.8,
+   "exp": 2.55,
+   "arp": 0.41,
+   "spen": 0.19,
+   "ap": 1,
+   "mhDps": 10.57,
+   "ohDps": 2.93
+  },
+  "source": "simulated",
+  "hitCap": 80,
+  "hitTalent": 30,
+  "pre": [
+   "ui/specs/rogue/dps/gear_sets/sinister/sinister_preraid.gear.json"
+  ],
+  "raid": [
+   "ui/specs/rogue/dps/gear_sets/sinister/sinister_ar.gear.json"
+  ],
+  "sim": {
+   "message": "rogue",
+   "class": "ClassRogue",
+   "race": "RaceHuman",
+   "talents": "00530320201-3200132202012321551",
+   "rotation": "ui/specs/rogue/dps/apls/default.apl.json",
+   "consumables": {
+    "flaskId": "FlaskOfNaturalPrecision",
+    "elixirIds": [
+     "ElixirOfTheMongoose",
+     "ElixirOfGreaterFortitude",
+     "ElixirOfMinorForce"
+    ],
+    "extraIds": [
+     "JujuMight",
+     "JujuPower",
+     "GroundScorpokAssay",
+     "DragonbreathChili"
+    ],
+    "foodId": "SwiftstrikeSteak",
+    "offensivePotId": "MajorFrenzyPotion",
+    "conjuredId": "ThistleTea",
+    "mhImbueId": "ElementalSharpeningStone",
+    "ohImbueId": "ElementalSharpeningStone",
+    "mhWeaponImbueId": "DeadlyPoisonIV",
+    "ohWeaponImbueId": "InstantPoisonVI"
+   },
+   "options": {
+    "classOptions": {}
+   },
+   "distance": 5,
+   "variables": {
+    "Use Slice and Dice": "true",
+    "Start In Stealth": "false",
+    "Use Backstab": "false",
+    "Use Expose Armor": "false"
+   }
+  },
+  "failed": true
+ },
+ "ROGUE_SUB": {
+  "cls": "ROGUE",
+  "tree": 3,
+  "role": "dps",
+  "armor": 2,
+  "weapons": "dw",
+  "weights": {
+   "agi": 1.93,
+   "str": 1.1,
+   "crit": 1.63,
+   "haste": 1.43,
+   "hit": 2.12,
+   "hitOver": 1.5,
+   "exp": 2.42,
+   "arp": 0.33,
+   "spen": 0.16,
+   "ap": 1,
+   "mhDps": 10.47,
+   "ohDps": 2.27
+  },
+  "source": "simulated",
+  "hitCap": 80,
+  "hitTalent": 20,
+  "pre": [
+   "ui/specs/rogue/dps/gear_sets/hemo/hemo_preraid.gear.json"
+  ],
+  "raid": [
+   "ui/specs/rogue/dps/gear_sets/hemo/hemo.gear.json"
+  ],
+  "sim": {
+   "message": "rogue",
+   "class": "ClassRogue",
+   "race": "RaceHuman",
+   "talents": "005320012-320002-025210231321101151",
+   "rotation": "ui/specs/rogue/dps/apls/default.apl.json",
+   "consumables": {
+    "flaskId": "FlaskOfNaturalPrecision",
+    "elixirIds": [
+     "ElixirOfTheMongoose",
+     "ElixirOfGreaterFortitude",
+     "ElixirOfMinorForce"
+    ],
+    "extraIds": [
+     "JujuMight",
+     "JujuPower",
+     "GroundScorpokAssay",
+     "DragonbreathChili"
+    ],
+    "foodId": "SwiftstrikeSteak",
+    "offensivePotId": "MajorFrenzyPotion",
+    "conjuredId": "ThistleTea",
+    "mhImbueId": "ElementalSharpeningStone",
+    "ohImbueId": "ElementalSharpeningStone",
+    "mhWeaponImbueId": "DeadlyPoisonIV",
+    "ohWeaponImbueId": "InstantPoisonVI"
+   },
+   "options": {
+    "classOptions": {}
+   },
+   "distance": 5,
+   "variables": {
+    "Use Slice and Dice": "false",
+    "Start In Stealth": "false",
+    "Use Backstab": "false",
+    "Use Expose Armor": "false"
+   }
+  },
+  "failed": true
+ },
+ "PRIEST_DISC": {
+  "cls": "PRIEST",
+  "tree": 1,
+  "role": "heal",
+  "armor": 1,
+  "weapons": "caster",
+  "weights": {
+   "heal": 1,
+   "crit": 0.59,
+   "haste": 0.13,
+   "int": 0.2,
+   "spi": 0.13,
+   "mp5": 0.3,
+   "sta": 0.02
+  },
+  "source": "judgement",
+  "hitCap": 0,
+  "hitTalent": 0,
+  "pre": [],
+  "raid": [],
+  "failed": true
+ },
+ "PRIEST_HOLY": {
+  "cls": "PRIEST",
+  "tree": 2,
+  "role": "heal",
+  "armor": 1,
+  "weapons": "caster",
+  "weights": {
+   "heal": 1,
+   "crit": 0.27,
+   "haste": 0.49,
+   "int": 0.33,
+   "spi": 0.28,
+   "mp5": 0.6,
+   "sta": 0.02
+  },
+  "source": "judgement",
+  "hitCap": 0,
+  "hitTalent": 0,
+  "pre": [],
+  "raid": [],
+  "failed": true
+ },
+ "PRIEST_SHADOW": {
+  "cls": "PRIEST",
+  "tree": 3,
+  "role": "dps",
+  "armor": 1,
+  "weapons": "caster",
+  "weights": {
+   "int": 0.26,
+   "sd": 1,
+   "shadow": 1,
+   "spen": 2.49,
+   "hit": 1.2,
+   "hitOver": 0,
+   "crit": 0.99,
+   "haste": 0,
+   "mp5": 0.01
+  },
+  "source": "simulated",
+  "hitCap": 170,
+  "hitTalent": 50,
+  "pre": [
+   "ui/specs/priest/dps/gear_sets/pre_raid.gear.siml"
+  ],
+  "raid": [
+   [
+    "ui/specs/priest/dps/defaults.siml",
+    "player"
+   ]
+  ],
+  "sim": {
+   "settings": "ui/specs/priest/dps/defaults.siml"
+  },
+  "failed": true
+ },
+ "SHAMAN_ELE": {
+  "cls": "SHAMAN",
+  "tree": 1,
+  "role": "dps",
+  "armor": 3,
+  "weapons": "caster",
+  "weights": {
+   "int": 0.19,
+   "spi": 0.02,
+   "sd": 1,
+   "fire": 0.31,
+   "nature": 0.69,
+   "spen": 1.81,
+   "hit": 1.18,
+   "hitOver": 0,
+   "crit": 0.61,
+   "haste": 1.23,
+   "mp5": 0.04
+  },
+  "source": "simulated",
+  "hitCap": 170,
+  "hitTalent": 50,
+  "pre": [
+   "ui/specs/shaman/elemental/gear_sets/pre_raid.gear.siml"
+  ],
+  "raid": [
+   [
+    "ui/specs/shaman/elemental/defaults.siml",
+    "player"
+   ]
+  ],
+  "sim": {
+   "settings": "ui/specs/shaman/elemental/defaults.siml"
+  },
+  "failed": true
+ },
+ "SHAMAN_ENH": {
+  "cls": "SHAMAN",
+  "tree": 2,
+  "role": "dps",
+  "armor": 3,
+  "weapons": "2h",
+  "weights": {
+   "str": 2.2,
+   "agi": 1.54,
+   "int": 2.21,
+   "spi": 0.28,
+   "ap": 1,
+   "hit": 7.7,
+   "hitOver": 1.0,
+   "crit": 2.91,
+   "haste": 2.52,
+   "exp": 5.02,
+   "arp": 0.39,
+   "sd": 1.38,
+   "fire": 0.69,
+   "nature": 0.69,
+   "spen": 3.09,
+   "mhDps": 14.44
+  },
+  "source": "simulated",
+  "hitCap": 80,
+  "hitTalent": 20,
+  "pre": [
+   "ui/specs/shaman/enhancement/gear_sets/pre_raid.gear.siml"
+  ],
+  "raid": [
+   [
+    "ui/specs/shaman/enhancement/defaults.siml",
+    "player"
+   ]
+  ],
+  "sim": {
+   "settings": "ui/specs/shaman/enhancement/defaults.siml"
+  },
+  "failed": true
+ },
+ "SHAMAN_RESTO": {
+  "cls": "SHAMAN",
+  "tree": 3,
+  "role": "heal",
+  "armor": 3,
+  "weapons": "shield",
+  "weights": {
+   "heal": 1,
+   "int": 0.3,
+   "crit": 0.45,
+   "mp5": 0.8,
+   "haste": 0.4,
+   "spi": 0.05,
+   "sta": 0.02
+  },
+  "source": "judgement",
+  "hitCap": 0,
+  "hitTalent": 0,
+  "pre": [],
+  "raid": [],
+  "failed": true
+ },
+ "MAGE_ARCANE": {
+  "cls": "MAGE",
+  "tree": 1,
+  "role": "dps",
+  "armor": 1,
+  "weapons": "caster",
+  "weights": {},
+  "source": "measured",
+  "hitCap": 170,
+  "hitTalent": 60,
+  "pre": [
+   "ui/specs/mage/dps/gear_sets/preraid.gear.json"
+  ],
+  "raid": [
+   "ui/specs/mage/dps/gear_sets/raidArcane.gear.json"
+  ],
+  "sim": {
+   "message": "mage",
+   "class": "ClassMage",
+   "race": "RaceTroll",
+   "talents": "050205223101311531-5500003-003",
+   "rotation": "ui/specs/mage/dps/apls/arcane.apl.json",
+   "consumables": {
+    "flaskId": "FlaskOfSupremePower",
+    "elixirIds": [
+     "GreaterArcaneElixir",
+     "ElixirOfTheWhale",
+     "GreaterMagebloodElixir",
+     "ElixirOfThePhalanx"
+    ],
+    "foodId": "LobsterStew",
+    "mhImbueId": "WizardOil",
+    "explosiveId": "ScrollOfGreaterCryoblast",
+    "resourcePotId": "MajorManaPotion",
+    "extraIds": [
+     "ScrollOfCatFamiliar"
+    ],
+    "mhWeaponImbueId": "ScrollOfImbuePrecision"
+   },
+   "options": {
+    "classOptions": {
+     "defaultMageArmor": "MageArmorMageArmor"
+    }
+   },
+   "caster": true,
+   "profession": "Tailoring",
+   "distance": 20
+  },
+  "failed": true
+ },
+ "MAGE_FIRE": {
+  "cls": "MAGE",
+  "tree": 2,
+  "role": "dps",
+  "armor": 1,
+  "weapons": "caster",
+  "weights": {},
+  "source": "measured",
+  "hitCap": 170,
+  "hitTalent": 60,
+  "pre": [
+   "ui/specs/mage/dps/gear_sets/preraidFire.gear.json"
+  ],
+  "raid": [
+   "ui/specs/mage/dps/gear_sets/raidFire.gear.json"
+  ],
+  "sim": {
+   "message": "mage",
+   "class": "ClassMage",
+   "race": "RaceTroll",
+   "talents": "0502052001001-55500001230133031-003",
+   "rotation": "ui/specs/mage/dps/apls/deepFire.apl.json",
+   "consumables": {
+    "flaskId": "FlaskOfSupremePower",
+    "elixirIds": [
+     "GreaterArcaneElixir",
+     "ElixirOfTheWhale",
+     "GreaterMagebloodElixir",
+     "ElixirOfThePhalanx"
+    ],
+    "foodId": "LobsterStew",
+    "mhImbueId": "WizardOil",
+    "explosiveId": "ScrollOfGreaterCryoblast",
+    "resourcePotId": "MajorManaPotion",
+    "extraIds": [
+     "ScrollOfCatFamiliar"
+    ],
+    "mhWeaponImbueId": "ScrollOfImbueGreaterFlame"
+   },
+   "options": {
+    "classOptions": {
+     "defaultMageArmor": "MageArmorMageArmor"
+    }
+   },
+   "caster": true,
+   "profession": "Tailoring",
+   "distance": 20
+  },
+  "failed": true
+ },
+ "MAGE_FROST": {
+  "cls": "MAGE",
+  "tree": 3,
+  "role": "dps",
+  "armor": 1,
+  "weapons": "caster",
+  "weights": {},
+  "source": "measured",
+  "hitCap": 170,
+  "hitTalent": 100,
+  "pre": [
+   "ui/specs/mage/dps/gear_sets/preraidFrost.gear.json"
+  ],
+  "raid": [
+   "ui/specs/mage/dps/gear_sets/raidFrost.gear.json"
+  ],
+  "sim": {
+   "message": "mage",
+   "class": "ClassMage",
+   "race": "RaceTroll",
+   "talents": "2032250100003--053500001121331251",
+   "rotation": "ui/specs/mage/dps/apls/frost.apl.json",
+   "consumables": {
+    "flaskId": "FlaskOfSupremePower",
+    "elixirIds": [
+     "GreaterArcaneElixir",
+     "ElixirOfTheWhale",
+     "GreaterMagebloodElixir",
+     "ElixirOfThePhalanx"
+    ],
+    "foodId": "LobsterStew",
+    "mhImbueId": "WizardOil",
+    "explosiveId": "ScrollOfGreaterCryoblast",
+    "resourcePotId": "MajorManaPotion",
+    "extraIds": [
+     "ScrollOfCatFamiliar"
+    ],
+    "mhWeaponImbueId": "ScrollOfImbueGreaterFrost"
+   },
+   "options": {
+    "classOptions": {
+     "defaultMageArmor": "MageArmorMageArmor"
+    }
+   },
+   "caster": true,
+   "profession": "Tailoring",
+   "distance": 20
+  },
+  "failed": true
+ },
+ "WARLOCK_AFF": {
+  "cls": "WARLOCK",
+  "tree": 1,
+  "role": "dps",
+  "armor": 1,
+  "weapons": "caster",
+  "weights": {},
+  "source": "measured",
+  "hitCap": 170,
+  "hitTalent": 50,
+  "pre": [
+   "ui/specs/warlock/dps/gear_sets/aff_wrack_preraid.gear.json"
+  ],
+  "raid": [
+   "ui/specs/warlock/dps/gear_sets/aff_wrack.gear.json"
+  ],
+  "sim": {
+   "settings": "ui/specs/warlock/dps/builds/aff_wrack.build.json"
+  },
+  "failed": true
+ },
+ "WARLOCK_DEMO": {
+  "cls": "WARLOCK",
+  "tree": 2,
+  "role": "dps",
+  "armor": 1,
+  "weapons": "caster",
+  "weights": {},
+  "source": "measured",
+  "hitCap": 170,
+  "hitTalent": 10,
+  "pre": [
+   "ui/specs/warlock/dps/gear_sets/demo_shadow_brand_preraid.gear.json"
+  ],
+  "raid": [
+   "ui/specs/warlock/dps/gear_sets/demo_shadow_brand.gear.json"
+  ],
+  "sim": {
+   "settings": "ui/specs/warlock/dps/builds/demo_shadow_brand.build.json"
+  },
+  "failed": true
+ },
+ "WARLOCK_DESTRO": {
+  "cls": "WARLOCK",
+  "tree": 3,
+  "role": "dps",
+  "armor": 1,
+  "weapons": "caster",
+  "weights": {},
+  "source": "measured",
+  "hitCap": 170,
+  "hitTalent": 50,
+  "pre": [
+   "ui/specs/warlock/dps/gear_sets/destro_preraid.gear.json"
+  ],
+  "raid": [
+   "ui/specs/warlock/dps/gear_sets/destro.gear.json"
+  ],
+  "sim": {
+   "settings": "ui/specs/warlock/dps/builds/destro.build.json"
+  },
+  "failed": true
+ },
+ "DRUID_BALANCE": {
+  "cls": "DRUID",
+  "tree": 1,
+  "role": "dps",
+  "armor": 2,
+  "weapons": "caster",
+  "weights": {
+   "int": 0.23,
+   "spi": 0.02,
+   "sd": 1,
+   "arcane": 0.62,
+   "nature": 0.38,
+   "hit": 1.15,
+   "hitOver": 0,
+   "crit": 0.72,
+   "haste": 1,
+   "mp5": 0.08
+  },
+  "source": "simulated",
+  "hitCap": 170,
+  "hitTalent": 40,
+  "pre": [
+   "ui/specs/druid/balance/gear_sets/pre_raid.gear.siml"
+  ],
+  "raid": [
+   [
+    "ui/specs/druid/balance/defaults.siml",
+    "player"
+   ]
+  ],
+  "sim": {
+   "settings": "ui/specs/druid/balance/defaults.siml"
+  },
+  "failed": true
+ },
+ "DRUID_CAT": {
+  "cls": "DRUID",
+  "tree": 2,
+  "role": "dps",
+  "armor": 2,
+  "weapons": "2h",
+  "weights": {
+   "str": 0.598,
+   "agi": 0.677,
+   "int": 0.051,
+   "spi": 0.021,
+   "ap": 0.245,
+   "hit": 0.575,
+   "hitOver": 0,
+   "crit": 0.53,
+   "haste": 0.207,
+   "arp": 0.083,
+   "exp": 0.55,
+   "mp5": 0.072,
+   "mhDps": 2.168
+  },
+  "source": "simulated",
+  "hitCap": 80,
+  "hitTalent": 20,
+  "pre": [
+   "ui/specs/druid/feralcat/gear_sets/cat.gear.siml"
+  ],
+  "raid": [],
+  "sim": {
+   "message": "feralCatDruid",
+   "class": "ClassDruid",
+   "race": "RaceTauren",
+   "talents": "050021-53200032123012125001-055",
+   "rotation": "ui/specs/druid/feralcat/apls/adaptive.apl.siml",
+   "consumables": {
+    "flaskId": "FlaskOfNaturalAggression",
+    "foodId": "SwiftstrikeSteak",
+    "conjuredId": "DemonicRune",
+    "explosiveId": "EZThroDarkBomb",
+    "mhImbueId": "DenseWeightstone",
+    "extraIds": [
+     "JujuMight",
+     "GroundScorpokAssay",
+     "GoblinSapperCharge",
+     "JujuPower",
+     "RumseyRumBlackLabel",
+     "DragonbreathChili"
+    ],
+    "elixirIds": [
+     "ElixirOfTheMongoose",
+     "ElixirOfThePhalanx",
+     "GreaterMagebloodElixir",
+     "GiftOfArthas",
+     "ElixirOfMinorForce",
+     "GreaterArcaneElixir",
+     "ElixirOfFirePower"
+    ],
+    "resourcePotId": "MajorManaPotion",
+    "offensivePotId": "MightyRagePotion"
+   },
+   "options": {
+    "assumeBleedActive": true
+   }
+  },
+  "failed": true
+ },
+ "DRUID_BEAR": {
+  "cls": "DRUID",
+  "tree": 2,
+  "role": "tank",
+  "armor": 2,
+  "weapons": "2h",
+  "weights": {
+   "str": 0.459,
+   "agi": 0.44,
+   "sta": 1.111,
+   "ap": 0.209,
+   "hit": 0.733,
+   "hitOver": 0,
+   "crit": 0.345,
+   "haste": 0.149,
+   "arp": 0.073,
+   "exp": 2.149,
+   "def": 1.871,
+   "dodge": 0.223,
+   "armor": 0.202,
+   "barmor": 0.202,
+   "health": 0.052,
+   "hp5": 0.052,
+   "mhDps": 2.923,
+   "armorx": 0.044
+  },
+  "source": "simulated",
+  "hitCap": 80,
+  "hitTalent": 0,
+  "pre": [
+   "ui/specs/druid/feralbear/gear_sets/bear.gear.siml"
+  ],
+  "raid": [],
+  "sim": {
+   "message": "feralBearDruid",
+   "class": "ClassDruid",
+   "race": "RaceTauren",
+   "talents": "-50230332123110125511-055",
+   "rotation": "ui/specs/druid/feralbear/apls/adaptive.apl.siml",
+   "consumables": {
+    "flaskId": "FlaskOfNaturalPrecision",
+    "foodId": "SavoryTurtleStew",
+    "conjuredId": "MajorHealthstone9421",
+    "extraIds": [
+     "GoblinSapperCharge",
+     "JujuMight",
+     "LungJuiceCocktail",
+     "JujuPower",
+     "RumseyRumBlackLabel"
+    ],
+    "elixirIds": [
+     "GiftOfArthas",
+     "ElixirOfThePhalanx",
+     "ElixirOfTheMongoose",
+     "TrollsBloodElixir"
+    ],
+    "defensivePotId": "GreaterStoneshieldPotion",
+    "offensivePotId": "MightyRagePotion"
+   },
+   "options": {
+    "startingRage": 0,
+    "assumeBleedActive": true
+   },
+   "tank": true
+  },
+  "tank": "DRUID",
+  "threat": {
+   "str": 0.459,
+   "agi": 0.3,
+   "ap": 0.209,
+   "hit": 0.733,
+   "hitOver": 0,
+   "crit": 0.345,
+   "haste": 0.149,
+   "arp": 0.073,
+   "exp": 2.0,
+   "mhDps": 2.923
+  },
+  "failed": true
+ },
+ "DRUID_RESTO": {
+  "cls": "DRUID",
+  "tree": 3,
+  "role": "heal",
+  "armor": 2,
+  "weapons": "caster",
+  "weights": {
+   "heal": 1,
+   "int": 0.3,
+   "crit": 0.3,
+   "mp5": 0.6,
+   "haste": 0.4,
+   "spi": 0.3,
+   "sta": 0.02
+  },
+  "source": "judgement",
+  "hitCap": 0,
+  "hitTalent": 0,
+  "pre": [],
+  "raid": [],
+  "failed": true
+ }
+}
