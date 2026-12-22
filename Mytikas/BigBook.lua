@@ -261,6 +261,78 @@ local function ApplyForgive(name, ts)
 	return true
 end
 
+-- Legacy and hand-edited saves predate the current schema: a record can lack
+-- surname/by/notes, carry a numeric ts, an out-of-range level, or sit under a
+-- key that is not Key(name) (the old positional keying). Every write path
+-- sanitizes, but reads consume the raw table - one malformed record crashes
+-- the sort, the list render and the repair commands themselves, and a
+-- positional-key record can never be forgiven away. Repair every record in
+-- place once per login, the way KoS Init() and Recruit EnsureDB() repair
+-- their saved tables. Tombstones stay final: a record whose name key is in
+-- db.removed is dropped, never resurrected. The pass is silent - the login
+-- sync that already runs carries the repaired book to the guild as usual.
+local function NormalizeRecords()
+	if not OM.HasGuildAccess() then return false end
+	local db = DB()
+	local records, removed = db.records, db.removed
+	local changed = false
+	-- tombstones first: records are checked against them, and a legacy
+	-- numeric tombstone would crash every comparison that reads it
+	for k, v in pairs(removed) do
+		if type(v) == "number" then
+			removed[k] = CleanField(v, 20)
+			changed = true
+		elseif type(v) ~= "string" then
+			removed[k] = nil
+			changed = true
+		end
+	end
+	-- re-homed records are applied after the walk: pairs() must not gain
+	-- new keys while it runs
+	local moves = {}
+	for k, r in pairs(records) do
+		local clean = CleanRecord(r)
+		if not clean then
+			-- not a record, or no name to key on: nothing can render it
+			records[k] = nil
+			changed = true
+		elseif removed[Key(clean.name)] then
+			-- forgiven: deletes are final
+			records[k] = nil
+			changed = true
+		else
+			local nk = Key(clean.name)
+			if k ~= nk then
+				records[k] = nil
+				changed = true
+				moves[#moves + 1] = { k = nk, rec = clean }
+			else
+				-- rewrite in place even when the record already looks
+				-- clean: the saved table is what gets repaired, and one
+				-- cache drop per login is cheaper than proving identity
+				records[k] = clean
+				changed = true
+			end
+		end
+	end
+	for i = 1, #moves do
+		local m = moves[i]
+		local old = records[m.k]
+		-- newest wins, same gate as ApplyRecord; the stored ts may still be
+		-- legacy, so compare on its text form
+		if not old or m.rec.ts >= tostring(old.ts or "") then
+			records[m.k] = m.rec
+		end
+	end
+	if changed then
+		if state.selected and not records[state.selected] then
+			state.selected = nil
+		end
+		InvalidateSorted()
+	end
+	return changed
+end
+
 local function AddNote(name, text, ts, by)
 	local db = DB()
 	local rec = db.records[Key(name)]
@@ -285,7 +357,9 @@ local function SortedRecords()
 	local out = {}
 	for _, r in pairs(DB().records) do out[#out + 1] = r end
 	table.sort(out, function(a, b)
-		if a.level ~= b.level then return a.level > b.level end
+		-- legacy records can carry a nil level: sort on the guarded value
+		local la, lb = a.level or 0, b.level or 0
+		if la ~= lb then return la > lb end
 		return Key(a.name) < Key(b.name)
 	end)
 	sortedCache = out
@@ -298,7 +372,9 @@ end
 
 -- --------------------------------------------------------------- wire format
 local function MsgRecord(rec)
-	local parts = { "A", rec.ts, rec.by, rec.name, rec.surname, tostring(rec.level),
+	-- CleanField, not tostring: a missing level goes on the wire as an empty
+	-- field, never the literal string "nil" (receivers clamp "" to level 1)
+	local parts = { "A", rec.ts, rec.by, rec.name, rec.surname, CleanField(rec.level),
 		rec.class, rec.where, rec.date, rec.reason }
 	for i = 1, #parts do parts[i] = CleanField(parts[i], MSG_MAX) end
 	return table.concat(parts, "\t")
@@ -538,7 +614,8 @@ local function PrintList()
 	Say("The Big Book of Dickheads (" .. #recs .. " names, worst first):")
 	for i = 1, math.min(#recs, 12) do
 		local r = recs[i]
-		local sub = r.surname ~= "" and (" " .. r.surname) or ""
+		-- a legacy record can lack surname entirely: treat nil as ""
+		local sub = (r.surname or "") ~= "" and (" " .. r.surname) or ""
 		Say("  " .. r.level .. " . " .. r.name .. sub .. " - " .. (r.short ~= "" and r.short or r.reason))
 	end
 	if #recs > 12 then Say("  ... and " .. (#recs - 12) .. " more - open the book /bog") end
@@ -792,6 +869,9 @@ evf:SetScript("OnEvent", function(_, event, prefix, msg, channel)
 			pcall(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX)
 		end
 		pcall(HookMenus)
+		-- repair legacy/malformed saved records before the sync burst reads
+		-- them (the pass itself is silent; the burst carries the result)
+		pcall(NormalizeRecords)
 		EnqueueSync()
 		return
 	end
