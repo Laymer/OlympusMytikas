@@ -4,15 +4,26 @@ Report a bug using the bug report form on the repository’s Issues tab. Include
 
 ## Check a change
 
-Fork the repository and clone your fork. Install Git, Lua 5.1 (including its compiler) and Python 3.10 or later. On Ubuntu 24.04, run the following commands from your checkout.
+Fork the repository, clone your fork and add the organization repository as `upstream`. On Ubuntu 24.04 x86-64, install the tools once outside the checkout.
 
 ```sh
 sudo apt-get update
-sudo apt-get install git lua5.1 python3
-./scripts/check.sh
+sudo apt-get install git lua5.1 liblua5.1-0-dev luarocks python3-venv build-essential curl
+./scripts/install-qa-tools.sh "$HOME/.local/mytikas-qa"
 ```
 
-The command runs the same Lua syntax, addon load and map-library checks, and the Python packaging and publishing checks, as pull request CI. The publishing tests use fixtures and run without release credentials.
+Use Python 3.10 or later. Commit your changes and run the following from the clean repository root, even for documentation edits. Replace `upstream` with `origin` for a direct organization clone.
+
+```sh
+export PATH="$HOME/.local/mytikas-qa/bin:$PATH"
+git fetch upstream main
+git merge upstream/main
+./scripts/qa.sh upstream/main HEAD
+```
+
+The six jobs cover static analysis, Lua and Python tests, compatibility and translations, [baseline replay](docs/engineering/parity.md), [packaging](docs/engineering/package.md) and fault injection. Publishing tests use fixtures. No release credentials are needed. For a shorter feedback loop, `./scripts/check.sh` runs syntax, behavior and archive checks.
+
+Every PR into `main` needs **Mytikas PR QA** from GitHub Actions on up-to-date code. Resolve review threads. Human approvals are optional. Push checks have different names. After a new upstream merge, update your branch and let the PR jobs rerun.
 
 ## Try the addon in Forever
 

@@ -148,7 +148,8 @@ assert(values[102] == 13 and values[ns.Stats.PVP_RANK] == 6 and env.GuildyDB.sta
 streams = { { streamId = 2, name = "Channel" } }
 assert(ns.Communities.Streams(1)[1].name == "Channel")
 stats = { ITEM_MOD_STAMINA_SHORT = 7 }
-assert(ns.GameGear.ItemStats(1, true).ITEM_MOD_STAMINA_SHORT == 7)
+local recovered = ns.GameGear.ItemStats(1, true)
+assert(recovered and recovered.ITEM_MOD_STAMINA_SHORT == 7, "item stats failed to recover")
 tip = { lines = { { leftText = "Requires Tailoring (250)" } } }
 assert(ns.GameGear.ItemRequirements(1).rank == 250)
 env.C_TooltipInfo = { GetItemByID = Tooltip }

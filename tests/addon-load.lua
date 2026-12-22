@@ -6,6 +6,7 @@
 --   * the Start here, Recruit and Kill on Sight pages build without error
 --   * the slash commands and keybind globals exist, and /v2 is gone
 --   * the minimap button drag saves its spot under the 1.x keys
+local _, interface = ...
 local ADDON = "Mytikas"
 local dir = ADDON .. "/"
 
@@ -226,7 +227,7 @@ local api = {
     GetMoney = function() return 0 end,
     IsLoggedIn = function() return true end,
     GetLocale = function() return "enUS" end,
-    GetBuildInfo = function() return "1.15.0", "0", "", 11509 end,
+    GetBuildInfo = function() return "1.15.0", "0", "", interface or 11509 end,
     -- time
     GetTime = function() return 1000 end,
     GetServerTime = function() return 1800000000 end,

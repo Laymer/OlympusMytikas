@@ -4,19 +4,64 @@ permissions:
   contents: read
 
 jobs:
-  checks:
+  static:
+    name: ${{ github.event_name }} / Static analysis
     runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+    steps: &qa
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Record revisions
+      - name: Install Lua 5.1
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.1
+      - name: Install pinned linters
+        if: runner.os == 'Linux' && github.job == 'static'
+        run: |
+          sudo apt-get install -y liblua5.1-0-dev luarocks python3-venv
+          ./scripts/install-qa-tools.sh "$RUNNER_TEMP/qa"
+          echo "$RUNNER_TEMP/qa/bin" >> "$GITHUB_PATH"
+      - name: Check the tested commit
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: printf 'base=%s head=%s tested=%s\n' "$BASE" "$HEAD_SHA" "$(git rev-parse HEAD)"
-      - run: sudo apt-get update && sudo apt-get install -y lua5.1
-      - run: ./scripts/check.sh
-      - if: github.event_name == 'pull_request'
-        run: ./scripts/replay.sh "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
+        run: |
+          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            test "$GITHUB_EVENT_NAME" = push
+            BASE=$(git rev-parse HEAD^)
+          fi
+          ./scripts/qa.sh "$BASE" HEAD "$GITHUB_JOB"
+
+  behavior:
+    name: ${{ github.event_name }} / Addon and Python tests
+    runs-on: ubuntu-24.04
+    steps: *qa
+  compatibility:
+    name: ${{ github.event_name }} / Compatibility and localization
+    runs-on: ubuntu-24.04
+    steps: *qa
+  replay:
+    name: ${{ github.event_name }} / Regression replay
+    runs-on: ubuntu-24.04
+    steps: *qa
+  packaging:
+    name: ${{ github.event_name }} / Packaging
+    runs-on: ubuntu-24.04
+    steps: *qa
+  faults:
+    name: ${{ github.event_name }} / Fault injection
+    runs-on: ubuntu-24.04
+    steps: *qa
+
+  aggregate:
+    name: ${{ github.event_name == 'pull_request' && 'Mytikas PR QA' || 'Mytikas push QA' }}
+    runs-on: ubuntu-24.04
+    if: always()
+    needs: [static, behavior, compatibility, replay, packaging, faults]
+    steps:
+      - name: Require every job to succeed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS"
+          jq -e 'length == 6 and all(.[]; .result == "success")' <<< "$RESULTS"

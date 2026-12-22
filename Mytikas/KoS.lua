@@ -5292,20 +5292,15 @@ local function Handler(msg)
 		return
 	end
 	if cmd == "notices" then
-		DB().notices = not (DB().notices ~= false)
+		DB().notices = DB().notices == false
 		Say("chat notices are now %s.", DB().notices and "on" or "off")
 		return
 	end
 	if cmd == "minimap" then
-		local on
-		if MytikasLoaded then
-			on = MytikasDB.minimap == false -- unset means shown
-			if type(Mytikas_Minimap) == "function" then Mytikas_Minimap(on) end
-		else
-			on = not (DB().minimap ~= false)
-			local b = BuildMinimap()
-			if b then if on then b:Show() else b:Hide() end end
-		end
+		-- Shell owns the only button. Keep the legacy preference usable without it.
+		local settings = MytikasLoaded and MytikasDB or DB()
+		local on = settings.minimap == false
+		if type(Mytikas_Minimap) == "function" then Mytikas_Minimap(on) end
 		DB().minimap = on
 		Say("the minimap button is now %s.", on and "shown" or "hidden")
 		return
@@ -5740,7 +5735,7 @@ end)
 
 On("PLAYER_ENTERING_WORLD", function()
 	DB()
-	if DB().minimap and not MytikasLoaded then BuildMinimap() end
+	if not MytikasLoaded and type(Mytikas_Minimap) == "function" then Mytikas_Minimap(DB().minimap) end
 	MapLib.pinDirty = true
 	pcall(RefreshMarks)
 end)

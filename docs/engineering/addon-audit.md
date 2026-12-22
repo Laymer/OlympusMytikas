@@ -139,3 +139,7 @@ addon-load drives simulated events and captures warnings, sounds and sends. fore
 ### Restricted client data
 
 `tests/restricted-tables.lua` simulates denied access on club lists, item stats, tooltip rows, talent nodes and statistics. The fixture traps both indexing and iteration. It checks recovery on the next readable result. The original Alterac Valley report had no stack trace. Live verification is still required to identify its exact source.
+
+## PR compatibility checks
+
+`tests/compatibility.lua` runs startup on 11509, 16001 and 20506 with synthetic APIs and checks saved roots, binding handlers, OMVER, GUILDY framing and the legacy minimap setting. `scripts/compatibility.py` compares TOC order with the base and checks binding names and calls. `tests/locales.lua` checks all eight raw tables and ordered formats before fallback, then switches languages after TabMembers loads. See [client verification](client.md) for outstanding live checks.

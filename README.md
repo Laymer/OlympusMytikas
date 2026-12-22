@@ -72,7 +72,7 @@ If the author confirms that no upload occurred, clear the pending marker for tha
 
 ## Local checks
 
-Run the Lua checks from the repository root with Lua 5.1. To test packaging without publishing, use a local release tag whose manifest has the matching version. The package commands use the tree stored in that tag.
+For the full PR checks, follow [the tool setup](CONTRIBUTING.md#check-a-change) and run `./scripts/qa.sh origin/main HEAD` from a clean organization clone. To test packaging without publishing, use a local release tag whose manifest has the matching version. The package commands use the tree stored in that tag.
 
 ```sh
 ./scripts/check.sh

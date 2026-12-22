@@ -57,6 +57,7 @@ local function board(migrated, outsider)
     local store = om.KosStore()
     assert(#store.board.ledger == 1 and store.bank.pool == 7000 and store.bank.cut == 3000,
         "the monthly ledger must receive exactly one credit")
+    assert(not om.ApplyBoardCredit(store.board.ledger[1]) and #store.board.ledger == 1, "duplicate bounty reward")
     env.IsInGuild = function() return false end
     assert(not om.Entry(guid) and #om.KosList() == 0 and not next(om.db().scopes),
         "revoked access exposes the board")
