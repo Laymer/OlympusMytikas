@@ -1,5 +1,6 @@
 Mytikas 2.3.12 for WoW Forever 1.60.1
 
+- The private party warning is louder, with clearer speech.
 - Restored the four navigation labels when the guild window refreshes.
 - Sync returns to the newest guild deaths and shows whether reports arrive.
 - KoS periodically requests updates when the feed falls behind.
