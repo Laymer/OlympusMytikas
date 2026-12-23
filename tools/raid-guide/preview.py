@@ -42,11 +42,16 @@ def font(kind, size, bold):
 def layout(root, size, locale, page):
     tables = [build.advances(bold).copy() for bold in (False, True)]
     strings = (build.ROOT / "Mytikas/Guild/Locales" / f"{locale}.lua").read_text(encoding="utf-8")
-    for glyph in set("".join(line for line in strings.splitlines() if "RG_" in line)):
-        kind = family(glyph)
-        if kind != "en":
-            for i, table in enumerate(tables):
-                table[glyph] = font(kind, 100, bool(i)).getlength(glyph)/100
+    # The game replaces the entire font on a mixed-script label. Measure the
+    # English trigger, punctuation and numbers in that fallback font too.
+    glyphs = set("".join(line for line in strings.splitlines() if "RG_" in line))
+    kind = family("".join(glyphs))
+    if kind != "en":
+        glyphs.update(chr(i) for i in range(32, 127))
+        glyphs.update("–·‹›")
+        for bold in (False, True):
+            face = font(kind, 100, bold)
+            tables.append({c: face.getlength(c)/100 for c in sorted(glyphs)})
     cmd = ["lua5.1", "tools/raid-guide/preview.lua", *map(str, size), locale, str(root/build.DATA),
            page or "", "metrics"]
     result = subprocess.check_output(cmd, cwd=build.ROOT, text=True, input=json.dumps(tables, ensure_ascii=False))

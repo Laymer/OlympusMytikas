@@ -13,7 +13,8 @@ local metrics
 if mode == "metrics" then
   local tables = ns.json.decode(io.read("*a"))
   metrics = function(text, size, bold)
-    local widths, sum = tables[bold and 2 or 1], 0
+    local offset = tables[3] and text:find("[\208-\211\234-\237]") and 2 or 0
+    local widths, sum = tables[offset + (bold and 2 or 1)], 0
     for glyph in text:gmatch("[^\128-\191][\128-\191]*") do
       sum = sum + (widths[glyph] or (#glyph == 2 and 0.74 or 1))
     end

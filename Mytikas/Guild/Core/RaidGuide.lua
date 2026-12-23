@@ -321,7 +321,11 @@ end
 local function Tactics(p, state, boss, x, w, height, L)
   local phase = boss.phases[state.phase]
   p.add("rect", 1, x, 72, w, height-72, card)
-  local localized = { ["Whole fight"] = L.RG_WHOLE, Ground = L.RG_GROUND, Air = L.RG_AIR, Fear = L.RG_FEAR }
+  local localized = {
+    ["Whole fight"] = L.RG_WHOLE, Ground = L.RG_GROUND, Air = L.RG_AIR, Fear = L.RG_FEAR,
+    Body = L.RG_BODY, Ghost = L.RG_GHOST, Mounted = L.RG_MOUNTED, Flee = L.RG_FLEE, Burn = L.RG_BURN,
+    Light = L.RG_LIGHT, Dark = L.RG_DARK, Orbs = L.RG_ORBS, Advance = L.RG_ADVANCE,
+  }
   local left = x+10
   local maxWidth = math.floor((w-142)/#boss.phases)-4
   for i, stage in ipairs(boss.phases) do
