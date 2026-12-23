@@ -27,7 +27,8 @@
         "travel",
         "openmap",
         "runs",
-        "sketch"
+        "sketch",
+        "hidden"
       ],
       "mapID": 2482
     },
@@ -70,7 +71,8 @@
         "hold",
         "openmap",
         "hidden",
-        "sketch"
+        "sketch",
+        "route"
       ],
       "alliance": "Fly to Talrendis Point",
       "horde": "Fly to Valormok"
@@ -225,7 +227,7 @@
     "clear": {
       "url": "https://www.youtube.com/watch?v=aetn61vldmE",
       "read": "2026-12-23",
-      "updated": null,
+      "updated": "2026-12-18",
       "kind": "kill",
       "independentGroup": "ahmpy",
       "locator": "Minimap at 6:30 and 8:27 Well, 13:40 Khalith, 24:10 Amethrax, 32:01 Chillhowl, 41:40 Elder. Door 46:18–46:38, halls 48:00–52:00, Ravus 57:00, Del'lynar 1:08:00, Sonya 1:18:40, passage 1:28:50, Umbrinoth 1:37:00"
@@ -265,7 +267,7 @@
     "travel": {
       "url": "https://www.ratchetreserve.com/guides/first-raid-gold-budget",
       "read": "2026-12-23",
-      "updated": null,
+      "updated": "2026-11-29",
       "kind": "map",
       "independentGroup": "ratchet",
       "locator": "Outdoor routes only, Mount Hyjal, Winterspring and Azshara zone maps"
@@ -273,7 +275,7 @@
     "hold": {
       "url": "https://talentsforever.com/dungeons/blackmaw-hold",
       "read": "2026-12-23",
-      "updated": null,
+      "updated": "2026-12-15",
       "kind": "guide",
       "independentGroup": "talents",
       "locator": "Getting there, flight masters and furbolg tunnel"
@@ -565,7 +567,8 @@
     ],
     "entrances.0.way": [
       "ice",
-      "travel"
+      "travel",
+      "hidden"
     ],
     "entrances.1.way": [
       "ice",
@@ -575,7 +578,8 @@
     "entrances.2.way": [
       "ice",
       "runs",
-      "hold"
+      "hold",
+      "route"
     ],
     "heads.chillhowl": [
       "npc259867",
@@ -661,7 +665,7 @@
     ]
   },
   "open": [
-    "Outdoor pins are approximate. Used Icy Veins and OpenMap agreement over 70,62 and 51,47 from Nutri. Dungeon Maps instead gives 71.1,62.8. The 52.8,40.4 Winterspring point in Outpost is the quartermaster, not the door.",
+    "Outdoor pins are approximate. Used Icy Veins and OpenMap agreement over 70,62 and 51,47 from Nutri. Spawnwise supports the Hyjal ramp but gives 70.1,62.0. Dungeon Maps gives 71.1,62.8. The 52.8,40.4 Winterspring point in Outpost is the quartermaster, not the door.",
     "Summit of Eternity is close in a straight line. The zone map shows a ridge. Follow Icy Veins and Ratchet Reserve from Tainted Foothills instead. Blackmaw coordinates identify the outdoor tunnel only.",
     "Different guides favor Khalith or Well from Hyjal. Label the area. The single Well point aligns with the western pool relative to Khalith and Chillhowl and with the minimap during the pull. The early sketch omitted Well.",
     "Entry labels indicate approach tunnels. Exact spawn tiles, minor forks and vertical separation are approximate. The complete satellite is the main source for tunnel outlines. The gate is at the ice end between Chillhowl and Amethrax, as seen at 46:28 in Ahmpy's run. The dashed route crosses the crystal area in projection. Amethrax is accessible before opening the gate.",

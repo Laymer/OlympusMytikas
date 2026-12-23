@@ -17,7 +17,7 @@
     {
       "name": "Whole fight",
       "when": "",
-      "kills": "Heartbreak kills charmed players who get near their boss.",
+      "kills": "Heartbreak kills charmed players near the boss pulling them in.",
       "boss": {"at": [0.455, 0.745], "facing": 180, "npc": 259905, "label": "Ravus"},
       "others": [
         {"at": [0.455, 0.255], "facing": 0, "npc": 259906, "label": "Darlissa"}
@@ -41,27 +41,27 @@
         {"role": "all", "from": [0.319, 0.62], "to": [0.193, 0.664], "n": 1}
       ],
       "lines": [
-        {"role": "all", "when": "Pink orb (Out With a Bang)", "do": "run to a wall, over 15 yd clear.", "n": [1], "src": ["method", "talents", "bomb", "kill"]},
-        {"role": "all", "when": "Bomb bursts at 6 sec", "do": "leave the pool and return to position.", "n": [1], "src": ["dbm", "method", "talents", "umbral", "pullplan"]},
-        {"role": "all", "when": "Primal Attraction", "do": "slow both charmed players and hit to half.", "src": ["dbm", "method", "umbral"]},
+        {"role": "all", "when": "Pink orb on you", "do": "run the bomb to a wall, over 15 yd from others.", "n": [1], "src": ["method", "talents", "bomb", "kill"]},
+        {"role": "all", "when": "Out With a Bang bursts at 6s", "do": "leave the pool and move back.", "n": [1], "src": ["dbm", "method", "talents", "umbral", "pullplan"]},
+        {"role": "all", "when": "Primal Attraction", "do": "if no bomb, hit both charmed players to ~50%.", "src": ["umbral"]},
         {"role": "tank", "when": "Pull", "do": "take one each to opposite walls, at least 40 yd apart.", "src": ["method", "talents", "umbral", "room"]},
-        {"role": "tank", "when": "Before Ravish", "do": "use a defensive, especially during charms.", "src": ["method", "talents", "room", "umbral"]},
-        {"role": "melee", "do": "Bait the far boss's charm with one melee beside each tank.", "src": ["method", "room", "umbral"]},
-        {"role": "melee", "when": "Charm", "do": "stun and hit the nearest victim until free.", "src": ["method", "talents", "umbral", "pullplan"]},
-        {"role": "ranged", "when": "Charm", "do": "burst the nearest victim with direct hits, no DoTs.", "src": ["talents", "room"]},
+        {"role": "tank", "when": "Ravish at ~12s, then every ~13s", "do": "use a defensive beforehand.", "src": ["talents", "umbral", "pullplan"]},
+        {"role": "melee", "do": "Bait the far boss's charm with one melee beside each tank.", "src": ["method"]},
+        {"role": "melee", "when": "Charm, no bomb", "do": "slow or stun, then hit the nearest until free.", "src": ["umbral"]},
+        {"role": "ranged", "when": "Charm, no bomb", "do": "burst the nearest victim, no DoTs.", "src": ["umbral", "talents", "room"]},
         {"role": "healer", "when": "Passion Nova", "do": "top the raid, stay over 30 yd from the far boss.", "src": ["method", "talents", "umbral"]},
-        {"role": "healer", "when": "Charms", "do": "top both tanks first, then heal each freed player.", "src": ["umbral"]}
+        {"role": "healer", "when": "Charms ~25s then every 40s", "do": "top tanks early, heal freed allies.", "src": ["umbral", "talents"]}
       ]
     }
   ],
   "abilities": {
     "Eternal Bondage": "Shared health lets both groups work on their nearer target throughout.",
     "Love Crazed": "Separate the bosses immediately and hold them apart to prevent the melee buff.",
-    "Out With a Bang": "Two pink orbs signal bombs. Run clear of each other and the raid, line the wall with pools and keep the crossing clear.",
+    "Out With a Bang": "Two pink orbs signal bombs. Carriers run out immediately even during Primal Attraction. Others free both players. Keep the pools along the wall and the crossing clear.",
     "Wicked Discharge": "Leave each persistent pool as the bomb goes off and get back into position before the next charm.",
     "Primal Attraction": "Bait from the far side. Control both hostile players and deal direct damage until they turn friendly near half health. Heal them on release.",
     "Heartbreak": "The charmed walk toward the caster. Free them early because getting close can kill them.",
-    "Ravish": "Both tanks need mitigation and healing, particularly at the first charm around 25 seconds.",
+    "Ravish": "Plan mitigation ahead of the instant hit, especially around the first charm at 25 seconds. Have both tanks full before each charm.",
     "Passion Nova": "Each boss hits within 30 yards. Top the raid and stay in range of at most one blast."
   },
   "sources": {
@@ -151,16 +151,18 @@
     "phases.0.moves": ["method", "talents", "umbral"],
     "abilities.Eternal Bondage": ["dbm", "umbral", "method"],
     "abilities.Love Crazed": ["method", "talents", "umbral"],
-    "abilities.Out With a Bang": ["dbm", "hotfix", "method", "bomb", "kill"],
+    "abilities.Out With a Bang": ["dbm", "hotfix", "method", "bomb", "kill", "umbral"],
     "abilities.Wicked Discharge": ["dbm", "method", "umbral", "kill"],
     "abilities.Primal Attraction": ["dbm", "method", "talents", "umbral", "hotfix"],
     "abilities.Heartbreak": ["dbm", "heartbreak", "talents", "pullplan"],
-    "abilities.Ravish": ["method", "hotfix", "room", "umbral"],
+    "abilities.Ravish": ["method", "hotfix", "room", "umbral", "pullplan"],
     "abilities.Passion Nova": ["method", "hotfix", "talents", "umbral"]
   },
   "open": [
     "The sides are tank assignments, not fixed spawns. The east entrance and north and south platforms follow the satellite and Ahmpy's minimap. The reconstruction faces in from the door. Method illustrates the same separation with different bearings. Wall circles show example drops, not measured blast radii.",
     "The December 22 Umbral revision says bombs reach 10 yards. Method, Talents and the spell tooltip give 15. Use the larger clearance. The aura text says 5.2 seconds but the timer, DBM and logged bursts support roughly six. Move immediately.",
+    "DBM timings put bombs and charms together around 1:46. Only Umbral explicitly prioritizes running bombs out while the others break charms. No claim that a bomb prevents a player from being charmed.",
+    "Umbral and Talents report Ravish around 12 seconds then roughly every 13. PullPlan observed intervals from 11 to 18 seconds. Prepare early because Umbral reports no cast bar. DBM saw one 41.2 second charm interval among the usual 40.",
     "Heartbreak range differs between Umbral's roughly 10 yards and the 15-yard spell range. Intervene immediately. PullPlan could not confirm the break threshold. DBM, Method and Umbral support release near half health.",
     "Melee bait is a plan, not a guaranteed target. Method notes exceptions and Umbral reports possible tank charms from the fourth pair. Use the actual victims even if they differ.",
     "Love Crazed is linked to proximity in the guides. Method also links it to a failed charm. DBM mentions multiple charms and Talents lists an unobserved seven-Subject enrage. PullPlan saw no such buff. No precise enrage trigger or timer assumed.",
