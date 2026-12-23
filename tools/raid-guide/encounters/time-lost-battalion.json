@@ -1,0 +1,195 @@
+{
+  "id": "time-lost-battalion",
+  "art": "time-lost-battalion",
+  "name": "Time-Lost Battalion",
+  "aliases": ["Vaelorian", "Basaltus", "Astraea"],
+  "raid": "hyjal-summit",
+  "encounterID": 3339,
+  "initials": "TB",
+  "npcs": [
+    {"id": 250081, "name": "Vaelorian", "displayID": 136165},
+    {"id": 250080, "name": "Basaltus", "displayID": 136166},
+    {"id": 261790, "name": "Astraea"}
+  ],
+  "verified": "2026-12-23",
+  "build": 71619,
+  "summary": "At 50% the next boss joins. Kill all three in the same order on their return.",
+  "phases": [
+    {
+      "name": "Vaelorian",
+      "when": "Pull or return",
+      "kills": "Chaotic Attack splashes the group if players stand together.",
+      "boss": {"npc": 250081, "label": "Vaelorian", "at": [0.36, 0.49], "facing": 270},
+      "others": [{"npc": 250080, "label": "Basaltus joins", "at": [0.5, 0.3], "facing": 270}],
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.24, 0.49]},
+        {"role": "tank", "tag": "OT", "at": [0.38, 0.3]},
+        {"role": "melee", "tag": "M", "at": [0.46, 0.49]},
+        {"role": "ranged", "tag": "R", "at": [0.67, 0.36]},
+        {"role": "ranged", "tag": "R", "at": [0.25, 0.68]},
+        {"role": "healer", "tag": "H", "at": [0.31, 0.2]},
+        {"role": "healer", "tag": "H", "at": [0.53, 0.72]}
+      ],
+      "zones": [
+        {"n": 1, "kind": "danger", "shape": "lane", "at": [0.22, 0.36], "w": 0.08, "r": 0.22, "facing": 350, "labelAt": [0.21, 0.29]},
+        {"n": 2, "kind": "adds", "shape": "circle", "at": [0.41, 0.49], "r": 0.11, "labelAt": [0.467, 0.593]}
+      ],
+      "moves": [{"role": "tank", "from": [0.235, 0.45], "to": [0.214, 0.335], "n": 1}],
+      "lines": [
+        {"role": "all", "do": "Spread 10 yards for Fel Kindling and Chaotic Attack.", "src": ["method", "talents", "hotfix"]},
+        {"role": "all", "when": "Basaltus joins", "do": "stay on Vaelorian until he leaves.", "src": ["method", "umbral"]},
+        {"role": "all", "when": "Vaelorian returns", "do": "use damage cooldowns for round two.", "src": ["umbral", "room"]},
+        {"role": "tank", "when": "Chaos Brand", "do": "keep moving to trail fire along the edge.", "n": [1], "src": ["method", "tavern", "umbral"]},
+        {"role": "tank", "when": "Demon form ends", "do": "taunt Vaelorian immediately.", "src": ["method", "talents"]},
+        {"role": "tank", "do": "OT brings adds in, then grabs Basaltus as he joins.", "n": [2], "src": ["method", "umbral"]},
+        {"role": "melee", "do": "Cleave adds from behind and keep out of the fire.", "n": [1, 2], "src": ["method", "talents"]},
+        {"role": "ranged", "do": "Kill Archers first once the tank has the adds.", "n": [2], "src": ["room"]},
+        {"role": "healer", "when": "Fel Kindling", "do": "dispel all five targets right away.", "src": ["hotfix", "umbral", "talents"]},
+        {"role": "healer", "when": "Metamorphosis", "do": "use a raid cooldown.", "src": ["room"]}
+      ]
+    },
+    {
+      "name": "Basaltus",
+      "when": "After Vaelorian",
+      "kills": "Uncleansed roots trap players in the path of a boulder.",
+      "boss": {"npc": 250080, "label": "Basaltus", "at": [0.36, 0.49], "facing": 270},
+      "others": [{"npc": 261790, "label": "Astraea joins", "at": [0.5, 0.3], "facing": 270}],
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.24, 0.36]},
+        {"role": "tank", "tag": "OT", "at": [0.38, 0.3]},
+        {"role": "melee", "tag": "M", "at": [0.46, 0.49]},
+        {"role": "ranged", "tag": "R", "at": [0.67, 0.36]},
+        {"role": "ranged", "tag": "R", "at": [0.23, 0.68]},
+        {"role": "healer", "tag": "H", "at": [0.31, 0.2]},
+        {"role": "healer", "tag": "H", "at": [0.53, 0.72]}
+      ],
+      "zones": [
+        {"n": 1, "kind": "danger", "shape": "lane", "at": [0.205, 0.49], "w": 0.1, "r": 0.31, "facing": 270, "labelAt": [0.15, 0.49]},
+        {"n": 2, "kind": "adds", "shape": "circle", "at": [0.41, 0.49], "r": 0.11, "labelAt": [0.467, 0.593]}
+      ],
+      "moves": [{"role": "all", "from": [0.24, 0.49], "to": [0.24, 0.4], "n": 1}],
+      "lines": [
+        {"role": "all", "when": "Boulder Toss", "do": "watch him turn and sidestep his line.", "n": [1], "src": ["method", "umbral", "dbm"]},
+        {"role": "all", "when": "Curse of the Mountain", "do": "mages and druids decurse now.", "src": ["method", "umbral"]},
+        {"role": "all", "when": "Astraea joins", "do": "keep hitting Basaltus until he leaves.", "src": ["method", "umbral"]},
+        {"role": "tank", "do": "OT brings adds to Basaltus and grabs Astraea on entry.", "n": [2], "src": ["method", "talents"]},
+        {"role": "melee", "do": "Cleave adds behind Basaltus, clear of his front.", "n": [1, 2], "src": ["method", "talents"]},
+        {"role": "ranged", "do": "Spread so nobody stands in line with you and Basaltus.", "n": [1], "src": ["room"]},
+        {"role": "healer", "when": "Avalanche Wave", "do": "top the raid before the knockup.", "src": ["umbral", "talents"]}
+      ]
+    },
+    {
+      "name": "Astraea",
+      "when": "After Basaltus",
+      "kills": "A Bloom in the group or a shield left up overwhelms healers.",
+      "boss": {"npc": 261790, "label": "Astraea", "at": [0.36, 0.49], "facing": 270},
+      "others": [{"npc": 250081, "label": "Vaelorian returns", "at": [0.49, 0.685], "facing": 270}],
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.24, 0.49]},
+        {"role": "tank", "tag": "OT", "at": [0.37, 0.685]},
+        {"role": "melee", "tag": "M", "at": [0.46, 0.49]},
+        {"role": "ranged", "tag": "R", "at": [0.57, 0.31]},
+        {"role": "ranged", "tag": "R", "at": [0.22, 0.28]},
+        {"role": "healer", "tag": "H", "at": [0.38, 0.26]},
+        {"role": "healer", "tag": "H", "at": [0.29, 0.76]}
+      ],
+      "zones": [
+        {"n": 1, "kind": "go", "shape": "circle", "at": [0.755, 0.27], "r": 0.08, "labelAt": [0.765, 0.27]},
+        {"n": 2, "kind": "adds", "shape": "circle", "at": [0.41, 0.49], "r": 0.11, "labelAt": [0.44, 0.38]}
+      ],
+      "moves": [{"role": "all", "from": [0.61, 0.3], "to": [0.72, 0.28], "n": 1}],
+      "lines": [
+        {"role": "all", "when": "Arcane Bloom", "do": "run 10 yards clear and avoid purple pools.", "n": [1], "src": ["method", "talents", "kill"]},
+        {"role": "all", "when": "Prismatic Aegis", "do": "spread, dodge orbs and burn the shield.", "src": ["method", "talents"]},
+        {"role": "all", "when": "Vaelorian returns", "do": "stay on Astraea until she leaves.", "src": ["method", "umbral"]},
+        {"role": "tank", "do": "OT gathers adds beside Astraea for cleave.", "n": [2], "src": ["method", "room"]},
+        {"role": "tank", "when": "Astraea at 50%", "do": "OT taunts Vaelorian off healers.", "src": ["umbral", "nerds"]},
+        {"role": "melee", "do": "Cleave Dryad and Sapling from behind Astraea.", "n": [2], "src": ["room", "kill"]},
+        {"role": "ranged", "do": "Spread out and switch to her shield as soon as it forms.", "src": ["method", "talents"]},
+        {"role": "healer", "do": "Dispel Bloom only once clear and cure Dryad poison.", "n": [1, 2], "src": ["tavern", "talents"]},
+        {"role": "healer", "do": "Heal Aegis pulses and top the raid before Phasic Rend fades.", "src": ["method", "talents", "tavern"]},
+        {"role": "tank", "when": "Two Phasic Rend stacks", "do": "the free tank taunts Astraea.", "src": ["umbral"]}
+      ]
+    }
+  ],
+  "abilities": {
+    "Command changes": "At half health the free tank takes the incoming commander, while damage stays on the outgoing one. Reuse these tabs as each returns for the kill.",
+    "Summon Troops": "OT gathers troops at the active boss for cleave. Ranged prioritize Archers.",
+    "Chaos Brand": "Branded tank walks fire to the side.",
+    "Fel Fire": "Melee avoid the tank's trail.",
+    "Fel Kindling": "Everyone spreads, healers remove all five magic debuffs.",
+    "Metamorphosis": "Healers cover the demon window and tank taunts at its end.",
+    "Chaotic Attack": "Keep 10 yards between players to isolate splash.",
+    "Boulder Toss": "When Basaltus turns, step sideways out of the boulder's path.",
+    "Curse of the Mountain": "Mages and druids remove the curse immediately to prevent roots during Toss.",
+    "Avalanche Wave": "Healers fill health bars before the launch.",
+    "Poison Spear": "Healers cure the Dryad's poison as melee cleave her.",
+    "Slow Poison": "The slowing poison warning is covered by the Dryad cure.",
+    "Phasic Rend": "Free tank can taunt at two stacks. Healers top the raid before expiration.",
+    "Arcane Bloom": "Carrier moves out before a dispel, raid avoids purple pools.",
+    "Prismatic Aegis": "Spread, evade projectiles, burn the shield and sustain raid healing.",
+    "Crush Armor": "Game data mention only, no verified raid response."
+  },
+  "sources": {
+    "figures": {"url": "https://umbralmarket.com/forever/explore/hyjal-summit/bosses.data?v=1796866877", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Match the boss or individual figure by name. The figure number selects the model metadata."},
+    "figure136165": {"url": "https://umbralmarket.com/forever/explore/_m/v1796866877/meta/npc/136165.json", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Vaelorian. The _umbral record gives display 136165 on 1.60.1.71346."},
+    "display136165": {"url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=1.60.1.71619&filter%5BID%5D=136165", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "forever-db2", "locator": "CreatureDisplayInfo row 136165, model 7369, extra 161562. Confirms the display exists in build 71619."},
+    "figure136166": {"url": "https://umbralmarket.com/forever/explore/_m/v1796866877/meta/npc/136166.json", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Basaltus. The _umbral record gives display 136166 on 1.60.1.71346."},
+    "display136166": {"url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=1.60.1.71619&filter%5BID%5D=136166", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "forever-db2", "locator": "CreatureDisplayInfo row 136166, model 205, extra 0. Confirms the display exists in build 71619."},
+    "dbm": {"url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/HyjalSummit/TimeLostBattalion.lua", "read": "2026-12-23", "updated": null, "kind": "pull observations", "independentGroup": "dbm", "locator": "Encounter ID, Astraea comment, observed order, target loss at Boulder Toss, aura warnings"},
+    "adventure": {"url": "https://github.com/fooxytv/AdventureGuideClassic/blob/50ecf9d7aa15c14d4a6ebca8a7c67fe21d571686/data/Raids/forever/Hyjal_Summit.lua", "read": "2026-12-23", "updated": null, "kind": "roster", "independentGroup": "adventure", "locator": "Time-Lost Battalion encounterID, NPC table empty"},
+    "hotfix": {"url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281", "read": "2026-12-23", "updated": "2026-12-19", "kind": "official hotfixes", "independentGroup": "blizzard", "locator": "Through December 18, see Hyjal Summit entries on December 10 and 16"},
+    "vaelorian": {"url": "https://zephras.com/forever/enUS/npc/250081/", "read": "2026-12-23", "updated": null, "kind": "NPC database", "independentGroup": "zephras"},
+    "basaltus": {"url": "https://zephras.com/forever/enUS/npc/250080/", "read": "2026-12-23", "updated": null, "kind": "NPC database", "independentGroup": "zephras"},
+    "astraea": {"url": "https://zephras.com/forever/enUS/npc/261790/", "read": "2026-12-23", "updated": null, "kind": "NPC database", "independentGroup": "zephras"},
+    "vTooltip": {"url": "https://nether.wowhead.com/forever/tooltip/npc/250081", "read": "2026-12-23", "updated": null, "kind": "NPC tooltip", "independentGroup": "wowhead"},
+    "bTooltip": {"url": "https://nether.wowhead.com/forever/tooltip/npc/250080", "read": "2026-12-23", "updated": null, "kind": "NPC tooltip", "independentGroup": "wowhead"},
+    "aTooltip": {"url": "https://nether.wowhead.com/forever/tooltip/npc/261790", "read": "2026-12-23", "updated": null, "kind": "NPC tooltip", "independentGroup": "wowhead"},
+    "method": {"url": "https://www.method.gg/wow-forever/raids/hyjal-summit/time-lost-battalion", "read": "2026-12-23", "updated": "2026-12-11", "kind": "guide", "independentGroup": "method", "locator": "Jurdi, role advice and commander strategies, before December 16 changes"},
+    "talents": {"url": "https://talentsforever.com/raids/hyjal-summit/time-lost-battalion", "read": "2026-12-23", "updated": "2026-12-19", "kind": "guide", "independentGroup": "shared-logs", "locator": "Roles and abilities, 17-19 December logs, credits Umbral and Savix footage"},
+    "room": {"url": "https://talentsforever.com/raids/hyjal-summit/time-lost-battalion/video", "read": "2026-12-23", "updated": "2026-12-21", "kind": "reconstruction", "independentGroup": "shared-logs", "locator": "0:35 and 0:55 path and second tank, 1:03 fire, 1:22 Archers, 2:13 Toss, 2:45 Bloom, 3:21 return"},
+    "umbral": {"url": "https://umbralmarket.com/forever/guides/hyjal-summit/time-lost-battalion", "read": "2026-12-23", "updated": "2026-12-23", "kind": "guide", "independentGroup": "shared-logs", "locator": "22 December log review, fight sequence, role notes, abilities and corrections, also cites Savix footage"},
+    "tavern": {"url": "https://www.warcrafttavern.com/forever/guides/time-lost-battalion/", "read": "2026-12-23", "updated": "2026-12-11", "kind": "guide", "independentGroup": "tavern", "locator": "Luxrah, three commanders and Adds. Update date from wp-json/wp/v2/guide/196726"},
+    "nerds": {"url": "https://mmonerds.com/guides/hyjal-summit-raid-guide-wow-forever/", "read": "2026-12-23", "updated": "2026-12-10", "kind": "guide", "independentGroup": "nerds", "locator": "Time-Lost Battalion, How to win and Tanks"},
+    "map": {"url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/hyjal-summit-satellite-map-wow-forever-1024x732.webp", "read": "2026-12-23", "updated": null, "kind": "map", "independentGroup": "tavern", "locator": "Square camp with corner towers on east road after the ruined village"},
+    "kill": {"url": "https://www.youtube.com/watch?v=L1VzfUB7zlY&t=328s", "read": "2026-12-23", "updated": "2026-12-19", "kind": "kill footage", "independentGroup": "kreizo", "locator": "5:29 entry, 6:09-6:19 late handoff, 6:29 Wave, 6:59-7:19 Dryad and Sapling, 7:29-7:49 shield, pool and return, 8:09-8:29 fire and Toss"}
+  },
+  "evidence": {
+    "npcs.0.displayID": ["figures", "figure136165", "display136165"],
+    "npcs.1.displayID": ["figures", "figure136166", "display136166"],
+    "encounterID": ["dbm", "adventure"],
+    "summary": ["method", "umbral", "kill", "tavern"],
+    "art": ["map", "kill", "room"],
+    "npcs": ["vaelorian", "basaltus", "astraea", "vTooltip", "bTooltip", "aTooltip", "dbm"],
+    "npcs.0.id": ["vaelorian", "vTooltip"],
+    "npcs.1.id": ["basaltus", "bTooltip"],
+    "npcs.2.id": ["astraea", "aTooltip", "dbm"],
+    "phases.0.when": ["dbm", "method", "kill"],
+    "phases.0.kills": ["method", "talents", "tavern"],
+    "phases.0.boss.at": ["room"],
+    "phases.0.others.0.at": ["room"],
+    "phases.0.positions": ["room", "method", "tavern", "kill"],
+    "phases.1.when": ["dbm", "method", "kill"],
+    "phases.1.kills": ["method", "room"],
+    "phases.1.boss.at": ["room"],
+    "phases.1.others.0.at": ["room"],
+    "phases.1.positions": ["room", "method", "umbral", "dbm", "kill"],
+    "phases.2.when": ["dbm", "method", "kill"],
+    "phases.2.kills": ["umbral", "method", "tavern"],
+    "phases.2.boss.at": ["room"],
+    "phases.2.others.0.at": ["room"],
+    "phases.2.positions": ["room", "method", "umbral", "kill"],
+    "abilities.Crush Armor": ["talents"],
+    "abilities.Slow Poison": ["dbm", "room", "umbral"]
+  },
+  "open": [
+    "Check portrait rendering in the live client. No verified display ID for Astraea. Use its model or initials.",
+    "Markers show the first pass at each handoff. MT and OT mean current boss tank and free tank, not fixed people. The path west of the statue and suggested pickup angles follow the Talents reconstruction. The satellite and Kreizo confirm the walled clearing, entry, ring road and statue, not precise pickup coordinates. The kill also uses the trees and the street for tanking. Fire, Toss and Bloom locations are examples, not fixed targets.",
+    "Talents and Umbral share evidence including Savix footage. Count them together. Umbral's later analysis puts departure on a delay after 50%. Method and Talents say about 40%, MMONerds says 35%, and Kreizo shows Vaelorian at 27% at 6:19. Stay on the outgoing target while active. On the second pass Method and Talents expect arrivals at 10%, Umbral after death. Use actual entries, never wait on a percentage for taunts.",
+    "December 16 hotfix supersedes Method's four Kindling targets and the early lethal Toss advice. Five need dispels. Ten yards is a spacing buffer after the Chaotic Attack radius reduction. Method and Talents allow a Brand swap, Umbral and Tavern also support walking with the boss.",
+    "Umbral says Curse starts on the tank before rooting nearby players. Method and Tavern describe an individual root. Purge the curse immediately in either case. Only Umbral explicitly reports double boulder hits. Ranged spacing for the boulder follows the Talents reconstruction.",
+    "Phasic Rend swaps differ. Talents recommends one stack, Umbral two, Method often none. Use the later Umbral advice if the second tank is free. Heal for expiration.",
+    "Method, Talents and Tavern report an explosion on Bloom dispel. Umbral says dispel passes it to another player. Each carrier must clear the group first. Only Umbral recommends offensive dispel or Shield Slam to stop missiles. Focus on breaking the shield. Pool origin is disputed, so avoid all purple pools.",
+    "Method confirms waiting for the tank to establish threat on adds. Only Talents explicitly prioritizes Archers. A healing cooldown for demon form and pre-healing Avalanche Wave also have only one independent source group. No distinct action verified for Crush Armor."
+  ]
+}

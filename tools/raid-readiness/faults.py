@@ -96,6 +96,73 @@ F += [
     ("reordered placeholders", "locales", FR, "%d points en %s = %.1f", "%s points en %d = %.1f", "frFR format mismatch RR_WHY_GEAR"),
 ]
 
+GUIDE = "Mytikas/Guild/Core/RaidGuide.lua"
+ADAPTER = "Mytikas/Guild/Game/RaidGuide.lua"
+VIEW = "Mytikas/Guild/UI/TabRaidGuide.lua"
+MAIN = "Mytikas/Guild/UI/Main.lua"
+SHOTS = "Mytikas/Guild/UI/Shots.lua"
+SHELL = "Mytikas/Shell.lua"
+
+# Keep each assertion specific, including separate probes for intermediate
+# permission loss, cancellation and restoring the pre-capture view.
+F += [(message, "raid-guide", file, old, new, message) for file, old, new, message in [
+    ("Mytikas/Mytikas.toc", "Guild\\Core\\RaidGuideData.lua\n", "", "guide data absent"),
+    (VIEW, '"raidguide", 5.6', '"raidguide", 7.1', "guide priority"),
+    (FR, '  RG_ORDER = ', '  RG_LOST = ', "guide locale missing"),
+    (FR, '%s · Build %d', '%d · Build %s', "guide placeholder order"),
+    (VIEW, 'if not Game.Supported() then\n      Clear()', 'if false then\n      Clear()', "unsupported explanation"),
+    (SHELL, 'raid = "raidguide"', 'raid = "mytikas"', "shell raid command"),
+    ("Mytikas/Recruit.lua", 'if cmd:lower() == "raid" then return OM.Show("raid") end', '', "recruit raid command"),
+    (SHELL, 'elseif cmd == "guide" then\n\t\t\tOM.Show("guide")', 'elseif cmd == "guide" then OM.Show("raid")', "start here command"),
+    (SHELL, 'function OM.Show(key)\n\tif not OM.HasGuildAccess() then return end', 'function OM.Show(key)', "unauthorized guide command"),
+    (VIEW, 'if not self:Interactive() then return false end', '', "revoked guide selection"),
+    (VIEW, 'if not Game.Supported() or not ns.HasGuildAccess() then return false end\n      settings.raidGuide',
+     'settings.raidGuide', "selection permission before save"),
+    (ADAPTER, '_, kind, _, _, _, _, _, instance', '_, kind, _, _, _, _, instance', "raid instance ID"),
+    (ADAPTER, 'kind ~= "raid"', 'false', "invalid instance result"),
+    (GUIDE, 'Raid(nil, instanceID) or Raid(saved.raid)', 'Raid(saved.raid) or Raid(nil, instanceID)', "current raid wins"),
+    (GUIDE, 'or Raid(saved.raid) or', 'or', "saved raid restored"),
+    (GUIDE, 'boss and boss.raid == raid.id and boss.id', 'boss and boss.id', "cross-raid boss"),
+    (GUIDE, 'ink[saved.role] and saved.role or "all"', '"all"', "saved role restored"),
+    (GUIDE, 'nextState.boss, nextState.phase = boss.id, 1', 'nextState.boss, nextState.phase = boss.id, state.phase', "boss phase reset"),
+    (VIEW, 'if self.closed or not panel:IsVisible()', 'if InCombatLockdown() or self.closed or not panel:IsVisible()', "combat and death"),
+    (VIEW, 'if event ~= nil then return end', '', "unrelated redraw"),
+    (MAIN, 'openingGuide = key == "raidguide"', 'openingGuide = key == "raidguide"\n  if openingGuide then ns.Roster.Request() end', "guide roster request"),
+    (MAIN, 'Open(openingGuide)', 'Open()', "host already visible"),
+    (MAIN, 'if not openingGuide and not page and current', 'if not page and current', "prior tab activated"),
+    (VIEW, 'local commands = Guide.Draw', 'SendAddonMessage("OMVER", "probe", "GUILD")\n    local commands = Guide.Draw', "guide network traffic"),
+    (VIEW, 'self.closed, self.state = nil, nil', 'self.closed, self.state = nil, nil\n    Game.CurrentRaid()', "opening instance count"),
+    (ADAPTER, 'if portrait and ID(npc.displayID)', 'if false and ID(npc.displayID)', "display portrait"),
+    (ADAPTER, 'if model and ID(npc.id)', 'if false and ID(npc.id)', "model fallback"),
+    (ADAPTER, 'initials:SetText(fallback)', 'initials:SetText("")', "initials fallback"),
+    (ADAPTER, 'if model.GetModelFileID then Loaded() end', 'Loaded()', "letters until load event"),
+    (ADAPTER, 'if target.pending ~= Loaded then return end', '', "stale model callback"),
+    (GUIDE, ' .. id .. ".tga"', ' .. id .. "-missing.tga"', "guide asset path"),
+    (VIEW, 'if missing then Message', 'if false then Message', "missing guide art"),
+    (VIEW, 'cmd.x, -cmd.y', 'cmd.x + 1, -cmd.y', "painter coordinates"),
+    (ADAPTER, 'if not Game.CanWaypoint(entry) then return false end', '', "waypoint permission"),
+    (ADAPTER, 'pos.x ~= x or pos.y ~= y', 'false', "invalid waypoint result"),
+    (GUIDE, 'pages[#pages+1] = { raid = raid.id, role = "all", phase = 1 }', '', "page enumeration"),
+    (SHOTS, 'local expected = pages[index]', 'local expected = pages[index + 1]', "guide captures"),
+    (SHOTS, 'if running and running.finish then return running.finish() end', '', "shot cancellation"),
+    (SHOTS, 'return UI.IsShown() and ns.HasGuildAccess() and ns.GameRaidGuide.Supported()',
+     'return UI.IsShown() and ns.GameRaidGuide.Supported()', "shot access lost"),
+    (SHOTS, 'ns.Anon.Enable(wasAnonymous)', 'ns.Anon.Enable(true)', "shot anonymity restored"),
+    (SHOTS, 'state.phase ~= expected.phase', 'false', "wrong shot page"),
+    (SHOTS, 'ns.Try(view.Preview, view, ns.RaidGuide.Select(expected, {}))',
+     '(ns.Try(view.Preview, view, ns.RaidGuide.Select(expected, {})) or true)', "failed shot render"),
+    (SHOTS, 'local previous = view.state', 'local previous = pages[1]', "shot cleanup"),
+    (GUIDE, 'placed and "map:" or "unplaced:"', '"map:"', "unknown placement"),
+    (GUIDE, 'p.text(7, raid.badges[slug],', 'p.text(7, "0",', "badge ordering"),
+    (GUIDE, 'return 0.58', 'return 0', "highlight rows"),
+    (GUIDE, 'areas[zone.kind], zoneAlpha(zone.n)', 'areas[zone.kind], 1', "line to map"),
+    (GUIDE, 'local alpha = p.emphasis(line.role, line.n)', 'local alpha = p.emphasis(line.role)', "map to line"),
+    (GUIDE, 'nextState.hover = action.hover or nil', 'nextState.hover = action.hover or state.hover', "hover restoration"),
+    (GUIDE, 'if line.single then part', 'if false then part', "single source marker"),
+    (GUIDE, 'line.unknown and L.RG_UNKNOWN or line.text', 'line.unknown and "OK" or line.text', "unknown role"),
+    (GUIDE, 'math.min(height-72, width-694)', 'math.min(height-73, width-694)', "room geometry"),
+]]
+
 
 def one(src, fault):
     name, suite, file, before, after, expected = fault
@@ -121,7 +188,7 @@ def one(src, fault):
 
 def main(src):
     names = {fault[0] for fault in F}
-    if len(names) != len(F) or len(names) < 61:
+    if len(names) != len(F) or len(names) < 112:
         sys.exit("Duplicate or missing fault cases")
     for suite in sorted({fault[1] for fault in F}):
         run_lua(suite, src)

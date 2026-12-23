@@ -1,0 +1,697 @@
+{
+  "id": "barrow-deeps",
+  "art": "barrow-deeps",
+  "name": "The Barrow Deeps",
+  "short": "Barrow Deeps",
+  "instanceID": 3052,
+  "size": 10,
+  "sort": 10,
+  "verified": "2026-12-23",
+  "build": 71619,
+  "entrances": [
+    {
+      "name": "Mount Hyjal",
+      "zone": "Mount Hyjal",
+      "at": [
+        68.9,
+        62.5
+      ],
+      "on": [
+        0.086,
+        0.127
+      ],
+      "leads": "Fungal hollow",
+      "way": "Tainted Foothills flight point › Ride northeast › Climb the ramp",
+      "src": [
+        "ice",
+        "travel",
+        "openmap",
+        "runs",
+        "sketch",
+        "hidden",
+        "openmapBuild"
+      ],
+      "mapID": 2482
+    },
+    {
+      "name": "Winterspring",
+      "zone": "Winterspring",
+      "at": [
+        49.8,
+        47.2
+      ],
+      "on": [
+        0.088,
+        0.763
+      ],
+      "leads": "Chillhowl",
+      "way": "Everlook › SW to Kel'Theril ruins. Fallen Warden teleports raid ghosts to Hyjal ?",
+      "src": [
+        "ice",
+        "travel",
+        "openmap",
+        "runs",
+        "sketch",
+        "patch",
+        "openmapBuild"
+      ],
+      "mapID": 1452
+    },
+    {
+      "name": "Blackmaw Hold",
+      "zone": "Azshara",
+      "at": null,
+      "on": [
+        0.415,
+        0.953
+      ],
+      "leads": "Elder Tangleclaw",
+      "way": "NE to tunnel 38.7, 33.4 › Clear the dungeon › Portal behind Varrox Bleakhoof",
+      "src": [
+        "ice",
+        "runs",
+        "hold",
+        "openmap",
+        "hidden",
+        "sketch",
+        "route"
+      ],
+      "alliance": "Fly to Talrendis Point",
+      "horde": "Fly to Valormok"
+    }
+  ],
+  "sections": [
+    {
+      "name": "First five outside prison · No attunement",
+      "order": "any",
+      "bosses": [
+        "chillhowl",
+        "elder-tangleclaw",
+        "khalith",
+        "amethrax",
+        "well-of-sorrow"
+      ],
+      "note": "Amethrax is outside. Open the gate beside Chillhowl."
+    },
+    {
+      "name": "Ravus and Darlissa + Del'lynar",
+      "order": "any",
+      "bosses": [
+        "ravus-and-darlissa",
+        "dellynar-songwood"
+      ],
+      "gate": "Vord'anaar Prison gate · One raider needs the Brooch of the Wardens"
+    },
+    {
+      "name": "8 · Sonya Darkhallow",
+      "order": "After both prison fights",
+      "bosses": [
+        "sonya-darkhallow"
+      ]
+    },
+    {
+      "name": "9 · Umbrinoth",
+      "order": "optional",
+      "bosses": [
+        "umbrinoth"
+      ],
+      "note": "Resurrect Sonya and speak to her to open the north passage."
+    }
+  ],
+  "bring": [
+    "For a new Brooch, one raider loots a shard from each of the first five.",
+    "Combine all five. Take the Gemstone to Thera Duskwhisper in Winterspring.",
+    "Honored with The Watchers · Buy Intricate Filigree from Nelanna Keeneye.",
+    "Give Thera the Filigree, 2 Arcanite Bars and 1 Greater Eternal Essence."
+  ],
+  "doors": [
+    {
+      "id": "prison",
+      "name": "Prison gate",
+      "at": [
+        0.406,
+        0.486
+      ]
+    },
+    {
+      "id": "passage",
+      "name": "Passage",
+      "at": [
+        0.839,
+        0.185
+      ]
+    }
+  ],
+  "heads": {
+    "chillhowl": [
+      0.311,
+      0.478
+    ],
+    "elder-tangleclaw": [
+      0.535,
+      0.795
+    ],
+    "khalith": [
+      0.338,
+      0.116
+    ],
+    "amethrax": [
+      0.504,
+      0.419
+    ],
+    "well-of-sorrow": [
+      0.142,
+      0.273
+    ],
+    "ravus-and-darlissa": [
+      0.603,
+      0.67
+    ],
+    "dellynar-songwood": [
+      0.603,
+      0.281
+    ],
+    "sonya-darkhallow": [
+      0.839,
+      0.288
+    ],
+    "umbrinoth": [
+      0.839,
+      0.089
+    ]
+  },
+  "labels": {
+    "amethrax": [
+      0.478,
+      0.356
+    ],
+    "khalith": [
+      0.338,
+      0.058
+    ]
+  },
+  "shortNames": {
+    "khalith": "Khalith",
+    "dellynar-songwood": "Del'lynar",
+    "sonya-darkhallow": "Sonya",
+    "umbrinoth": "Umbrinoth",
+    "amethrax": "Amethrax · Open"
+  },
+  "badges": {
+    "sonya-darkhallow": "8",
+    "umbrinoth": "9"
+  },
+  "sources": {
+    "map": {
+      "url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/barrow-deeps-satellite-map-wow-forever-1024x846.webp",
+      "read": "2026-12-23",
+      "updated": null,
+      "kind": "satellite",
+      "independentGroup": "client-map",
+      "locator": "Full cavern layout including connections, pool, two prison wings and final chambers"
+    },
+    "runs": {
+      "url": "https://wowforever.be/guides/raids/barrow-deeps/",
+      "read": "2026-12-23",
+      "updated": "2026-12-22",
+      "kind": "guide",
+      "independentGroup": "nutri",
+      "locator": "Three entrances, layout, door, December 17 ghost transfer"
+    },
+    "sketch": {
+      "url": "https://media.wowforever.be/_astro/2026-12-10-wow-forever-barrow-deeps-map-en.Djw-6FY2_Z2nFNMo.webp",
+      "read": "2026-12-23",
+      "updated": null,
+      "kind": "map",
+      "independentGroup": "nutri",
+      "locator": "Entrance sides, gate between ice and crystals. Missing Well and final wings"
+    },
+    "clear": {
+      "url": "https://www.youtube.com/watch?v=aetn61vldmE",
+      "read": "2026-12-23",
+      "updated": "2026-12-18",
+      "kind": "kill",
+      "independentGroup": "ahmpy",
+      "locator": "Minimap at 6:30 and 8:27 Well, 13:40 Khalith, 24:10 Amethrax, 32:01 Chillhowl, 41:40 Elder. Door 46:18–46:38, halls 48:00–52:00, Ravus 57:00, Del'lynar 1:08:00, Sonya 1:18:40, passage 1:28:50, Umbrinoth 1:37:00"
+    },
+    "dbm": {
+      "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/tree/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/BarrowDeeps",
+      "read": "2026-12-23",
+      "updated": null,
+      "kind": "addon",
+      "independentGroup": "dbm",
+      "locator": "SetZone(3052) and combat creature IDs"
+    },
+    "openmap": {
+      "url": "https://github.com/openmap-world/openmap/blob/main/OpenMap/Data/Forever/Places.lua#L35-L53",
+      "read": "2026-12-23",
+      "updated": null,
+      "kind": "addon",
+      "independentGroup": "icy-veins",
+      "locator": "Forever entrances for 3052 and 2974. The outdoor raid coordinates come from Icy Veins."
+    },
+    "dungeons": {
+      "url": "https://github.com/KullThran/DungeonMaps/blob/main/DungeonMaps/Data/Entrances.lua#L21-L33",
+      "read": "2026-12-23",
+      "updated": null,
+      "kind": "addon",
+      "independentGroup": "dungeonmaps",
+      "locator": "Alternative Hyjal pin for 3052"
+    },
+    "ice": {
+      "url": "https://www.icy-veins.com/wow-forever/barrow-deeps-overview",
+      "read": "2026-12-23",
+      "updated": "2026-12-21",
+      "kind": "guide",
+      "independentGroup": "icy-veins",
+      "locator": "Attunement and all three entrances, flight paths and exact waypoints"
+    },
+    "travel": {
+      "url": "https://www.ratchetreserve.com/guides/first-raid-gold-budget",
+      "read": "2026-12-23",
+      "updated": "2026-11-29",
+      "kind": "map",
+      "independentGroup": "ratchet",
+      "locator": "Outdoor routes only, Mount Hyjal, Winterspring and Azshara zone maps"
+    },
+    "hold": {
+      "url": "https://talentsforever.com/dungeons/blackmaw-hold",
+      "read": "2026-12-23",
+      "updated": "2026-12-15",
+      "kind": "guide",
+      "independentGroup": "talents",
+      "locator": "Getting there, flight masters and furbolg tunnel"
+    },
+    "overview": {
+      "url": "https://talentsforever.com/raids/barrow-deeps",
+      "read": "2026-12-23",
+      "updated": "2026-12-19",
+      "kind": "guide",
+      "independentGroup": "talents",
+      "locator": "Boss groups, prison wing, encounter count and extra boss"
+    },
+    "brooch": {
+      "url": "https://wofwforever.com/en/guides/wow-forever-barrow-deeps-raid-guide/",
+      "read": "2026-12-23",
+      "updated": "2026-12-20",
+      "kind": "guide",
+      "independentGroup": "wowhead",
+      "locator": "Brooch steps and one holder based on Wowhead reporting"
+    },
+    "order": {
+      "url": "https://umbralmarket.com/forever/guides/barrow-deeps/dellynar-songwood",
+      "read": "2026-12-23",
+      "updated": "2026-12-22",
+      "kind": "logs",
+      "independentGroup": "progress",
+      "locator": "Opening summary on Del'lynar Songwood, either order behind the prison door"
+    },
+    "hidden": {
+      "url": "https://spawnwise.net/umbrinoth-boss-guide-wow-forever/",
+      "read": "2026-12-23",
+      "updated": "2026-12-22",
+      "kind": "guide",
+      "independentGroup": "wowhead",
+      "locator": "Brooch steps draw on the same Wowhead records. Prison, Sonya, hidden passage and the three entry points."
+    },
+    "route": {
+      "url": "https://wowforeverraid.com/barrow-deeps",
+      "read": "2026-12-23",
+      "updated": "2026-12-23",
+      "kind": "guide",
+      "independentGroup": "icy-veins",
+      "locator": "Entrance, route and order. Outdoor pins credit Icy Veins. Layout partly from Nutri, used as a cross-check only"
+    },
+    "patch": {
+      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281",
+      "read": "2026-12-23",
+      "updated": "2026-12-18",
+      "kind": "hotfix",
+      "independentGroup": "blizzard",
+      "locator": "December 17, ghost travel from Winterspring"
+    },
+    "key": {
+      "url": "https://nether.wowhead.com/tooltip/item/277136?dataEnv=16&locale=0",
+      "read": "2026-12-23",
+      "updated": null,
+      "kind": "tooltip",
+      "independentGroup": "wowhead",
+      "locator": "Prison access"
+    },
+    "filigree": {
+      "url": "https://nether.wowhead.com/tooltip/item/277153?dataEnv=16&locale=0",
+      "read": "2026-12-23",
+      "updated": null,
+      "kind": "tooltip",
+      "independentGroup": "wowhead",
+      "locator": "Honored with The Watchers"
+    },
+    "gem": {
+      "url": "https://nether.wowhead.com/tooltip/item/277154?dataEnv=16&locale=0",
+      "read": "2026-12-23",
+      "updated": null,
+      "kind": "tooltip",
+      "independentGroup": "wowhead",
+      "locator": "Starts quest 96265"
+    },
+    "camp": {
+      "url": "https://nether.wowhead.com/tooltip/npc/266861?dataEnv=16&locale=0",
+      "read": "2026-12-23",
+      "updated": null,
+      "kind": "tooltip",
+      "independentGroup": "wowhead",
+      "locator": "Nelanna Keeneye, Winterspring 52.8, 40.4"
+    },
+    "turnin": {
+      "url": "https://nether.wowhead.com/tooltip/quest/96265?dataEnv=16&locale=0",
+      "read": "2026-12-23",
+      "updated": null,
+      "kind": "tooltip",
+      "independentGroup": "wowhead",
+      "locator": "Thera Duskwhisper in Winterspring"
+    },
+    "mats": {
+      "url": "https://nether.wowhead.com/tooltip/quest/96266?dataEnv=16&locale=0",
+      "read": "2026-12-23",
+      "updated": null,
+      "kind": "tooltip",
+      "independentGroup": "wowhead",
+      "locator": "Arcanite Bars, Greater Eternal Essence and Intricate Filigree"
+    },
+    "darlissa": {
+      "url": "https://nether.wowhead.com/tooltip/npc/259906?dataEnv=16&locale=0",
+      "read": "2026-12-23",
+      "updated": null,
+      "kind": "tooltip",
+      "independentGroup": "wowhead",
+      "locator": "54,58 with Ravus"
+    },
+    "npc259867": {
+      "url": "https://nether.wowhead.com/tooltip/npc/259867?dataEnv=16&locale=0",
+      "read": "2026-12-23",
+      "updated": null,
+      "kind": "tooltip",
+      "independentGroup": "wowhead",
+      "locator": "Zone 16871, Ice field extending east from the frozen pool"
+    },
+    "npc259904": {
+      "url": "https://nether.wowhead.com/tooltip/npc/259904?dataEnv=16&locale=0",
+      "read": "2026-12-23",
+      "updated": null,
+      "kind": "tooltip",
+      "independentGroup": "wowhead",
+      "locator": "Zone 16871, 51,69 east off the southern root tunnels"
+    },
+    "npc259902": {
+      "url": "https://nether.wowhead.com/tooltip/npc/259902?dataEnv=16&locale=0",
+      "read": "2026-12-23",
+      "updated": null,
+      "kind": "tooltip",
+      "independentGroup": "wowhead",
+      "locator": "Zone 16871, 37,19 northern pocket"
+    },
+    "npc259907": {
+      "url": "https://nether.wowhead.com/tooltip/npc/259907?dataEnv=16&locale=0",
+      "read": "2026-12-23",
+      "updated": null,
+      "kind": "tooltip",
+      "independentGroup": "wowhead",
+      "locator": "Zone 16871, 49,45 east crystal cavern"
+    },
+    "npc259866": {
+      "url": "https://nether.wowhead.com/tooltip/npc/259866?dataEnv=16&locale=0",
+      "read": "2026-12-23",
+      "updated": null,
+      "kind": "tooltip",
+      "independentGroup": "wowhead",
+      "locator": "Zone 16871, 25.3,31.3 western fungal pool"
+    },
+    "npc259905": {
+      "url": "https://nether.wowhead.com/tooltip/npc/259905?dataEnv=16&locale=0",
+      "read": "2026-12-23",
+      "updated": null,
+      "kind": "tooltip",
+      "independentGroup": "wowhead",
+      "locator": "Zone 16871, 54,58 southern prison room"
+    },
+    "npc259911": {
+      "url": "https://nether.wowhead.com/tooltip/npc/259911?dataEnv=16&locale=0",
+      "read": "2026-12-23",
+      "updated": null,
+      "kind": "tooltip",
+      "independentGroup": "wowhead",
+      "locator": "Zone 16871, 54,33 northern prison room"
+    },
+    "npc259912": {
+      "url": "https://nether.wowhead.com/tooltip/npc/259912?dataEnv=16&locale=0",
+      "read": "2026-12-23",
+      "updated": null,
+      "kind": "tooltip",
+      "independentGroup": "wowhead",
+      "locator": "Zone 16871, 68,28 circular platform east of the prison"
+    },
+    "npc259913": {
+      "url": "https://nether.wowhead.com/tooltip/npc/259913?dataEnv=16&locale=0",
+      "read": "2026-12-23",
+      "updated": null,
+      "kind": "tooltip",
+      "independentGroup": "wowhead",
+      "locator": "Zone 16871, Cluster at 68,10 north of Sonya"
+    },
+    "method": {
+      "url": "https://www.method.gg/wow-forever/how-to-unlock-the-final-three-bosses-for-the-barrow-deeps-raid-in-wow-forever",
+      "read": "2026-12-23",
+      "updated": "2026-12-12",
+      "kind": "guide",
+      "independentGroup": "method",
+      "locator": "Shard collection, combining, Thera, Nelanna, standing and turn-in counts. Written before the final unlock was confirmed."
+    },
+    "holder": {
+      "url": "https://www.zockify.com/forever/raids/barrow-deeps/",
+      "read": "2026-12-23",
+      "updated": "2026-12-23",
+      "kind": "guide",
+      "independentGroup": "zockify",
+      "locator": "Prison unlock, one Brooch for the group, assigning all shards to one player and handing in the quest"
+    },
+    "openmapBuild": {
+      "url": "https://raw.githubusercontent.com/openmap-world/openmap/main/tools/map-data/build.py#L190-L196",
+      "read": "2026-12-23",
+      "updated": null,
+      "kind": "addon",
+      "independentGroup": "icy-veins",
+      "locator": "Lines 190–196 attribute the raid pins to Icy Veins and list both rounded positions for The Barrow Deeps."
+    }
+  },
+  "evidence": {
+    "art": [
+      "map",
+      "sketch",
+      "clear"
+    ],
+    "instanceID": [
+      "dbm",
+      "openmap",
+      "dungeons"
+    ],
+    "size": [
+      "runs",
+      "ice"
+    ],
+    "heads": [
+      "clear",
+      "map"
+    ],
+    "doors": [
+      "clear",
+      "runs",
+      "hidden"
+    ],
+    "doors.0": [
+      "clear",
+      "sketch"
+    ],
+    "doors.1": [
+      "clear",
+      "hidden"
+    ],
+    "sections": [
+      "runs",
+      "clear",
+      "order",
+      "hidden"
+    ],
+    "sections.0": [
+      "clear",
+      "route",
+      "runs"
+    ],
+    "sections.1": [
+      "order",
+      "clear"
+    ],
+    "sections.1.gate": [
+      "key",
+      "brooch",
+      "holder"
+    ],
+    "sections.2": [
+      "overview",
+      "hidden",
+      "clear"
+    ],
+    "sections.3": [
+      "overview",
+      "hidden",
+      "route",
+      "clear"
+    ],
+    "bring": [
+      "brooch",
+      "turnin",
+      "mats",
+      "filigree",
+      "gem",
+      "runs",
+      "method"
+    ],
+    "bring.0": [
+      "brooch",
+      "runs",
+      "method",
+      "holder"
+    ],
+    "bring.1": [
+      "turnin",
+      "gem",
+      "method"
+    ],
+    "bring.2": [
+      "camp",
+      "filigree",
+      "method"
+    ],
+    "bring.3": [
+      "mats",
+      "method"
+    ],
+    "entrances.0.way": [
+      "ice",
+      "travel",
+      "hidden"
+    ],
+    "entrances.1.way": [
+      "ice",
+      "travel",
+      "patch"
+    ],
+    "entrances.2.way": [
+      "ice",
+      "runs",
+      "hold",
+      "route"
+    ],
+    "heads.chillhowl": [
+      "npc259867",
+      "map",
+      "clear"
+    ],
+    "heads.elder-tangleclaw": [
+      "npc259904",
+      "map",
+      "clear"
+    ],
+    "heads.khalith": [
+      "npc259902",
+      "map",
+      "clear"
+    ],
+    "heads.amethrax": [
+      "npc259907",
+      "map",
+      "clear"
+    ],
+    "heads.well-of-sorrow": [
+      "npc259866",
+      "map",
+      "clear"
+    ],
+    "heads.ravus-and-darlissa": [
+      "npc259905",
+      "map",
+      "clear",
+      "darlissa"
+    ],
+    "heads.dellynar-songwood": [
+      "npc259911",
+      "map",
+      "clear"
+    ],
+    "heads.sonya-darkhallow": [
+      "npc259912",
+      "map",
+      "clear"
+    ],
+    "heads.umbrinoth": [
+      "npc259913",
+      "map",
+      "clear"
+    ],
+    "entrances.0.at": [
+      "openmap",
+      "ice",
+      "openmapBuild"
+    ],
+    "entrances.1.at": [
+      "openmap",
+      "ice",
+      "openmapBuild"
+    ],
+    "entrances.2.alliance": [
+      "hold",
+      "route"
+    ],
+    "entrances.2.horde": [
+      "hold",
+      "route"
+    ],
+    "sections.3.note": [
+      "hidden",
+      "route",
+      "clear"
+    ],
+    "badges": [
+      "clear",
+      "overview",
+      "hidden"
+    ],
+    "sections.0.note": [
+      "runs",
+      "sketch",
+      "clear"
+    ],
+    "shortNames.amethrax": [
+      "runs",
+      "clear",
+      "ice"
+    ],
+    "entrances.0": [
+      "openmap",
+      "ice",
+      "openmapBuild"
+    ],
+    "entrances.1": [
+      "openmap",
+      "ice",
+      "openmapBuild"
+    ]
+  },
+  "open": [
+    "Each outdoor entrance has several route witnesses but only one verified source for its displayed pin. The question marks on the two entrances flag those approximate coordinates. OpenMap rounds Icy Veins' 68.87,62.47 and 49.79,47.16. WoW Forever Raid also credits Icy Veins. Nutri gives 70,62 and 51,47. Spawnwise supports the Hyjal ramp but gives 70.1,62.0. Dungeon Maps gives 71.1,62.8. The 52.8,40.4 Winterspring point in Outpost is the quartermaster.",
+    "Summit of Eternity is close in a straight line. The zone map shows a ridge. Follow Icy Veins and Ratchet Reserve from Tainted Foothills instead. Blackmaw coordinates identify the outdoor tunnel only.",
+    "Different guides favor Khalith or Well from Hyjal. Label the area. The single Well point aligns with the western pool relative to Khalith and Chillhowl and with the minimap during the pull. The early sketch omitted Well.",
+    "Entry labels indicate approach tunnels. Exact spawn tiles, minor forks and vertical separation are approximate. The complete satellite is the main source for tunnel outlines. The gate is at the ice end between Chillhowl and Amethrax, as seen at 46:28 in Ahmpy's run. The dashed route crosses the crystal area in projection. Amethrax is accessible before opening the gate.",
+    "Umbrinoth has an isolated tooltip point at 49.6,94.5. Used the dense cluster due north of Sonya confirmed by the passage and fight minimaps. Eight refers to the main clear only.",
+    "Nutri reports the December 17 ghost transfer from Blizzard. These are one source. The transfer alone carries a manual question mark because the rest of the route is corroborated."
+  ]
+}

@@ -1,0 +1,179 @@
+{
+  "id": "nythus-the-dreambound",
+  "art": "nythus-the-dreambound",
+  "raid": "hyjal-summit",
+  "name": "Nythus the Dreambound",
+  "initials": "ND",
+  "aliases": [],
+  "encounterID": 3348,
+  "npcs": [
+    {"name": "Nythus the Dreambound", "id": 250078, "displayID": 137726}
+  ],
+  "verified": "2026-12-23",
+  "build": 71619,
+  "summary": "Speak to Nythus once everyone is in position. He stays at the west edge and yields at 10%.",
+  "phases": [
+    {
+      "name": "Whole fight",
+      "when": "",
+      "kills": "Crushing Embrace kills in 25s. Break all five Brambles. Stuns fail.",
+      "boss": {"at": [0.215, 0.5], "facing": 163},
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.29, 0.742]},
+        {"role": "tank", "tag": "OT", "at": [0.396, 0.322]},
+        {"role": "melee", "tag": "M", "at": [0.306, 0.322]},
+        {"role": "healer", "tag": "H", "at": [0.306, 0.232]},
+        {"role": "ranged", "tag": "R", "at": [0.396, 0.232]},
+        {"role": "ranged", "tag": "B1", "at": [0.649, 0.365]},
+        {"role": "ranged", "tag": "B2", "at": [0.649, 0.635]}
+      ],
+      "zones": [
+        {"n": 1, "kind": "go", "shape": "ring", "at": [0.351, 0.277], "r": 0.127, "labelAt": [0.351, 0.15]},
+        {"n": 2, "kind": "danger", "shape": "cone", "at": [0.215, 0.5], "facing": 163, "arc": 90, "r": 0.34, "labelAt": [0.385, 0.699]},
+        {"n": 3, "kind": "danger", "shape": "ring", "at": [0.649, 0.365], "r": 0.108, "labelAt": [0.757, 0.365]},
+        {"n": 3, "kind": "danger", "shape": "ring", "at": [0.649, 0.635], "r": 0.108, "labelAt": [0.757, 0.635]}
+      ],
+      "lines": [
+        {"role": "all", "do": "Stack at the northwest edge except the active tank, B1 and B2.", "n": [1], "src": ["method", "talents", "umbral", "kill"]},
+        {"role": "all", "when": "Unstable Dream", "do": "return after knockback and cast freely.", "n": [1, 2, 3], "src": ["talents", "umbral", "kill"]},
+        {"role": "all", "when": "10s Dreamless Waking", "do": "finish Brambles then burst Nythus.", "src": ["method", "umbral", "talents"]},
+        {"role": "tank", "when": "After each Breath of Decay", "do": "trade spots and taunt from south.", "n": [1, 2], "src": ["method", "talents", "umbral", "outpost"]},
+        {"role": "tank", "do": "Active tank taunts after knockback and swaps out if trapped.", "n": [2], "src": ["talents", "umbral", "classic"]},
+        {"role": "melee", "when": "Brambles", "do": "cleave the stack free before hitting Nythus.", "n": [1], "src": ["method", "umbral", "kill"]},
+        {"role": "ranged", "when": "B1 and B2", "do": "bait Lightning farthest out, 13 yd from everyone.", "n": [3], "src": ["method", "talents", "umbral"]},
+        {"role": "ranged", "when": "Brambles", "do": "stacked ranged free the tank and distant baits.", "n": [1, 2, 3], "src": ["umbral"]},
+        {"role": "healer", "do": "Heal the raid through Agony and top off the Lightning baits.", "n": [1, 3], "src": ["method", "umbral", "talents"]},
+        {"role": "healer", "when": "Brambles", "do": "heal all five immediately, tank first.", "n": [1, 2, 3], "src": ["umbral"]}
+      ]
+    }
+  ],
+  "abilities": {
+    "Breath of Decay": "Only the active tank stands south in the frontal. After each breath the tanks trade places and taunt to avoid overlapping Nature vulnerability.",
+    "Emerald Lightning": "Two designated ranged players stay farthest out and beyond the 12-yard chain range of everyone else, including each other. Keep both healed.",
+    "Crushing Brambles": "At each wave, cleave the stack, shoot outlying roots and heal trapped players immediately. Take over for a trapped tank.",
+    "Crushing Embrace": "Destroy every Bramble before its 25-second cast completes or its victim dies. Stuns no longer work.",
+    "Rootbound Agony": "Keep raid healing up throughout the fight.",
+    "Unstable Dream": "At full mana expect a knockback. Return to formation. The active tank taunts on landing. Use the extra mana regeneration to cover increased incoming damage.",
+    "Dreamless Waking": "When the Dream ends Nythus is stunned and takes double damage for ten seconds. Clear the overlapping Brambles first, then use damage cooldowns.",
+    "Anguished Outburst": "Reported when the tank is out of reach. Covered by recovering threat and position immediately and keeping raid heals going.",
+    "Emerald Stasis": "No verified player assignment or trigger.",
+    "Marked for Detonation": "Client data only. No verified use in this encounter."
+  },
+  "sources": {
+    "dbm": {
+      "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/HyjalSummit/NythustheDreambound.lua",
+      "read": "2026-12-23", "updated": null, "kind": "addon", "independentGroup": "dbm",
+      "locator": "Encounter and zone IDs. The module requests logs and lacks a creature ID."
+    },
+    "adventure": {
+      "url": "https://github.com/fooxytv/AdventureGuideClassic/blob/50ecf9d7aa15c14d4a6ebca8a7c67fe21d571686/data/Raids/forever/Hyjal_Summit.lua",
+      "read": "2026-12-23", "updated": null, "kind": "addon", "independentGroup": "adventure",
+      "locator": "Nythus the Dreambound entry beginning at line 298"
+    },
+    "hyjal": {
+      "url": "https://hyjal.cc/npc/250078/nythus-the-dreambound",
+      "read": "2026-12-23", "updated": null, "kind": "database", "independentGroup": "client",
+      "locator": "NPC ID and location"
+    },
+    "tooltip": {
+      "url": "https://nether.wowhead.com/tooltip/npc/250078?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "database", "independentGroup": "client",
+      "locator": "Dragonkin at 35.1, 44"
+    },
+    "figures": {
+      "url": "https://umbralmarket.com/forever/explore/hyjal-summit/bosses.data?v=1796866877",
+      "read": "2026-12-23", "updated": null, "kind": "model-index", "independentGroup": "umbral-model",
+      "locator": "Boss 12, figures[0].npc 137726"
+    },
+    "model": {
+      "url": "https://umbralmarket.com/forever/explore/_m/v1796866877/meta/npc/137726.json",
+      "read": "2026-12-23", "updated": null, "kind": "model", "independentGroup": "umbral-model",
+      "locator": "_umbral.display 137726, build 1.60.1.71346, scale 8.5"
+    },
+    "display": {
+      "url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=1.60.1.71619&filter%5BID%5D=137726",
+      "read": "2026-12-23", "updated": null, "kind": "database", "independentGroup": "client",
+      "locator": "Row 137726, model 16608, scale 8.5"
+    },
+    "hotfix": {
+      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281",
+      "read": "2026-12-23", "updated": "2026-12-18", "kind": "hotfix", "independentGroup": "blizzard",
+      "locator": "Nythus entries for December 16 and 17"
+    },
+    "method": {
+      "url": "https://www.method.gg/wow-forever/raids/hyjal-summit/nythus-the-dreambound",
+      "read": "2026-12-23", "updated": "2026-12-16", "kind": "guide", "independentGroup": "method",
+      "locator": "Quick Strats, Mechanics and Strategy. Disregard obsolete stun advice."
+    },
+    "plan": {
+      "url": "https://www.method.gg/images/uploads/guides/15122668-nythus-the-dreambound-boss-guide-hyjal-summit-positioning.jpg",
+      "read": "2026-12-23", "updated": null, "kind": "diagram", "independentGroup": "method",
+      "locator": "West at top. Broken platform facing the east approach, lateral alcoves, two baits."
+    },
+    "talents": {
+      "url": "https://talentsforever.com/raids/hyjal-summit/nythus-the-dreambound",
+      "read": "2026-12-23", "updated": "2026-12-19", "kind": "guide", "independentGroup": "shared-logs",
+      "locator": "Role guidance, deaths and casts from December 17 to 19. Also cites an earlier Umbral guide and Vexillum."
+    },
+    "room": {
+      "url": "https://talentsforever.com/raids/hyjal-summit/nythus-the-dreambound/video",
+      "read": "2026-12-23", "updated": "2026-12-21", "kind": "reconstruction", "independentGroup": "shared-logs",
+      "locator": "Poster and transcript at 0:19 to 0:56 for the pull and positioning, 1:27 to 3:49 for swaps and recovery"
+    },
+    "umbral": {
+      "url": "https://umbralmarket.com/forever/guides/hyjal-summit/nythus-the-dreambound",
+      "read": "2026-12-23", "updated": "2026-12-23", "kind": "guide", "independentGroup": "shared-logs",
+      "locator": "December 22 review of 26 kills and 14 wipes. By role, timeline, December 22 corrections."
+    },
+    "classic": {
+      "url": "https://classicwowforever.com/boss-guides/nythus-the-dreambound/",
+      "read": "2026-12-23", "updated": "2026-12-23", "kind": "guide", "independentGroup": "shared-logs",
+      "locator": "Strategy by role, main tank and off-tank during Dream and waking, ranged and Lightning soaker"
+    },
+    "outpost": {
+      "url": "https://www.wofwforever.com/en/guides/wow-forever-hyjal-summit-boss-guide/",
+      "read": "2026-12-23", "updated": "2026-12-20", "kind": "guide", "independentGroup": "method",
+      "locator": "Nythus, swap after breath. Cites Method."
+    },
+    "conquest": {
+      "url": "https://conquestcapped.com/guides/wow-forever/nythus-the-dreambound/",
+      "read": "2026-12-23", "updated": "2026-12-20", "kind": "guide", "independentGroup": "conquest",
+      "locator": "Pull dialogue, alternate spread and two-stack plan, updated Embrace duration and stun immunity"
+    },
+    "kill": {
+      "url": "https://www.youtube.com/watch?v=L1VzfUB7zlY&t=2464s",
+      "read": "2026-12-23", "updated": "2026-12-19", "kind": "kill", "independentGroup": "kreizo",
+      "locator": "41:04 to 45:16. Broken lip, north stack and opposite tank from 41:12, clustered roots 41:45, Dream displacement and return 42:09 to 42:14, overlap 42:38, remote root 44:30."
+    }
+  },
+  "evidence": {
+    "encounterID": ["dbm", "adventure"],
+    "npcs": ["adventure", "hyjal", "tooltip"],
+    "npcs.0.displayID": ["figures", "model", "display"],
+    "art": ["plan", "room", "kill"],
+    "summary": ["conquest", "room", "talents", "method", "umbral"],
+    "phases.0.when": ["talents", "umbral", "kill"],
+    "phases.0.kills": ["hotfix", "conquest", "talents", "umbral"],
+    "phases.0.positions": ["plan", "room", "method", "talents", "umbral", "kill"],
+    "abilities.Breath of Decay": ["method", "talents", "umbral", "outpost"],
+    "abilities.Emerald Lightning": ["method", "talents", "umbral", "plan"],
+    "abilities.Crushing Brambles": ["hotfix", "method", "talents", "umbral", "kill"],
+    "abilities.Crushing Embrace": ["hotfix", "talents", "conquest", "umbral"],
+    "abilities.Unstable Dream": ["method", "talents", "umbral", "kill", "classic"],
+    "abilities.Dreamless Waking": ["method", "umbral", "talents"],
+    "abilities.Rootbound Agony": ["method", "talents", "umbral"],
+    "abilities.Anguished Outburst": ["umbral", "talents"],
+    "abilities.Emerald Stasis": ["talents"],
+    "abilities.Marked for Detonation": ["talents"]
+  },
+  "open": [
+    "DBM has no pull observations. Talents and Umbral share earlier sources and potentially overlapping logs. Treat Classic with the same group because its underlying kills are unspecified. Only this group supports the emergency taunts. Only Umbral explicitly assigns both distant rescues to stacked ranged and prioritizes healing a trapped tank.",
+    "Classic assigns the landing taunt to whoever holds Nythus, with the other tank ready to recover him. Talents and Umbral call for immediate threat recovery without naming a fixed tank. Use the current assignment after the latest breath. Classic places the boss at the north edge. Keep the west lip from Talents, consistent with the map and west-facing approach.",
+    "Conquest recommends two stacks and Method allows one or two. Use one as Outpost and both log reviews advise. With about 18 seconds between breaths and 30 seconds of vulnerability, taking two in a row compounds Nature damage.",
+    "Conquest recommends small spread groups. Method, the newer log reviews and Kreizo support a stack away from the active tank with isolated Lightning targets. Two baits provide redundancy. Keep both beyond the 12-yard jump distance. The cone represents the frontal direction, not a measured angle.",
+    "The December 17 reversion concerns only the December 16 Bramble damage reduction. Health tuning, stun immunity and the new 25-second Embrace cast remain. Umbral also quotes 28 seconds from capture. The cast bar is the deadline.",
+    "Method suggests stuns, self-attacks and possibly delaying the second rescue. Stuns no longer work. Reports differ on what a captive can do, so rely on allies and prioritize freeing all five over the burn. Sources disagree on tank versus bait rescue priority. Ranged cover both. Fear and trap resets lack independent confirmation.",
+    "The Dream and Waking use the same positions. Method describes a possible repeat but newer reports show only one Dream. No repeat timer assumed. Talents reports Outburst deaths, but only Umbral attributes them to a target out of reach. Emerald Stasis and Marked for Detonation lack confirmed player actions.",
+    "Umbral links the boss to the display on build 71346. Wago verifies that the display exists on 71619, not the NPC association. Hyjal confirms only the NPC. The portrait still needs a client check."
+  ]
+}

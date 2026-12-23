@@ -1,0 +1,236 @@
+{
+  "id": "tracker-stillwind",
+  "art": "tracker-stillwind",
+  "name": "Tracker Stillwind",
+  "aliases": [],
+  "raid": "hyjal-summit",
+  "encounterID": 3343,
+  "initials": "TS",
+  "npcs": [{"id": 250074, "name": "Tracker Stillwind", "displayID": 136167}],
+  "verified": "2026-12-23",
+  "build": 71619,
+  "summary": "Fire and frost swap about every 45 sec. At 15%, burn and use tank CDs. Berserk near 4:30.",
+  "phases": [
+    {
+      "name": "Fire",
+      "when": "Pull or Fiery Armaments",
+      "kills": "Multi-Shot catches bleeding players or Burning Blade hits melee.",
+      "boss": {"at": [0.47, 0.46], "facing": 315},
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.37, 0.36]},
+        {"role": "tank", "tag": "OT", "at": [0.57, 0.42]},
+        {"role": "melee", "tag": "M", "at": [0.53, 0.54]},
+        {"role": "healer", "tag": "H", "at": [0.62, 0.59]},
+        {"role": "ranged", "tag": "R", "at": [0.69, 0.51]},
+        {"role": "ranged", "tag": "R", "at": [0.58, 0.7]}
+      ],
+      "zones": [
+        {"n": 1, "kind": "danger", "shape": "cone", "at": [0.47, 0.46], "facing": 208, "arc": 60, "r": 0.37, "labelAt": [0.29, 0.65]},
+        {"n": 2, "kind": "danger", "shape": "circle", "at": [0.37, 0.36], "r": 0.133, "labelAt": [0.345, 0.272]}
+      ],
+      "moves": [
+        {"role": "all", "from": [0.4, 0.68], "to": [0.531, 0.68], "n": 1}
+      ],
+      "lines": [
+        {"role": "all", "when": "Multi-Shot", "do": "sidestep his aimed cone and stay out for 4 sec.", "n": [1], "src": ["method", "talents", "shot"]},
+        {"role": "all", "when": "Burning Blade", "do": "give the active tank more than 5 yards.", "n": [2], "src": ["talents", "umbral"]},
+        {"role": "all", "when": "Fire returns", "do": "avoid traps and stay on ice until the wind stops.", "src": ["umbral"]},
+        {"role": "tank", "do": "Hold him near the middle and face him away from the raid.", "n": [2], "src": ["method", "talents", "umbral"]},
+        {"role": "melee", "do": "Dodge behind him to stay clear of the tank.", "n": [1, 2], "src": ["method", "talents"]},
+        {"role": "ranged", "do": "Spread loosely near the middle for a short sidestep.", "n": [1], "src": ["method", "umbral", "kill"]},
+        {"role": "healer", "when": "Serrated Barb", "do": "split the 5 bleeds and heal them at once.", "src": ["umbral", "talents"]},
+        {"role": "healer", "when": "Burning Blade", "do": "top up the tank after each hit.", "n": [2], "src": ["method", "talents"]}
+      ]
+    },
+    {
+      "name": "Frost",
+      "when": "Frosted Armaments",
+      "kills": "Armed traps stun you. The last wind gust can throw you off the cliff.",
+      "boss": {"at": [0.48, 0.46], "facing": 315},
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.38, 0.36]},
+        {"role": "tank", "tag": "OT", "at": [0.365, 0.49]},
+        {"role": "melee", "tag": "M", "at": [0.55, 0.53]},
+        {"role": "ranged", "tag": "R", "at": [0.45, 0.61]},
+        {"role": "healer", "tag": "H", "at": [0.62, 0.435]}
+      ],
+      "zones": [
+        {"n": 1, "kind": "danger", "shape": "circle", "at": [0.24, 0.64], "r": 0.055, "labelAt": [0.24, 0.64]},
+        {"n": 1, "kind": "danger", "shape": "circle", "at": [0.76, 0.38], "r": 0.055, "labelAt": [0.76, 0.38]},
+        {"n": 2, "kind": "go", "shape": "circle", "at": [0.49, 0.475], "r": 0.208, "labelAt": [0.525, 0.34]}
+      ],
+      "moves": [
+        {"role": "all", "from": [0.705, 0.695], "to": [0.61, 0.59], "n": 2},
+        {"role": "all", "from": [0.27, 0.31], "to": [0.34, 0.4], "n": 2}
+      ],
+      "lines": [
+        {"role": "all", "when": "Freezing Arrow", "do": "clear rings within 3 sec and avoid armed traps.", "n": [1], "src": ["arrow", "talents", "method"]},
+        {"role": "all", "when": "Before wind", "do": "one healthy volunteer trips a center trap for ice.", "n": [2], "src": ["room", "umbral"]},
+        {"role": "all", "when": "Howling Wind", "do": "stay on ice and walk toward the bird until calm.", "n": [2], "src": ["method", "talents", "umbral"]},
+        {"role": "tank", "when": "Pierce Armor lands", "do": "taunt immediately.", "src": ["method", "talents", "dbm"]},
+        {"role": "tank", "when": "No Pierce Armor", "do": "swap at 2 Chilling Blade stacks.", "src": ["talents", "tankGuide"]},
+        {"role": "tank", "when": "Freezing Arrow", "do": "move him off traps or taunt if a tank freezes.", "n": [1], "src": ["tankGuide", "talents"]},
+        {"role": "melee", "when": "Wind", "do": "stand on the ice at Stillwind's back.", "n": [2], "src": ["room", "talents"]},
+        {"role": "ranged", "do": "Stay near the middle so you can reach the ice in time.", "n": [2], "src": ["method", "umbral"]},
+        {"role": "healer", "when": "Serrated Barb", "do": "heal all 5 bleeds and cover the trap soaker.", "n": [2], "src": ["talents", "umbral"]},
+        {"role": "healer", "when": "Before fire", "do": "top both tanks as frost keeps ticking.", "src": ["talents", "umbral"]}
+      ]
+    }
+  ],
+  "abilities": {
+    "Fiery Armaments": "Start in fire and return after frost. Read the weapon buff at each switch.",
+    "Frosted Armaments": "Use the frost diagram for the move onto ice, starting with the first frost imbue.",
+    "Burning Blade": "Isolate the active tank and keep melee behind Stillwind. The red circle marks splash around the tank.",
+    "Multi-Shot": "The example cone follows one player's initial location. Dodge sideways for the full channel.",
+    "Serrated Barb": "Cover five bleeds immediately in both halves. Tanks can be hit too.",
+    "Pierce Armor": "Swap on application. An avoided hit does not require the taunt.",
+    "Chilling Blade": "Trade on frost stacks in the absence of an armor debuff. Cover the former tank through the fire transition.",
+    "Freezing Arrow": "Everyone including the tank leaves the marked rings before they arm.",
+    "Freezing Trap": "Avoid unsprung traps. Have one healthy volunteer trigger a central one for wind protection and heal them through the stun. Swap if a tank is frozen.",
+    "Howling Wind": "Move onto the ice left by the sprung trap and walk toward the bird during the light push. Hold through the hard push, even on the return to fire.",
+    "Gusting Wind": "No confirmed distinct response beyond the push sequence.",
+    "Enrage": "At 15% commit tank mitigation and damage cooldowns regardless of the weapon buff.",
+    "Berserk": "The summary lists the estimated deadline for the full fight, marked for single-source evidence.",
+    "Thrash": "Removed December 16.",
+    "Biting Chill": "Removed December 16."
+  },
+  "sources": {
+    "dbm": {
+      "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/HyjalSummit/TrackerStillwind.lua",
+      "read": "2026-12-23", "updated": null, "kind": "encounter registration", "independentGroup": "dbm",
+      "locator": "Encounter 3343, zone 2981, co-tank aura sound for Pierce Armor. Logs needed."
+    },
+    "adventure": {
+      "url": "https://github.com/fooxytv/AdventureGuideClassic/blob/50ecf9d7aa15c14d4a6ebca8a7c67fe21d571686/data/Raids/forever/Hyjal_Summit.lua",
+      "read": "2026-12-23", "updated": null, "kind": "roster", "independentGroup": "adventure-guide",
+      "locator": "Tracker Stillwind NPC list."
+    },
+    "npc": {
+      "url": "https://nether.wowhead.com/tooltip/npc/250074?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "NPC location", "independentGroup": "wowhead",
+      "locator": "Tracker Stillwind near 31, 55 on floor 0 of zone 16597."
+    },
+    "figures": {
+      "url": "https://umbralmarket.com/forever/explore/hyjal-summit/bosses.data?v=1796866877",
+      "read": "2026-12-23", "updated": null, "kind": "model index", "independentGroup": "umbral-models",
+      "locator": "Figure 7, Tracker Stillwind, points to model 136167."
+    },
+    "model": {
+      "url": "https://umbralmarket.com/forever/explore/_m/v1796866877/meta/npc/136167.json",
+      "read": "2026-12-23", "updated": null, "kind": "model metadata", "independentGroup": "umbral-models",
+      "locator": "_umbral.display and build 1.60.1.71346."
+    },
+    "blizzard": {
+      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281",
+      "read": "2026-12-23", "updated": "2026-12-18", "kind": "hotfixes", "independentGroup": "blizzard",
+      "locator": "December 16, Hyjal Summit, Tracker Stillwind. Removed abilities, five Barb targets, longer recast and initial delay, reduced damage and health. December 17 reset changes name Anara and Council."
+    },
+    "method": {
+      "url": "https://www.method.gg/wow-forever/raids/hyjal-summit/tracker-stillwind",
+      "read": "2026-12-23", "updated": "2026-12-15", "kind": "guide", "independentGroup": "method",
+      "locator": "Jurdi, Quick Strats and both Armaments strategies. Predates December 16."
+    },
+    "talents": {
+      "url": "https://talentsforever.com/raids/hyjal-summit/tracker-stillwind",
+      "read": "2026-12-23", "updated": "2026-12-19", "kind": "guide", "independentGroup": "shared-logs",
+      "locator": "Role advice, abilities and wipe analysis after the hotfix. Cites Umbral, GingiTV and the Vexillum fight GxCpwQB94D8jnatZ #52."
+    },
+    "room": {
+      "url": "https://talentsforever.com/raids/hyjal-summit/tracker-stillwind/video",
+      "read": "2026-12-23", "updated": "2026-12-21", "kind": "reconstruction", "independentGroup": "shared-logs",
+      "locator": "Poster and narration. Setup at 0:20, cones at 1:30, trap and wind at 2:03 to 2:54, enrage and berserk at 3:13."
+    },
+    "umbral": {
+      "url": "https://umbralmarket.com/forever/guides/hyjal-summit/tracker-stillwind",
+      "read": "2026-12-23", "updated": "2026-12-23", "kind": "guide", "independentGroup": "shared-logs",
+      "locator": "December 22 review of 26 kills and five wipes. Timeline, roles, abilities and What changed. Shares GingiTV and Vexillum with Talents."
+    },
+    "tankGuide": {
+      "url": "https://www.borntotank.com/dungeon-guides/hyjal-summit-raid",
+      "read": "2026-12-23", "updated": null, "kind": "tank guide", "independentGroup": "shared-logs",
+      "locator": "Boss 10, Tracker Stillwind. Two stacks, armor debuff and frozen tank. Grouped with Talents as the underlying strategy may be the same."
+    },
+    "route": {
+      "url": "https://static.wixstatic.com/media/655f17_1ee4633720a54834a81c576f9e9fa870~mv2.webp",
+      "read": "2026-12-23", "updated": null, "kind": "route map", "independentGroup": "atlas-of-azeroth",
+      "locator": "Born To Tank Map 10, Tracker Stillwind. The path approaches the Stillwind skull from the northeast in the Southern Peaks."
+    },
+    "tavern": {
+      "url": "https://www.warcrafttavern.com/forever/guides/tracker-stillwind/",
+      "read": "2026-12-23", "updated": null, "kind": "guide", "independentGroup": "tavern",
+      "locator": "Luxrah, Abilities & Strategy. Enrage, swaps, cone, traps and cliff. Older Barb count and Biting Chill advice superseded."
+    },
+    "map": {
+      "url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/hyjal-summit-satellite-map-wow-forever-1024x732.webp",
+      "read": "2026-12-23", "updated": null, "kind": "satellite map", "independentGroup": "tavern",
+      "locator": "Southern Peaks and western path by the lake. The plateau runs past the image crop."
+    },
+    "kill": {
+      "url": "https://www.youtube.com/watch?v=L1VzfUB7zlY&t=1919s",
+      "read": "2026-12-23", "updated": "2026-12-19", "kind": "kill footage", "independentGroup": "kreizo",
+      "locator": "Kreizo at 31:59 to 32:45, snow rim and loose spread. 33:01 to 33:35, wind, ice patches, fresh traps and return to fire. 34:30 to 35:09, second frost through kill."
+    },
+    "arrow": {
+      "url": "https://nether.wowhead.com/tooltip/spell/1288850?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "spell tooltip", "independentGroup": "wowhead",
+      "locator": "Freezing Arrow. Traps arm after three seconds, stun and leave ice."
+    },
+    "shot": {
+      "url": "https://nether.wowhead.com/tooltip/spell/1288961?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "spell tooltip", "independentGroup": "wowhead",
+      "locator": "Multi-Shot. Aimed cone and four-second channel."
+    },
+    "shotAngle": {
+      "url": "https://wago.tools/db2/SpellTargetRestrictions/csv?build=1.60.1.71619&filter%5BSpellID%5D=1288961",
+      "read": "2026-12-23", "updated": null, "kind": "client data", "independentGroup": "client-db2",
+      "locator": "Build 71619, SpellTargetRestrictions row 350892. Multi-Shot (1288961) has ConeDegrees 40."
+    },
+    "display": {
+      "url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=1.60.1.71619&filter%5BID%5D=136167",
+      "read": "2026-12-23", "updated": null, "kind": "client data", "independentGroup": "client-db2",
+      "locator": "Build 71619, CreatureDisplayInfo row 136167 has ExtendedDisplayInfoID 161564, matching the model metadata."
+    },
+    "blade": {
+      "url": "https://nether.wowhead.com/tooltip/spell/1294273?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "spell tooltip", "independentGroup": "wowhead",
+      "locator": "Chilling Blade. Fifteen-second frost and slow aura."
+    }
+  },
+  "evidence": {
+    "encounterID": ["dbm"],
+    "npcs": ["adventure", "npc"],
+    "npcs.0.displayID": ["figures", "model", "display"],
+    "art": ["kill", "room", "route", "map"],
+    "summary": ["talents", "umbral", "room"],
+    "phases.0.when": ["method", "umbral", "kill"],
+    "phases.0.kills": ["method", "talents", "umbral"],
+    "phases.0.positions": ["method", "room", "kill"],
+    "phases.0.zones.0.arc": ["shotAngle"],
+    "abilities.Multi-Shot": ["shotAngle", "shot", "method", "talents"],
+    "phases.1.when": ["method", "umbral", "kill"],
+    "phases.1.kills": ["method", "talents", "arrow"],
+    "phases.1.positions": ["room", "umbral", "method", "kill"],
+    "abilities.Fiery Armaments": ["method", "talents", "umbral", "kill"],
+    "abilities.Frosted Armaments": ["method", "talents", "umbral", "kill"],
+    "abilities.Freezing Trap": ["talents", "umbral", "kill", "arrow"],
+    "abilities.Howling Wind": ["method", "talents", "umbral"],
+    "abilities.Thrash": ["blizzard"],
+    "abilities.Chilling Blade": ["blade", "talents", "umbral"],
+    "abilities.Biting Chill": ["blizzard"],
+    "abilities.Gusting Wind": ["talents"],
+    "abilities.Berserk": ["room", "umbral"],
+    "abilities.Enrage": ["talents", "tavern", "umbral"],
+    "abilities.Serrated Barb": ["blizzard", "talents", "umbral"]
+  },
+  "open": [
+    "DBM has no pull notes or creature ID. Only the encounter registration and Pierce Armor warning are usable. The model index supplies the name match. The display and extra IDs agree with build 71619, pending a live portrait check.",
+    "No Stillwind reset boundary verified. Blizzard's December 17 reset changes apply to Anara and Council. The danger here is falling. The raid map crops the west edge, so the northeast approach relies on the Born To Tank map. Snow and open drops are visible in the clear. Rim contours are approximate.",
+    "The recommended tank facing and the sample shot direction are separate. Multi-Shot can turn toward any target. SpellTargetRestrictions row 350892 gives a 40-degree cone in build 71619. The diagram uses the smallest supported arc, 60 degrees, so the entire danger area is covered. Marker distances and trap locations are examples.",
+    "Blizzard takes precedence over Tavern's six Barb targets and Method's four to six. Both still list Biting Chill. The December 16 delay changes invalidate older cast schedules. The count is confirmed. Splitting the five targets between healers comes from one group.",
+    "Tavern recommends stacking for Multi-Shot. Method, Umbral and the spread in the clear support loose spacing instead. Only the shared log guides specify five yards for Burning Blade.",
+    "Method and Talents agree on swapping when Pierce Armor lands. Umbral allows a shield and a later trade near three stacks. Use the more conservative two stacks when clear of Pierce Armor per Talents and Born To Tank. The clear does not establish a stack threshold.",
+    "Trap counts differ from two to about five. The Freezing Arrow tooltip gives three seconds to arm, earlier than Umbral's five. Ignore counts, leave every ring immediately. Method suggests an off-tank to trigger traps. Only the shared log guides specify one healthy volunteer in the center. Frost area 2 shows the ice after the central trap has been triggered. Its exact position depends on where Freezing Arrow lands. The ice can still hurt.",
+    "The wind side can change. Method describes a direction change within the push, while Talents describes the change between winds. The arrows lead to the ice. The bird has no fixed marker because its position varies. Follow it through the hard push. Kreizo shows traps and ice still present at 33:35 as fire returns. Only Umbral explicitly places the second hard push just into fire, so that reminder carries a question mark.",
+    "The shared log guides give a berserk at about 270 seconds. The reviewed kill finishes earlier. No independently verified timing or separate response to Gusting Wind."
+  ]
+}

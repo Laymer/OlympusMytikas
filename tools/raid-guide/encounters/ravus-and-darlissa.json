@@ -1,0 +1,176 @@
+{
+  "id": "ravus-and-darlissa",
+  "raid": "barrow-deeps",
+  "name": "Ravus and Darlissa",
+  "aliases": ["Torment of the Sayaad"],
+  "initials": "RD",
+  "encounterID": 3485,
+  "npcs": [
+    {"id": 259905, "name": "Ravus", "displayID": 105317},
+    {"id": 259906, "name": "Darlissa", "displayID": 2834}
+  ],
+  "art": "ravus-and-darlissa",
+  "verified": "2026-12-23",
+  "build": 71619,
+  "summary": "The bosses share health. Split into two groups and hit the nearer boss.",
+  "phases": [
+    {
+      "name": "Whole fight",
+      "when": "",
+      "kills": "Heartbreak kills charmed players near the boss pulling them in.",
+      "boss": {"at": [0.455, 0.745], "facing": 180, "npc": 259905, "label": "Ravus"},
+      "others": [
+        {"at": [0.455, 0.255], "facing": 0, "npc": 259906, "label": "Darlissa"}
+      ],
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.455, 0.875]},
+        {"role": "tank", "tag": "OT", "at": [0.455, 0.125]},
+        {"role": "melee", "tag": "M", "at": [0.552, 0.831]},
+        {"role": "melee", "tag": "M", "at": [0.552, 0.169]},
+        {"role": "ranged", "tag": "R", "at": [0.37, 0.601]},
+        {"role": "ranged", "tag": "R", "at": [0.37, 0.399]},
+        {"role": "healer", "tag": "H", "at": [0.597, 0.557]},
+        {"role": "healer", "tag": "H", "at": [0.597, 0.443]}
+      ],
+      "zones": [
+        {"n": 1, "shape": "circle", "kind": "danger", "at": [0.117, 0.31], "r": 0.071, "labelAt": [0.117, 0.31]},
+        {"n": 1, "shape": "circle", "kind": "danger", "at": [0.117, 0.69], "r": 0.071, "labelAt": [0.117, 0.69]}
+      ],
+      "moves": [
+        {"role": "all", "from": [0.319, 0.38], "to": [0.193, 0.336], "n": 1},
+        {"role": "all", "from": [0.319, 0.62], "to": [0.193, 0.664], "n": 1}
+      ],
+      "lines": [
+        {"role": "all", "when": "Pink orb on you", "do": "run the bomb to a wall, over 15 yd from others.", "n": [1], "src": ["method", "talents", "bomb", "kill"]},
+        {"role": "all", "when": "Out With a Bang bursts at ~6s", "do": "leave the pool and move back.", "n": [1], "src": ["dbm", "method", "talents", "umbral", "pullplan"]},
+        {"role": "all", "when": "Primal Attraction", "do": "if no bomb, hit the nearest victim to ~50%.", "src": ["umbral"]},
+        {"role": "tank", "when": "Pull", "do": "take one each to opposite walls, at least 40 yd apart.", "src": ["method", "talents", "umbral", "room"]},
+        {"role": "tank", "when": "Ravish at ~12s, then every ~13s", "do": "if low, use a defensive early.", "src": ["talents", "umbral", "pullplan"]},
+        {"role": "melee", "do": "Bait the far boss's charm with one melee beside each tank.", "src": ["method"]},
+        {"role": "melee", "when": "Charm, no bomb", "do": "slow or stun, then hit the nearest until free.", "src": ["umbral"]},
+        {"role": "ranged", "when": "Charm, no bomb", "do": "burst the nearest victim, no DoTs.", "src": ["umbral", "talents", "room"]},
+        {"role": "healer", "when": "Passion Nova", "do": "top the raid, stay over 30 yd from the far boss.", "src": ["method", "talents", "umbral"]},
+        {"role": "healer", "when": "Charms ~25s then every 40s", "do": "top tanks early, heal freed allies.", "src": ["umbral", "talents"]}
+      ]
+    }
+  ],
+  "abilities": {
+    "Eternal Bondage": "Shared health lets both groups work on their nearer target throughout.",
+    "Love Crazed": "Separate the bosses immediately and hold them apart to prevent the melee buff.",
+    "Out With a Bang": "Two pink orbs signal bombs. Carriers run out immediately even during Primal Attraction. Marked tanks sidestep along their wall, then pull the boss clear of the pool. Others free the nearest charmed player first. Keep the pools along the wall and the crossing clear.",
+    "Wicked Discharge": "Leave each persistent pool as the bomb goes off and get back into position before the next charm.",
+    "Primal Attraction": "Bait from the far side. Control both hostile players and deal direct damage until they turn friendly near half health. Heal them on release.",
+    "Heartbreak": "The charmed walk toward the caster. Free them early because getting close can kill them.",
+    "Ravish": "Plan mitigation ahead of the expected hit, especially around the first charm at 25 seconds. Have both tanks full before each charm.",
+    "Passion Nova": "Each boss hits within 30 yards. Top the raid and stay in range of at most one blast."
+  },
+  "sources": {
+    "dbm": {
+      "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/BarrowDeeps/TormentoftheSayaad.lua",
+      "read": "2026-12-23", "updated": null, "kind": "pull observations", "independentGroup": "dbm",
+      "locator": "IDs and shared health in registration. Two pulls for charm onset, hostility and release, paired bombs and pool timing."
+    },
+    "adventure": {
+      "url": "https://github.com/fooxytv/AdventureGuideClassic/blob/50ecf9d7aa15c14d4a6ebca8a7c67fe21d571686/data/Raids/forever/The_Barrow_Deeps.lua",
+      "read": "2026-12-23", "updated": null, "kind": "roster", "independentGroup": "adventure",
+      "locator": "Lines 137–146 confirm encounter ID and Ravus only."
+    },
+    "hotfix": {
+      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281",
+      "read": "2026-12-23", "updated": "2026-12-18", "kind": "hotfixes", "independentGroup": "blizzard",
+      "locator": "December 16, Barrow Deeps. Both bosses lost health and melee damage. Ravish, Passion Nova, bomb damage and the charm health bonus were reduced."
+    },
+    "ravus": {
+      "url": "https://nether.wowhead.com/tooltip/npc/259905?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "NPC tooltip", "independentGroup": "game-map",
+      "locator": "Ravus in zone 16871."
+    },
+    "darlissa": {
+      "url": "https://nether.wowhead.com/tooltip/npc/259906?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "NPC tooltip", "independentGroup": "game-map",
+      "locator": "Darlissa in zone 16871."
+    },
+    "bomb": {
+      "url": "https://nether.wowhead.com/tooltip/spell/1292397?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "spell tooltip", "independentGroup": "game-spells",
+      "locator": "Out With a Bang lists 15 yards and a residual pool."
+    },
+    "ravish": {
+      "url": "https://nether.wowhead.com/tooltip/spell/1292465?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "spell tooltip", "independentGroup": "game-spells",
+      "locator": "Forever Ravish lists a two-second cast and targets the current opponent."
+    },
+    "heartbreak": {
+      "url": "https://nether.wowhead.com/tooltip/spell/1308991?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "spell tooltip", "independentGroup": "game-spells",
+      "locator": "Lethal to a charmed player, listed range 15 yards."
+    },
+    "method": {
+      "url": "https://www.method.gg/wow-forever/raids/the-barrow-deeps/ravus-and-darlissa",
+      "read": "2026-12-23", "updated": "2026-12-17", "kind": "guide", "independentGroup": "method",
+      "locator": "Celz, role advice and raid plan, pink orb, 15-yard clearance, melee baits, uncertain targeting and charm release."
+    },
+    "talents": {
+      "url": "https://talentsforever.com/raids/barrow-deeps/ravus-and-darlissa",
+      "read": "2026-12-23", "updated": "2026-12-19", "kind": "guide", "independentGroup": "shared-logs",
+      "locator": "Roles, damage and mobility in December 17–18 reports. Source notes identify both display IDs from Wowhead."
+    },
+    "room": {
+      "url": "https://talentsforever.com/raids/barrow-deeps/ravus-and-darlissa/video",
+      "read": "2026-12-23", "updated": "2026-12-21", "kind": "reconstruction", "independentGroup": "shared-logs",
+      "locator": "Poster, platforms and wall facing at 0:18, healers at 1:23, pool placement at 2:20 and direct damage at 3:06."
+    },
+    "umbral": {
+      "url": "https://umbralmarket.com/forever/guides/barrow-deeps/ravus-and-darlissa",
+      "read": "2026-12-23", "updated": "2026-12-23", "kind": "guide", "independentGroup": "shared-logs",
+      "locator": "December 22 review of 26 kills and 14 wipes. Shares Disband with Talents Forever. Baits, tank bombs, overlap, post-charm healing and range corrections."
+    },
+    "pullplan": {
+      "url": "https://pullplan.net/barrow-deeps/ravus-and-darlissa.html",
+      "read": "2026-12-23", "updated": "2026-12-19", "kind": "log analysis", "independentGroup": "shared-logs",
+      "locator": "Debuffs and roles. Control spells observed in logs, charm health threshold unconfirmed. Position advice credits Method."
+    },
+    "satellite": {
+      "url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/barrow-deeps-satellite-map-wow-forever-1024x846.webp",
+      "read": "2026-12-23", "updated": null, "kind": "map", "independentGroup": "game-map",
+      "locator": "South spur from prison hub, square room at the western end of the elbow. Opposed north and south arcs, east opening."
+    },
+    "kill": {
+      "url": "https://www.youtube.com/watch?v=aetn61vldmE&t=3293s",
+      "read": "2026-12-23", "updated": null, "kind": "kill footage", "independentGroup": "ahmpy",
+      "locator": "Prison of Desire entry and minimap 54:53–55:00. Pull from east 55:42–55:57. Pools and raid spacing 56:40–57:30, charm focus 58:20 and orb at 59:10."
+    }
+  },
+  "evidence": {
+    "encounterID": ["dbm", "adventure"],
+    "aliases": ["dbm", "umbral"],
+    "npcs": ["dbm", "ravus", "darlissa", "talents"],
+    "npcs.0.displayID": ["talents"],
+    "npcs.1.displayID": ["talents"],
+    "summary": ["dbm", "method", "talents", "umbral"],
+    "art": ["satellite", "kill", "room"],
+    "phases.0.when": ["dbm", "method", "umbral", "kill"],
+    "phases.0.kills": ["dbm", "heartbreak", "method", "talents", "umbral", "pullplan"],
+    "phases.0.positions": ["satellite", "kill", "method", "talents", "room", "umbral"],
+    "phases.0.zones": ["method", "room", "kill"],
+    "phases.0.moves": ["method", "talents", "umbral"],
+    "abilities.Eternal Bondage": ["dbm", "umbral", "method"],
+    "abilities.Love Crazed": ["method", "talents", "umbral"],
+    "abilities.Out With a Bang": ["dbm", "hotfix", "method", "bomb", "kill", "umbral"],
+    "abilities.Wicked Discharge": ["dbm", "method", "umbral", "kill"],
+    "abilities.Primal Attraction": ["dbm", "method", "talents", "umbral", "hotfix"],
+    "abilities.Heartbreak": ["dbm", "heartbreak", "talents", "pullplan"],
+    "abilities.Ravish": ["method", "hotfix", "room", "umbral", "pullplan", "ravish"],
+    "abilities.Passion Nova": ["method", "hotfix", "talents", "umbral"]
+  },
+  "open": [
+    "The sides are tank assignments, not fixed spawns. The east entrance and north and south platforms follow the satellite and Ahmpy's minimap. The reconstruction faces in from the door. Method illustrates the same separation with different bearings. Wall circles show example drops, not measured blast radii.",
+    "The December 22 Umbral revision says bombs reach 10 yards. Method, Talents and the spell tooltip give 15. Use the larger clearance. The aura text says 5.2 seconds but the timer, DBM and logged bursts support roughly six. Move immediately.",
+    "DBM timings put bombs and charms together around 1:46. Only Umbral explicitly prioritizes running bombs out while the others break charms. No claim that a bomb prevents a player from being charmed.",
+    "Umbral and Talents report Ravish around 12 seconds then roughly every 13. PullPlan observed intervals from 11 to 18 seconds. The Ravish tooltip for 1292465 lists a two-second cast. Umbral reports no cast bar. Live cast visibility remains uncertain, so prepare mitigation early. DBM saw one 41.2 second charm interval among the usual 40.",
+    "Heartbreak range differs between Umbral's roughly 10 yards and the 15-yard spell range. Intervene immediately. PullPlan could not confirm the break threshold. DBM, Method and Umbral support release near half health.",
+    "Melee bait is a plan, not a guaranteed target. Method notes exceptions and Umbral reports possible tank charms from the fourth pair. Use the actual victims even if they differ.",
+    "Love Crazed is linked to proximity in the guides. Method also links it to a failed charm. DBM mentions multiple charms and Talents lists an unobserved seven-Subject enrage. PullPlan saw no such buff. No precise enrage trigger or timer assumed.",
+    "Display IDs rely on Talents Forever's model notes. Both NPC identities are corroborated but AdventureGuideClassic lists only Ravus. Verify both portraits in the client."
+  ]
+}

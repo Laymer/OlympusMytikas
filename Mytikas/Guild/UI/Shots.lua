@@ -83,6 +83,7 @@ UI.SHOTS = {
     UI.SetShotPhase("endgame")
   end },
   { "24-readiness", Tab("readiness") },
+  { "25-raid-guide", Tab("raidguide") },
 }
 
 -- /guildy shots bank ------------------------------------------------------------------------------------
@@ -325,6 +326,70 @@ end
 local STEP = 2 -- seconds per view: shown, one second to settle, the picture, one second to the next
 local running -- the pictures being taken: { stopped }
 
+-- The guide has no player data. Temporarily swap the visible panel, leaving the
+-- previous tab's filters, edit mode, last-tab setting and roster untouched.
+function UI.TakeRaidShots()
+  local shoot = rawget(_G, "Screenshot")
+  local function Allowed()
+    return UI.IsShown() and ns.HasGuildAccess() and ns.GameRaidGuide.Supported()
+  end
+  if running or ns.DB().shotRun or type(shoot) ~= "function" or not Allowed() then return false end
+  local pages = ns.RaidGuide.Pages()
+  local options = UI.Options()
+  local hadOptions = options and options:IsShown()
+  local hadBackdrop = backdrop and backdrop:IsShown()
+  local wasAnonymous = ns.Anon.on
+  local view, restore = UI.RaidPreview()
+  if not view then return false end
+  local previous = view.state
+  local run = {}
+  running, UI.raidShots = run, true
+
+  function run.finish()
+    if running ~= run then return end
+    running, UI.raidShots = nil, nil
+    ns.Anon.Enable(wasAnonymous)
+    Backdrop(hadBackdrop)
+    if not Allowed() or not ns.Try(view.Preview, view, previous) then
+      ns.SafeCall(view.Preview, view, nil)
+      view.state = previous
+    end
+    restore()
+    if not ns.HasGuildAccess() then UI.CheckMembership()
+    elseif hadOptions and UI.IsShown() then UI.ShowOptions() end
+  end
+
+  local function Ready()
+    return Allowed() and UI.RaidPreviewVisible() and ns.Anon.on and backdrop:IsShown()
+      and not (UI.Options() and UI.Options():IsShown())
+  end
+  local function Step(index)
+    if running ~= run then return end
+    local expected = pages[index]
+    if not expected or not Ready() or not ns.Try(view.Preview, view, ns.RaidGuide.Select(expected, {})) then return run.finish() end
+    C_Timer.After(1, function()
+      if running ~= run then return end
+      local state = view.state
+      if not Ready() or not state or state.raid ~= expected.raid or state.boss ~= expected.boss
+          or state.phase ~= expected.phase or state.role ~= "all" or state.hover then
+        return run.finish()
+      end
+      local tip = rawget(_G, "GameTooltip")
+      if tip then tip:Hide() end
+      if not ns.SafeCall(shoot) then return run.finish() end
+      C_Timer.After(STEP - 1, function() Step(index + 1) end)
+    end)
+  end
+
+  UI.HideOptions()
+  UI.FamePicker.Hide()
+  ns.Widgets.CloseMenu()
+  ns.Anon.Enable(true)
+  Backdrop(true)
+  Step(1)
+  return running == run
+end
+
 -- onDone: called after the last picture and the clean-up, not when the pictures were stopped.
 -- True when the pictures were started.
 function UI.TakeShots(onDone, shots)
@@ -499,6 +564,7 @@ function UI.ResumeShots()
 end
 
 function UI.StopShots()
+  if running and running.finish then return running.finish() end
   if Run() then
     Finish("shots: stopped.")
   elseif running then

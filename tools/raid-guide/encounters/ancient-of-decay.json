@@ -1,0 +1,166 @@
+{
+  "id": "ancient-of-decay",
+  "art": "ancient-of-decay",
+  "name": "Ancient of Decay",
+  "aliases": [],
+  "raid": "hyjal-summit",
+  "encounterID": 3344,
+  "initials": "AD",
+  "npcs": [{"id": 250076, "name": "Ancient of Decay", "displayID": 137771}],
+  "verified": "2026-12-23",
+  "build": 71619,
+  "summary": "Clear trash. Start by the east roots and rotate clockwise, leaving fungus behind.",
+  "phases": [
+    {
+      "name": "Whole fight",
+      "when": "",
+      "kills": "Dispelling Mycosis in the group leaves fungus that reinfects allies.",
+      "boss": {"at": [0.67, 0.425], "facing": 90},
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.80, 0.425]},
+        {"role": "tank", "tag": "OT", "at": [0.665, 0.555]},
+        {"role": "melee", "tag": "M", "at": [0.565, 0.44]},
+        {"role": "ranged", "tag": "R", "at": [0.376, 0.395]},
+        {"role": "healer", "tag": "H", "at": [0.376, 0.495]}
+      ],
+      "zones": [
+        {"n": 1, "kind": "danger", "shape": "circle", "at": [0.505, 0.254], "r": 0.092, "labelAt": [0.505, 0.235]},
+        {"n": 2, "kind": "go", "shape": "circle", "at": [0.495, 0.72], "r": 0.11, "labelAt": [0.48, 0.741]},
+        {"n": 3, "kind": "danger", "shape": "cone", "at": [0.67, 0.425], "r": 0.18, "arc": 120, "facing": 90, "labelAt": [0.784, 0.513]}
+      ],
+      "moves": [
+        {"role": "all", "from": [0.47, 0.405], "to": [0.496, 0.295], "n": 1},
+        {"role": "all", "from": [0.555, 0.507], "to": [0.518, 0.668], "n": 2}
+      ],
+      "lines": [
+        {"role": "all", "when": "Mycosis", "do": "move out to the raid's left, then call for a dispel.", "n": [1], "src": ["umbral", "talents"]},
+        {"role": "all", "when": "Once cured", "do": "return around the fungus or get infected again.", "n": [1], "src": ["method", "umbral", "nerds"]},
+        {"role": "all", "when": "Putrefaction", "do": "walk clockwise together, staying off mushrooms.", "n": [2], "src": ["talents", "umbral", "method", "nerds"]},
+        {"role": "tank", "when": "After each Rotting Breath", "do": "swap tanks and face him outward.", "n": [3], "src": ["method", "talents", "umbral", "tavern"]},
+        {"role": "tank", "when": "Putrefaction ends", "do": "let him breathe, then pull to clean ground.", "n": [2, 3], "src": ["umbral"]},
+        {"role": "melee", "do": "Stay behind him for the breath as Putrefaction ends.", "n": [3], "src": ["umbral"]},
+        {"role": "ranged", "do": "Group with healers behind melee and leave the front to MT.", "n": [3], "src": ["method", "umbral", "nerds"]},
+        {"role": "healer", "do": "Dispel Mycosis by hand only when carriers reach the drop side.", "n": [1], "src": ["umbral", "talents"]},
+        {"role": "healer", "when": "Putrid Strike", "do": "keep the tank full even with reduced healing.", "src": ["method", "talents", "umbral"]},
+        {"role": "healer", "when": "Late fight", "do": "prioritize players with high Spore-Scarred stacks.", "src": ["talents", "umbral"]}
+      ]
+    }
+  ],
+  "abilities": {
+    "Mycosis": "Move out to the trailing side, call for a manual disease dispel, then avoid all persistent patches. Zone 1 is the first drop area.",
+    "Putrefaction": "All roles walk together toward the next clean edge during the channel. Repeat the formation after each move.",
+    "Spore Explosion": "Keep walking off mushrooms, including the last spawns after the channel. Zone 2 marks fresh ground on the first move.",
+    "Rotting Breath": "Zone 3 is the frontal. Only the active tank takes it. Swap each time and respect the breath at the end of the channel.",
+    "Putrid Strike": "Maintain tank health through the healing reduction.",
+    "Spore-Scarred": "Avoid repeated exposure. Prioritize healing high stacks as the fight progresses.",
+    "Marked for Detonation": "Omitted. No casts found by either post-hotfix guide."
+  },
+  "sources": {
+    "figures": {"url": "https://umbralmarket.com/forever/explore/hyjal-summit/bosses.data?v=1796866877", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Match the boss or individual figure by name. The figure number selects the model metadata."},
+    "figure137771": {"url": "https://umbralmarket.com/forever/explore/_m/v1796866877/meta/npc/137771.json", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Ancient of Decay. The _umbral record gives display 137771 on 1.60.1.71346."},
+    "display137771": {"url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=1.60.1.71619&filter%5BID%5D=137771", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "forever-db2", "locator": "CreatureDisplayInfo row 137771, model 188, extra 0. Confirms the display exists in build 71619."},
+    "breath": {
+      "url": "https://nether.wowhead.com/tooltip/spell/1258572?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "spell tooltip", "independentGroup": "wowhead",
+      "locator": "Forever spell 1258572 is Rotting Breath with a 15-yard range."
+    },
+    "breathArc": {
+      "url": "https://wago.tools/db2/SpellTargetRestrictions/csv?build=1.60.1.71619&filter%5BSpellID%5D=1258572",
+      "read": "2026-12-23", "updated": null, "kind": "spell data", "independentGroup": "forever-db2",
+      "locator": "Build 71619, SpellTargetRestrictions row 345883. Spell 1258572 has ConeDegrees 120."
+    },
+    "dbm": {
+      "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/HyjalSummit/AncientofDecay.lua",
+      "read": "2026-12-23", "updated": null, "kind": "combat observations", "independentGroup": "dbm",
+      "locator": "Encounter, zone and creature IDs, four-pull timing notes and aura warnings."
+    },
+    "adventure": {
+      "url": "https://github.com/fooxytv/AdventureGuideClassic/blob/50ecf9d7aa15c14d4a6ebca8a7c67fe21d571686/data/Raids/forever/Hyjal_Summit.lua#L46-L74",
+      "read": "2026-12-23", "updated": null, "kind": "roster", "independentGroup": "adventure-guide",
+      "locator": "Ancient of Decay NPC list. No encounter ID in this entry."
+    },
+    "wowhead": {
+      "url": "https://nether.wowhead.com/tooltip/npc/250076?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "NPC tooltip", "independentGroup": "wowhead",
+      "locator": "Ancient of Decay, zone 16597, floor 0."
+    },
+    "blizzard": {
+      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281",
+      "read": "2026-12-23", "updated": "2026-12-18", "kind": "hotfixes", "independentGroup": "blizzard",
+      "locator": "Hyjal Summit, Ancient of Decay, December 10, 15 and 16."
+    },
+    "method": {
+      "url": "https://www.method.gg/wow-forever/raids/hyjal-summit/ancient-of-decay",
+      "read": "2026-12-23", "updated": "2026-12-11", "kind": "guide", "independentGroup": "method",
+      "locator": "Jurdi, Mechanics & Strategy, including the overhead showing dispels and movement on opposite sides."
+    },
+    "nerds": {
+      "url": "https://mmonerds.com/guides/hyjal-summit-raid-guide-wow-forever/",
+      "read": "2026-12-23", "updated": "2026-12-10", "kind": "guide", "independentGroup": "mmonerds",
+      "locator": "Verdant Labyrinth, Ancient of Decay. Dispel assignment, one tank in front and unified rotation."
+    },
+    "tavern": {
+      "url": "https://www.warcrafttavern.com/forever/guides/ancient-of-decay/",
+      "read": "2026-12-23", "updated": null, "kind": "guide", "independentGroup": "shared-logs",
+      "locator": "Luxrah, Abilities & Strategy. Keep only the active tank in the frontal. Tanks can also get Mycosis."
+    },
+    "talents": {
+      "url": "https://talentsforever.com/raids/hyjal-summit/ancient-of-decay",
+      "read": "2026-12-23", "updated": "2026-12-19", "kind": "guide", "independentGroup": "shared-logs",
+      "locator": "Role instructions, six abilities and December 17–19 logs. Cites Umbral Market, Warcraft Tavern and Ctrl Alt Flex."
+    },
+    "room": {
+      "url": "https://talentsforever.com/raids/hyjal-summit/ancient-of-decay/video",
+      "read": "2026-12-23", "updated": "2026-12-21", "kind": "reconstruction", "independentGroup": "shared-logs",
+      "locator": "0:15–0:45 clearing and pull, 1:25 dispel side, 2:47–3:30 first move south between ruins."
+    },
+    "umbral": {
+      "url": "https://umbralmarket.com/forever/guides/hyjal-summit/ancient-of-decay",
+      "read": "2026-12-23", "updated": "2026-12-23", "kind": "guide", "independentGroup": "shared-logs",
+      "locator": "December 22 review of 26 kills. Step-by-step, roles, wipes and corrections. Shares Ctrl Alt Flex footage with Talents Forever."
+    },
+    "map": {
+      "url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/hyjal-summit-satellite-map-wow-forever-1024x732.webp",
+      "read": "2026-12-23", "updated": null, "kind": "raid map", "independentGroup": "warcraft-tavern",
+      "locator": "Open village inside the central group of ruins, with an east approach and a gap between the southern structures."
+    },
+    "kill": {
+      "url": "https://www.youtube.com/watch?v=L1VzfUB7zlY&t=173s",
+      "read": "2026-12-23", "updated": "2026-12-19", "kind": "kill footage", "independentGroup": "kreizo",
+      "locator": "2:54–3:10 pull at the roots, 3:30–3:45 first channel and reposition, 3:58 persistent patches, 4:21–4:46 second move, 5:04–5:22 ruins and kill."
+    }
+  },
+  "evidence": {
+    "npcs.0.displayID": ["figures", "figure137771", "display137771"],
+    "summary": ["talents", "room", "umbral"],
+    "art": ["map", "room", "kill", "wowhead"],
+    "encounterID": ["dbm"],
+    "npcs": ["dbm", "adventure", "wowhead"],
+    "phases.0.when": ["dbm", "kill", "umbral"],
+    "phases.0.kills": ["method", "talents", "umbral"],
+    "phases.0.positions": ["method", "room", "umbral", "kill", "nerds"],
+    "phases.0.spots.1": ["method", "nerds", "tavern"],
+    "phases.0.zones.0": ["method", "umbral", "room"],
+    "phases.0.zones.1": ["room"],
+    "phases.0.zones.2": ["method", "tavern", "nerds", "breath", "breathArc"],
+    "phases.0.zones.2.arc": ["breathArc"],
+    "phases.0.moves.0": ["method", "room", "umbral"],
+    "phases.0.moves.1": ["room"],
+    "abilities.Mycosis": ["dbm", "method", "umbral", "talents", "tavern", "blizzard"],
+    "abilities.Putrefaction": ["dbm", "blizzard", "kill", "talents"],
+    "abilities.Spore Explosion": ["dbm", "blizzard", "umbral", "nerds"],
+    "abilities.Rotting Breath": ["method", "tavern", "umbral", "dbm", "breath", "breathArc"],
+    "abilities.Putrid Strike": ["dbm", "method", "umbral"],
+    "abilities.Spore-Scarred": ["method", "talents", "umbral"],
+    "abilities.Marked for Detonation": ["talents", "umbral"]
+  },
+  "open": [
+    "Check portrait rendering in the live client.",
+    "Blizzard halved mushroom spawns on December 16 and limited Spore Explosion damage to once per three seconds. DBM's six per second may predate tuning. Neither that count nor a new absolute rate is assumed. The December 10, 15 and 16 Mycosis reductions do not remove the need for precise dispels.",
+    "Method gives a seven-second channel every 30–40 seconds. DBM reports eight seconds and roughly 51 seconds between starts. The December 19 kill and later guides support DBM. Use the cast itself and keep clear of mushrooms that burst after it ends.",
+    "Method names two Mycosis targets, newer guides three. Warcraft Tavern includes tanks among possible carriers. Use the raid's left from behind the boss for everyone. Only the shared guide group covers the dispel call and manual cleanse. No tank-specific handoff on Mycosis is confirmed. The exact source of Spore-Scarred differs between patch exposure and disease removal. Avoid all fungus and heal by stacks.",
+    "MMONerds recommends two stacks and DBM defaults to a two-stack alert. Method allows one or two. Use the later guides' swap after every breath. Talents places both tanks together, but Method, MMONerds and Warcraft Tavern reserve the cone for one. The OT stages on the flank. Build 71619 specifies a 120-degree cone. Its drawn range and the precise flank marker are schematic.",
+    "Clockwise from the east roots to the southern gap follows Talents' reconstruction. The kill confirms the terrain and movement, not the compass direction. Method supports moving opposite the dispels. Other groups reverse direction or delay movement. Both targets rotate with the raid. Root outlines and distances are approximate.",
+    "Umbral specifically warns about a breath as Putrefaction ends. Its footage overlaps Talents, which also cites the Tavern guide, so count those guides as one group."
+  ]
+}

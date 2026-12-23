@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <rect x="0" y="0" width="1024" height="1024" fill="#17181C"/>
+  <rect x="52" y="62" width="900" height="900" fill="#2F333C"/>
+  <rect x="952" y="402" width="72" height="220" fill="#373B44"/>
+  <g fill="none" stroke="#424854" stroke-width="9">
+    <polyline points="952,94 871,102 792,126 719,164 656,216 604,279 566,352 542,431 534,512 542,593 566,672 604,745 656,808 719,860 792,898 871,922 952,930"/>
+    <polyline points="952,245 883,254 818,281 763,323 721,379 694,443 685,512 694,581 721,645 763,701 818,743 883,770 952,779"/>
+    <polyline points="952,326 881,340 820,380 780,441 766,512 780,583 820,644 881,684 952,698"/>
+    <polyline points="952,388 904,397 864,424 837,464 828,512 837,560 864,600 904,627 952,636"/>
+  </g>
+  <g fill="none" stroke="#373E49" stroke-width="5">
+    <path d="M 658 215 L 764 324 M 660 806 L 764 700 M 542 431 L 693 443 M 542 593 L 693 581 M 820 380 L 864 424 M 820 644 L 864 600"/>
+    <path d="M 96 62 V 150 H 56 M 401 62 V 118 H 576 V 62 M 235 62 V 105 H 401 M 403 963 V 902 H 583 V 963 M 52 805 H 110 V 962 M 110 866 H 182 V 962"/>
+  </g>
+  <circle cx="410" cy="512" r="79" fill="#37414F" stroke="#495464" stroke-width="8"/>
+  <circle cx="410" cy="512" r="45" fill="#394554" stroke="#303946" stroke-width="5"/>
+  <path d="M 1024 402 H 952 V 62 H 52 V 962 H 952 V 622 H 1024" fill="none" stroke="#6B707A" stroke-width="10"/>
+  <g fill="#4B505A" stroke="#6B707A" stroke-width="7">
+    <rect x="27" y="341" width="41" height="52"/>
+    <rect x="27" y="631" width="41" height="52"/>
+    <rect x="328" y="36" width="52" height="43"/>
+    <rect x="624" y="36" width="52" height="43"/>
+    <rect x="328" y="945" width="52" height="43"/>
+    <rect x="624" y="945" width="52" height="43"/>
+    <rect x="927" y="355" width="55" height="56"/>
+    <rect x="927" y="613" width="55" height="56"/>
+  </g>
+</svg>

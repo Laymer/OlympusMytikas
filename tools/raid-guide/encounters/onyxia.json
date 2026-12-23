@@ -1,0 +1,187 @@
+{
+  "id": "onyxia",
+  "raid": "onyxias-lair",
+  "name": "Onyxia",
+  "aliases": [],
+  "initials": "ON",
+  "encounterID": 1084,
+  "npcs": [{"id": 10184, "name": "Onyxia", "displayID": 8570}],
+  "art": "onyxia",
+  "verified": "2026-12-23",
+  "build": 71619,
+  "summary": "Face her north, clear adds in flight and protect the main tank from fear on landing.",
+  "phases": [
+    {
+      "name": "Ground",
+      "when": "100–65%",
+      "kills": "A turn puts the raid in Flame Breath or Cleave.",
+      "boss": {"at": [0.5, 0.245], "facing": 0},
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.5, 0.085]},
+        {"role": "tank", "tag": "OT", "at": [0.39, 0.195]},
+        {"role": "melee", "tag": "M", "at": [0.39, 0.29]},
+        {"role": "ranged", "tag": "R", "at": [0.29, 0.285]},
+        {"role": "healer", "tag": "H", "at": [0.23, 0.375]}
+      ],
+      "zones": [
+        {"n": 1, "shape": "cone", "kind": "danger", "at": [0.5, 0.245], "r": 0.18, "arc": 90, "facing": 0, "labelAt": [0.575, 0.13]},
+        {"n": 2, "shape": "cone", "kind": "danger", "at": [0.5, 0.245], "r": 0.25, "arc": 60, "facing": 180, "labelAt": [0.5, 0.415]},
+        {"n": 3, "shape": "circle", "kind": "adds", "at": [0.12, 0.55], "r": 0.078},
+        {"n": 3, "shape": "circle", "kind": "adds", "at": [0.88, 0.55], "r": 0.078}
+      ],
+      "lines": [
+        {"role": "all", "when": "Pull", "do": "let the tank turn her before attacking.", "n": [1], "src": ["method", "dex", "hub"]},
+        {"role": "all", "do": "Leave the front to the main tank and move to her west flank.", "n": [1], "src": ["method", "umbral", "ground"]},
+        {"role": "all", "do": "Avoid her tail and both egg caves or you'll hatch whelps.", "n": [2, 3], "src": ["method", "umbral", "dex"]},
+        {"role": "tank", "when": "Main tank", "do": "pull straight north, back to wall for Wing Buffet.", "n": [1], "src": ["method", "dex", "umbral"]},
+        {"role": "tank", "when": "Off tank", "do": "stay second on threat in case she turns.", "src": ["method", "hub"]},
+        {"role": "melee", "do": "Fight between her left legs, clear of Cleave and Tail Sweep.", "n": [1, 2], "src": ["method", "umbral"]},
+        {"role": "ranged", "do": "Stand west of melee and stay below both tanks on threat.", "src": ["method", "hub", "umbral"]},
+        {"role": "healer", "when": "Flame Breath", "do": "heal the main tank from the west flank.", "n": [1], "src": ["method", "umbral", "ground"]}
+      ]
+    },
+    {
+      "name": "Air",
+      "when": "65–40%",
+      "kills": "Deep Breath burns through center from any edge (example lane 1).",
+      "boss": {"at": [0.28, 0.18], "facing": 141, "air": true},
+      "spots": [
+        {"role": "tank", "tag": "T", "at": [0.23, 0.545]},
+        {"role": "tank", "tag": "T", "at": [0.77, 0.51]},
+        {"role": "tank", "tag": "OT", "at": [0.435, 0.785]},
+        {"role": "tank", "tag": "OT", "at": [0.565, 0.785]},
+        {"role": "melee", "tag": "M", "at": [0.46, 0.682]},
+        {"role": "ranged", "tag": "R", "at": [0.205, 0.34]},
+        {"role": "ranged", "tag": "R", "at": [0.72, 0.25]},
+        {"role": "healer", "tag": "H", "at": [0.215, 0.433]},
+        {"role": "healer", "tag": "H", "at": [0.79, 0.395]}
+      ],
+      "zones": [
+        {"n": 1, "shape": "lane", "kind": "danger", "at": [0.5, 0.45], "facing": 141, "w": 0.235, "r": 0.715, "labelAt": [0.5, 0.45]},
+        {"n": 2, "shape": "circle", "kind": "adds", "at": [0.12, 0.55], "r": 0.078},
+        {"n": 2, "shape": "circle", "kind": "adds", "at": [0.88, 0.55], "r": 0.078},
+        {"n": 3, "shape": "circle", "kind": "adds", "at": [0.5, 0.875], "r": 0.065}
+      ],
+      "moves": [
+        {"role": "all", "from": [0.432, 0.445], "to": [0.313, 0.542], "n": 1},
+        {"role": "all", "from": [0.561, 0.435], "to": [0.69, 0.33], "n": 1}
+      ],
+      "lines": [
+        {"role": "all", "when": "Deep Breath emote", "do": "run far sideways and stay out of the fire.", "n": [1], "src": ["dbm", "method", "tavern", "umbral"]},
+        {"role": "all", "when": "Fireball", "do": "spread 8–10 yards to avoid splash.", "src": ["method", "umbral"]},
+        {"role": "all", "when": "Blast Nova", "do": "all but the guard's tank move over 12 yards away.", "n": [3], "src": ["umbral"]},
+        {"role": "tank", "do": "Post one tank outside each egg cave to gather whelps.", "n": [2], "src": ["method", "umbral", "dex"]},
+        {"role": "tank", "do": "Off tanks take one Lair Guard each and split them south.", "n": [3], "src": ["umbral", "infinity"]},
+        {"role": "melee", "do": "AoE gathered whelps, then focus one guard at a time.", "n": [2, 3], "src": ["umbral"]},
+        {"role": "melee", "when": "Ignite Weapon", "do": "hit from behind, away from the guard's tank.", "n": [3], "src": ["umbral"]},
+        {"role": "ranged", "do": "AoE tanked whelps, kill guards, then burn Onyxia to 40%.", "n": [2, 3], "src": ["umbral"]},
+        {"role": "healer", "do": "Cover both sides and top up Fireball targets.", "src": ["method", "dex", "air"]},
+        {"role": "healer", "when": "Whelps on you", "do": "run to your side's tank, clear of the eggs.", "n": [2], "src": ["umbral", "hub"]}
+      ]
+    },
+    {
+      "name": "Fear",
+      "when": "40–0%",
+      "kills": "Fear turns her into the raid or sends players onto erupting cracks.",
+      "boss": {"at": [0.5, 0.245], "facing": 0},
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.5, 0.085]},
+        {"role": "tank", "tag": "OT", "at": [0.39, 0.195]},
+        {"role": "tank", "tag": "T", "at": [0.235, 0.545]},
+        {"role": "melee", "tag": "M", "at": [0.39, 0.29]},
+        {"role": "ranged", "tag": "R", "at": [0.29, 0.285]},
+        {"role": "healer", "tag": "H", "at": [0.23, 0.375]}
+      ],
+      "zones": [
+        {"n": 1, "shape": "cone", "kind": "danger", "at": [0.5, 0.245], "r": 0.18, "arc": 90, "facing": 0, "labelAt": [0.575, 0.13]},
+        {"n": 2, "shape": "cone", "kind": "danger", "at": [0.5, 0.245], "r": 0.25, "arc": 60, "facing": 180, "labelAt": [0.5, 0.415]},
+        {"n": 3, "shape": "circle", "kind": "adds", "at": [0.12, 0.55], "r": 0.078},
+        {"n": 3, "shape": "circle", "kind": "adds", "at": [0.88, 0.55], "r": 0.078},
+        {"n": 4, "shape": "ring", "kind": "danger", "at": [0.328, 0.396], "r": 0.052, "labelAt": [0.298, 0.45]},
+        {"n": 4, "shape": "ring", "kind": "danger", "at": [0.647, 0.335], "r": 0.052, "labelAt": [0.69, 0.373]}
+      ],
+      "lines": [
+        {"role": "all", "when": "Landing", "do": "hold DPS for tank threat and go to the tank if chased.", "n": [1], "src": ["method", "hub"]},
+        {"role": "all", "when": "Before Roar", "do": "avoid all cracks as shamans drop Tremor Totem.", "n": [4], "src": ["method", "tavern", "umbral"]},
+        {"role": "all", "when": "Fear ends", "do": "resume ground positions without crossing eggs.", "n": [1, 2, 3], "src": ["umbral", "method", "tavern"]},
+        {"role": "tank", "do": "Pin her north with the off tank second for Knock Away.", "n": [1], "src": ["umbral", "tavern", "method"]},
+        {"role": "tank", "when": "Roar", "do": "warrior tanks use Berserker Rage if unwarded.", "src": ["umbral", "method", "hub"]},
+        {"role": "tank", "do": "Keep a whelp tank west for fresh waves from the caves.", "n": [3], "src": ["umbral"]},
+        {"role": "melee", "do": "Clear tanked whelps, then strike her left flank.", "n": [3], "src": ["umbral", "tavern"]},
+        {"role": "ranged", "do": "AoE new whelps from the west flank before hitting her.", "n": [3], "src": ["umbral"]},
+        {"role": "healer", "when": "Before Bellowing Roar", "do": "top up the raid and the main tank.", "src": ["umbral", "tavern"]},
+        {"role": "healer", "do": "Rotate Fear Ward on the main tank.", "n": [1], "src": ["method", "tavern", "umbral"]}
+      ]
+    }
+  ],
+  "abilities": {
+    "Flame Breath": "Keep the head north and heal the main tank. The raid stays west in both ground phases.",
+    "Cleave": "Only the main tank stands ahead of her. Wait for the turn before attacking.",
+    "Wing Buffet": "The tank braces against the north wall on the pull.",
+    "Knock Away": "Keep the second tank next on threat and the wall at the main tank's back.",
+    "Tail Sweep": "Avoid the rear cone or risk landing in eggs. Regain the flank after fear.",
+    "Summon Onyxian Whelp": "Avoid eggs. Tanks catch both sides at takeoff and cover later waves. Kill gathered packs, including after landing.",
+    "Fireball and Engulfing Flames": "Space out for splash, heal targets and check tank threat on landing.",
+    "Deep Breath": "Use the emote as the cue to leave the line from her hover point across the room.",
+    "Summon Lair Guard": "Separate at the south entrance, with a tank for each guard. Kill after loose whelps.",
+    "Blast Nova": "Leave the guard's radius at cast start unless holding it.",
+    "Ignite Weapon": "Melee stay behind the guard, away from splash around its tank.",
+    "Bellowing Roar": "Ward the tank, cover the party with Tremor and restore positions after fear.",
+    "Lava Eruption": "Top up before Roar and stay between fissures.",
+    "Enrage": "No verified timer that players should act on."
+  },
+  "sources": {
+    "dbm": {"url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Vanilla/VanillaOnyxia/Onyxia.lua", "read": "2026-12-23", "updated": null, "kind": "pull notes", "independentGroup": "dbm", "locator": "Encounter IDs and restricted branch only. Six Breath emotes in three logs."},
+    "blizzard": {"url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281", "read": "2026-12-23", "updated": "2026-12-18", "kind": "hotfixes", "independentGroup": "blizzard", "locator": "December 16, Onyxia. Boss health down 33%, Lair Guard and Whelp health down 30%."},
+    "method": {"url": "https://www.method.gg/wow-forever/raids/onyxias-lair/onyxia", "read": "2026-12-23", "updated": "2026-12-10", "kind": "guide", "independentGroup": "method", "locator": "Quick Strats and Mechanics & Strategy, all three phases"},
+    "tavern": {"url": "https://www.warcrafttavern.com/forever/guides/onyxias-lair/", "read": "2026-12-23", "updated": "2026-12-17", "kind": "guide", "independentGroup": "tavern", "locator": "Onyxia Boss Strategy, phases 1–3. Date from wp-json/wp/v2/guide/195451."},
+    "dex": {"url": "https://raiddex.com/en/wow-forever/guides/onyxia-raid-guide", "read": "2026-12-23", "updated": "2026-12-10", "kind": "guide", "independentGroup": "raiddex", "locator": "Sections 4–9"},
+    "lepre": {"url": "https://leprestore.com/guides/world-of-warcraft-forever/wow-forever-onyxia-raid-guide/", "read": "2026-12-23", "updated": "2026-12-20", "kind": "guide", "independentGroup": "method", "locator": "Attributes positioning and tactics to Method."},
+    "umbral": {"url": "https://umbralmarket.com/forever/guides/onyxias-lair/onyxia", "read": "2026-12-23", "updated": "2026-12-22", "kind": "log review", "independentGroup": "umbral", "locator": "26 kills and 14 wipes after the hotfix. See The fight step by step, By role, Abilities and What changed."},
+    "hub": {"url": "https://warcrafthub.com/guides/onyxia-raid-strategy", "read": "2026-12-23", "updated": "2026-12-19", "kind": "guide", "independentGroup": "hub", "locator": "Assign work by location and phase sections. Secondary guide citing Wowhead and Icy Veins."},
+    "infinity": {"url": "https://infinitysims.org/raid-guides/onyxias-lair/onyxia/", "read": "2026-12-23", "updated": "2026-12-21", "kind": "guide", "independentGroup": "umbral", "locator": "Guards and adds. Uses an earlier Umbral Market guide, counted together."},
+    "map": {"url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/onyxias-lair-satellite-map-wow-forever.webp", "read": "2026-12-23", "updated": null, "kind": "map", "independentGroup": "tavern", "locator": "East chamber, south tunnel and egg cave outlines"},
+    "west": {"url": "https://www.method.gg/images/uploads/guides/10122674-phase-1-positioning-onyxia.jpg", "read": "2026-12-23", "updated": null, "kind": "diagram", "independentGroup": "method"},
+    "ground": {"url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/onyxia-phase-1-wow-forever-1024x614.webp", "read": "2026-12-23", "updated": null, "kind": "diagram", "independentGroup": "tavern"},
+    "air": {"url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/onyxia-phase-2-wow-forever-1024x614.webp", "read": "2026-12-23", "updated": null, "kind": "diagram", "independentGroup": "tavern"},
+    "breath": {"url": "https://www.method.gg/images/uploads/guides/1012264-onyxia-phase-2-breath-diagonal.jpg", "read": "2026-12-23", "updated": null, "kind": "diagram", "independentGroup": "method"},
+    "fear": {"url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/onyxia-phase-3-wow-forever-1024x614.webp", "read": "2026-12-23", "updated": null, "kind": "diagram", "independentGroup": "tavern"}
+  },
+  "evidence": {
+    "encounterID": ["dbm"],
+    "npcs": ["dbm"],
+    "summary": ["method", "umbral", "tavern"],
+    "art": ["map", "west", "air", "breath", "fear"],
+    "phases.0.when": ["method", "tavern", "dex", "umbral"],
+    "phases.0.kills": ["method", "tavern", "umbral"],
+    "phases.0.positions": ["west", "ground", "umbral", "map"],
+    "phases.1.when": ["method", "tavern", "umbral"],
+    "phases.1.kills": ["method", "tavern", "umbral", "breath"],
+    "phases.1.positions": ["breath", "air", "umbral", "hub", "map"],
+    "phases.1.spots.2": ["umbral", "infinity"],
+    "phases.1.spots.3": ["umbral", "infinity"],
+    "phases.1.zones.3": ["umbral", "hub"],
+    "phases.1.moves": ["breath", "umbral", "hub"],
+    "phases.2.when": ["method", "tavern", "umbral"],
+    "phases.2.kills": ["method", "tavern", "umbral"],
+    "phases.2.positions": ["fear", "method", "umbral", "map"],
+    "phases.2.spots.2": ["umbral"],
+    "abilities.Summon Lair Guard": ["umbral"],
+    "abilities.Enrage": ["dex", "infinity", "umbral"],
+    "abilities.Summon Onyxian Whelp": ["blizzard", "umbral", "tavern"],
+    "abilities.Deep Breath": ["dbm", "umbral", "tavern"],
+    "abilities.Ignite Weapon": ["umbral", "infinity"]
+  },
+  "open": [
+    "Identification and display use DBM's restricted branch alone. Its other branch and AdventureGuideClassic Era timers are inapplicable.",
+    "The full cave outline is from the Tavern map alone. The phase pictures corroborate landmarks. Cracks, eggs, cone widths and the sample Breath strip are schematic, not exact boundaries or safe coordinates.",
+    "RaidDex splits ranged and healers across the room on pull. Method, Tavern's pictures and the December 22 Umbral review support one western flank. LepreStore repeats Method.",
+    "Method and Tavern describe a threat leader hit and threat loss for Fireball. RaidDex and Umbral report random selection. Spread regardless and verify threat on landing. Umbral gives 8 yards and Method suggests 8–10, not a measured safe radius.",
+    "Umbral's post-hotfix review puts Wing Buffet before flight and Knock Away after landing, unlike older guides. Retain the wall and backup tank in both phases. Hub disputes taunt, which Umbral and Tavern say works. No step depends on it.",
+    "Infinity cites an older Umbral version. The December 22 correction rejects stopping at 41–44%, guaranteed Breath, special safety in the center and fear changing targets. Use landing as the pause signal and her hover point to read the variable Breath lane.",
+    "Guard counts vary. Hub confirms the southern pickup. Only the Umbral group assigns one tank per guard and keeps the pair apart there. The exact Nova exit distance and Ignite positioning also rest on that group.",
+    "Tavern recommends killing both kinds of adds without specifying an order. Umbral prioritizes whelps, then one guard at a time, then Onyxia. Method sends ranged back to Onyxia after the first wave and Infinity puts guards first for melee. The guide follows Umbral's post-hotfix review.",
+    "Raids can get more whelps after landing. The west pickup and continued ranged priority follow Umbral's post-hotfix observations, not a guarantee of which cave spawns them.",
+    "RaidDex reports an enrage of unconfirmed duration. Infinity claims 12 minutes, while Umbral reports a kill at 12:09. No verified timer is shown. The official December 16 health changes supersede launch estimates."
+  ]
+}

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <rect x="0" y="0" width="1024" height="1024" fill="#17181C"/>
+  <circle cx="536" cy="536" r="446" fill="#2F333C" stroke="#6B707A" stroke-width="10"/>
+  <circle cx="536" cy="536" r="418" fill="none" stroke="#464C58" stroke-width="5"/>
+  <polygon points="0,90 90,0 310,220 220,310" fill="#2F333C"/>
+  <path d="M 0 90 L 180 270 M 90 0 L 270 180" fill="none" stroke="#6B707A" stroke-width="10"/>
+  <path d="M 46 128 L 128 46 M 68 150 L 150 68 M 90 172 L 172 90 M 112 194 L 194 112 M 134 216 L 216 134" fill="none" stroke="#484E59" stroke-width="7"/>
+  <g fill="#282A31" stroke="#515660" stroke-width="5">
+    <polygon points="500,95 566,109 598,126 633,121 701,151 746,193 765,219 804,234 853,298 845,346 801,360 774,335 749,292 704,266 678,221 636,202 584,197 563,173 515,161"/>
+    <polygon points="318,916 322,871 363,846 422,835 446,804 524,781 561,760 600,758 630,781 641,845 680,888 689,949 597,969 543,976 459,969 378,945"/>
+  </g>
+  <g fill="none" stroke="#424751" stroke-width="8">
+    <path d="M 535 128 L 602 156 669 161 731 227 760 241 808 299 M 617 177 L 669 193 702 235"/>
+    <path d="M 364 888 L 446 865 496 831 597 801 607 861 646 922 M 433 925 L 504 866 575 843 603 923 M 492 941 L 571 902"/>
+  </g>
+  <g fill="#464B55" stroke="#6B707A" stroke-width="6">
+    <circle cx="180" cy="270" r="23"/>
+    <circle cx="270" cy="180" r="23"/>
+    <circle cx="396" cy="129" r="21"/>
+    <circle cx="932" cy="373" r="21"/>
+    <circle cx="965" cy="540" r="21"/>
+    <circle cx="932" cy="700" r="21"/>
+    <circle cx="840" cy="840" r="21"/>
+    <circle cx="232" cy="840" r="21"/>
+    <circle cx="139" cy="700" r="21"/>
+    <circle cx="107" cy="540" r="21"/>
+    <circle cx="139" cy="373" r="21"/>
+  </g>
+  <circle cx="536" cy="536" r="195" fill="#393F49" stroke="#646A75" stroke-width="8"/>
+  <circle cx="536" cy="536" r="176" fill="#2F333C" stroke="#515865" stroke-width="6"/>
+  <circle cx="536" cy="536" r="120" fill="#373C46" stroke="#4F5561" stroke-width="5"/>
+  <circle cx="536" cy="536" r="74" fill="#2F333C" stroke="#4F5561" stroke-width="5"/>
+  <g fill="none" stroke="#262B33" stroke-width="5">
+    <path d="M 536 360 V 341 M 412 412 L 398 398 M 360 536 H 341 M 412 660 L 398 674 M 536 712 V 731 M 660 660 L 674 674 M 712 536 H 731 M 660 412 L 674 398"/>
+    <path d="M 507 467 L 490 425 M 565 467 L 582 425 M 605 507 L 647 490 M 605 565 L 647 582 M 565 605 L 582 647 M 507 605 L 490 647 M 467 565 L 425 582 M 467 507 L 425 490"/>
+  </g>
+</svg>

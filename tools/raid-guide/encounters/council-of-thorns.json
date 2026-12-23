@@ -1,0 +1,143 @@
+{
+  "id": "council-of-thorns",
+  "art": "council-of-thorns",
+  "name": "Council of Thorns",
+  "aliases": ["Elder Sendariel", "Lady Starsong", "Baelin Ashleaf", "Mave Whisperwind"],
+  "raid": "hyjal-summit",
+  "encounterID": 3347,
+  "initials": "CT",
+  "npcs": [
+    {"id": 250082, "name": "Elder Sendariel", "displayID": 136168},
+    {"id": 250083, "name": "Lady Starsong", "displayID": 136169},
+    {"id": 250084, "name": "Baelin Ashleaf", "displayID": 136171},
+    {"id": 250085, "name": "Mave Whisperwind", "displayID": 136170}
+  ],
+  "verified": "2026-12-23",
+  "build": 71619,
+  "summary": "One health bar. Stack three druids for cleave and keep Starsong 20 yards away.",
+  "phases": [
+    {
+      "name": "Whole fight",
+      "when": "",
+      "kills": "Loose Treants kill healers. Leaving the chamber resets the fight.",
+      "boss": {"npc": 250082, "label": "Sendariel", "at": [0.28, 0.263], "facing": 270},
+      "others": [
+        {"npc": 250085, "label": "Mave", "at": [0.28, 0.397], "facing": 270},
+        {"npc": 250084, "label": "Baelin", "at": [0.28, 0.531], "facing": 270},
+        {"npc": 250083, "label": "Starsong", "at": [0.596, 0.535], "facing": 90}
+      ],
+      "spots": [
+        {"role": "tank", "tag": "T", "at": [0.167, 0.263]},
+        {"role": "tank", "tag": "T", "at": [0.167, 0.397]},
+        {"role": "tank", "tag": "T", "at": [0.167, 0.531]},
+        {"role": "tank", "tag": "T", "at": [0.709, 0.535]},
+        {"role": "melee", "tag": "M", "at": [0.4, 0.397]},
+        {"role": "ranged", "tag": "R", "at": [0.51, 0.286]},
+        {"role": "healer", "tag": "H", "at": [0.512, 0.405]},
+        {"role": "healer", "tag": "H", "at": [0.543, 0.713]}
+      ],
+      "zones": [
+        {"n": 1, "kind": "adds", "shape": "circle", "at": [0.28, 0.397], "r": 0.182, "labelAt": [0.39, 0.296]},
+        {"n": 2, "kind": "go", "shape": "circle", "at": [0.303, 0.714], "r": 0.115},
+        {"n": 3, "kind": "danger", "shape": "circle", "at": [0.709, 0.652], "r": 0.052}
+      ],
+      "moves": [
+        {"role": "all", "from": [0.428, 0.49], "to": [0.342, 0.656], "n": 2}
+      ],
+      "lines": [
+        {"role": "all", "when": "Hurricane", "do": "run out, shifting the stack between 1 and 2 if hit.", "n": [1, 2], "src": ["umbral", "skook", "clear"]},
+        {"role": "all", "do": "Swap off Barkskin and burst stunned Baelin after Roar.", "n": [1], "src": ["method", "umbral"]},
+        {"role": "all", "when": "Tranquility", "do": "Mave's tank kicks each cast with melee backup.", "n": [1], "src": ["method", "talents", "umbral"]},
+        {"role": "tank", "do": "Take one druid each, with Sendariel's tank on Treants too.", "n": [1], "src": ["method", "talents", "umbral"]},
+        {"role": "tank", "when": "Bear form", "do": "use defensives for Baelin's Mauls.", "n": [1], "src": ["talents", "umbral", "method"]},
+        {"role": "tank", "when": "Moonfire ends", "do": "step out of the purple pool.", "n": [3], "src": ["method", "talents", "umbral"]},
+        {"role": "melee", "do": "Cleave Treants once Sendariel's tank has them.", "n": [1], "src": ["method", "umbral", "skook"]},
+        {"role": "ranged", "when": "Tiger's Fury", "do": "hunters use Tranquilizing Shot on Baelin.", "n": [1], "src": ["method", "talents", "umbral"]},
+        {"role": "healer", "do": "Cure Mass Insect Swarm poison and dispel Moonfire now.", "n": [3], "src": ["method", "talents", "umbral"]},
+        {"role": "healer", "do": "Top Starsong's tank for Starsurge and Baelin's for Maul.", "src": ["method", "umbral"]}
+      ]
+    }
+  ],
+  "abilities": {
+    "Shared health": "No kill order. Cleave the stacked druids and their Treants, swapping targets off Barkskin.",
+    "Emerald Influence, Lunar Guidance, Savage Guidance": "The stack trades healing, incoming damage and damage reduction penalties for cleave. Each druid has a tank.",
+    "Astral Influence": "Keep Starsong and her aura 20 yards from the stack throughout.",
+    "Force of Nature": "Sendariel's tank collects every new Treant before melee cleave.",
+    "Hurricane": "Anyone hit exits immediately. If it covers the stack, tanks and melee relocate it together.",
+    "Barkskin": "DPS switches away from protected targets.",
+    "Tranquility": "Mave's tank interrupts each cast with melee backup.",
+    "Tiger's Fury": "Hunter removes the cat's enrage with Tranquilizing Shot.",
+    "Dire Bear Form and Maul": "Use defensives in bear form and top Baelin's tank for each Maul.",
+    "Empowering Roar and Stun": "Stacking damage pressure rewards a fast kill. Focus Baelin during the stun after Roar unless Barkskin protects him.",
+    "Moonfire and Arcane Weakness": "Dispel Moonfire, then Starsong's tank leaves the resulting pool.",
+    "Starsurge and Arcane Wrath": "Keep Starsong's tank topped for Starsurge. Wrath adds steady damage between casts.",
+    "Mass Insect Swarm": "Cure the poison immediately. Five targets since December 16.",
+    "Dire Cat Form, Rake, Rip, Ferocious Bite, Rejuvenation and Sunfire": "Background damage, bleeds and healing have no separate assignment in this plan."
+  },
+  "sources": {
+    "dbm": {"url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/HyjalSummit/CouncilofThorns.lua", "read": "2026-12-23", "updated": null, "kind": "module stub", "independentGroup": "dbm", "locator": "Encounter ID and Hurricane warning only. Pull logs requested."},
+    "ag": {"url": "https://github.com/fooxytv/AdventureGuideClassic/blob/50ecf9d7aa15c14d4a6ebca8a7c67fe21d571686/data/Raids/forever/Hyjal_Summit.lua", "read": "2026-12-23", "updated": null, "kind": "roster", "independentGroup": "adventure", "locator": "Council of Thorns, encounter 3347, NPC 250082."},
+    "blizzard": {"url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281", "read": "2026-12-23", "updated": "2026-12-18", "kind": "hotfixes", "independentGroup": "blizzard", "locator": "Hyjal Summit, December 16 damage, timing and targeting changes, December 17 Emerald Antechamber reset."},
+    "method": {"url": "https://www.method.gg/wow-forever/raids/hyjal-summit/council-of-thorns", "read": "2026-12-23", "updated": "2026-12-16", "kind": "encounter guide", "independentGroup": "method", "locator": "Jurdi, Quick Strats, mechanics, positioning diagrams and alternate strategy."},
+    "talents": {"url": "https://talentsforever.com/raids/hyjal-summit/council-of-thorns", "read": "2026-12-23", "updated": "2026-12-19", "kind": "encounter guide", "independentGroup": "logs", "locator": "Roles and post-tuning wipe review. Cites an earlier Umbral guide and overlapping Warcraft Logs data."},
+    "room": {"url": "https://talentsforever.com/raids/hyjal-summit/council-of-thorns/video", "read": "2026-12-23", "updated": "2026-12-21", "kind": "reconstruction", "independentGroup": "logs", "locator": "Poster, round platform and east ramp at 0:18–0:44, interrupts at 0:51 and Moonfire at 3:19."},
+    "umbral": {"url": "https://umbralmarket.com/forever/guides/hyjal-summit/council-of-thorns", "read": "2026-12-23", "updated": "2026-12-23", "kind": "encounter guide", "independentGroup": "logs", "locator": "December 22 review of 26 kills and 14 wipes. Three-druid cleave strategy, Hurricane movement, healer assignments and named abilities."},
+    "skook": {"url": "https://www.youtube.com/watch?v=yQo4Cbxx_Gw", "read": "2026-12-23", "updated": "2026-12-20", "kind": "strategy notes", "independentGroup": "skook", "locator": "Video description only. Move the stacked group between two spots for Hurricane and cleave Treants."},
+    "clear": {"url": "https://www.youtube.com/watch?v=L1VzfUB7zlY", "read": "2026-12-23", "updated": "2026-12-19", "kind": "kill footage", "independentGroup": "kreizo", "locator": "35:18 pull from paved ramp, 35:43–36:09 three together near the far edge and Starsong casting separately, 36:50 storm, 38:25 cleave group and pools, 39:42 interrupt, 40:45–40:57 finish."},
+    "satellite": {"url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/hyjal-summit-satellite-map-wow-forever-1024x732.webp", "read": "2026-12-23", "updated": null, "kind": "raid overview", "independentGroup": "client", "locator": "Outdoor context only. The underlying interior is obscured."},
+    "figures": {"url": "https://umbralmarket.com/forever/explore/hyjal-summit/bosses.data?v=1796866877", "read": "2026-12-23", "updated": null, "kind": "model index", "independentGroup": "client", "locator": "Boss 11, figures by name. The npc field here denotes a display record."},
+    "chamber": {"url": "https://www.method.gg/wow-forever/raids/hyjal-summit/nythus-the-dreambound", "read": "2026-12-23", "updated": "2026-12-16", "kind": "room reference", "independentGroup": "method", "locator": "Overhead positioning view of the same chamber after Council, showing the broken platform edge."},
+    "hyjal": {"url": "https://hyjal.cc/npc/250082/elder-sendariel", "read": "2026-12-23", "updated": null, "kind": "npc record", "independentGroup": "hyjal", "locator": "Elder Sendariel, Hyjal Summit, 250082."},
+    "sendariel": {"url": "https://nether.wowhead.com/tooltip/npc/250082?dataEnv=16&locale=0", "read": "2026-12-23", "updated": null, "kind": "npc tooltip", "independentGroup": "wowhead", "locator": "Name and title in zone 16597."},
+    "model0": {"url": "https://umbralmarket.com/forever/explore/_m/v1796866877/meta/npc/136168.json", "read": "2026-12-23", "updated": null, "kind": "model metadata", "independentGroup": "client", "locator": "_umbral.build 1.60.1.71346, display 136168, extra 161565."},
+    "db20": {"url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=1.60.1.71619&filter%5BID%5D=136168", "read": "2026-12-23", "updated": null, "kind": "display data", "independentGroup": "client", "locator": "ExtendedDisplayInfoID 161565 in build 71619."},
+    "starsong": {"url": "https://nether.wowhead.com/tooltip/npc/250083?dataEnv=16&locale=0", "read": "2026-12-23", "updated": null, "kind": "npc tooltip", "independentGroup": "wowhead", "locator": "Name and title in zone 16597."},
+    "model1": {"url": "https://umbralmarket.com/forever/explore/_m/v1796866877/meta/npc/136169.json", "read": "2026-12-23", "updated": null, "kind": "model metadata", "independentGroup": "client", "locator": "_umbral.build 1.60.1.71346, display 136169, extra 162388."},
+    "db21": {"url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=1.60.1.71619&filter%5BID%5D=136169", "read": "2026-12-23", "updated": null, "kind": "display data", "independentGroup": "client", "locator": "ExtendedDisplayInfoID 162388 in build 71619."},
+    "baelin": {"url": "https://nether.wowhead.com/tooltip/npc/250084?dataEnv=16&locale=0", "read": "2026-12-23", "updated": null, "kind": "npc tooltip", "independentGroup": "wowhead", "locator": "Name and title in zone 16597."},
+    "model2": {"url": "https://umbralmarket.com/forever/explore/_m/v1796866877/meta/npc/136171.json", "read": "2026-12-23", "updated": null, "kind": "model metadata", "independentGroup": "client", "locator": "_umbral.build 1.60.1.71346, display 136171, extra 161567."},
+    "db22": {"url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=1.60.1.71619&filter%5BID%5D=136171", "read": "2026-12-23", "updated": null, "kind": "display data", "independentGroup": "client", "locator": "ExtendedDisplayInfoID 161567 in build 71619."},
+    "mave": {"url": "https://nether.wowhead.com/tooltip/npc/250085?dataEnv=16&locale=0", "read": "2026-12-23", "updated": null, "kind": "npc tooltip", "independentGroup": "wowhead", "locator": "Name and title in zone 16597."},
+    "model3": {"url": "https://umbralmarket.com/forever/explore/_m/v1796866877/meta/npc/136170.json", "read": "2026-12-23", "updated": null, "kind": "model metadata", "independentGroup": "client", "locator": "_umbral.build 1.60.1.71346, display 136170, extra 161566."},
+    "db23": {"url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=1.60.1.71619&filter%5BID%5D=136170", "read": "2026-12-23", "updated": null, "kind": "display data", "independentGroup": "client", "locator": "ExtendedDisplayInfoID 161566 in build 71619."}
+  },
+  "evidence": {
+    "encounterID": ["ag", "dbm"],
+    "npcs": ["ag", "hyjal", "sendariel", "starsong", "baelin", "mave", "figures"],
+    "npcs.0.displayID": ["figures", "model0", "db20"],
+    "npcs.1.displayID": ["figures", "model1", "db21"],
+    "npcs.2.displayID": ["figures", "model2", "db22"],
+    "npcs.3.displayID": ["figures", "model3", "db23"],
+    "summary": ["umbral", "clear", "method"],
+    "art": ["clear", "method", "room", "chamber"],
+    "phases.0.when": ["clear", "method", "umbral"],
+    "phases.0.kills": ["umbral", "talents", "blizzard"],
+    "phases.0.positions": ["clear", "umbral", "method"],
+    "phases.0.zones.0": ["clear", "umbral"],
+    "phases.0.zones.1": ["umbral"],
+    "phases.0.zones.2": ["clear", "method", "talents"],
+    "phases.0.moves": ["umbral", "skook"],
+    "abilities.Shared health": ["method", "talents", "umbral"],
+    "abilities.Emerald Influence, Lunar Guidance, Savage Guidance": ["method", "umbral"],
+    "abilities.Astral Influence": ["method", "umbral", "blizzard"],
+    "abilities.Force of Nature": ["method", "umbral", "blizzard"],
+    "abilities.Hurricane": ["method", "dbm", "umbral", "blizzard"],
+    "abilities.Barkskin": ["method", "umbral"],
+    "abilities.Tranquility": ["method", "umbral", "talents"],
+    "abilities.Tiger's Fury": ["method", "umbral"],
+    "abilities.Dire Bear Form and Maul": ["method", "talents", "umbral"],
+    "abilities.Empowering Roar and Stun": ["method", "umbral", "blizzard"],
+    "abilities.Moonfire and Arcane Weakness": ["method", "umbral", "room"],
+    "abilities.Starsurge and Arcane Wrath": ["method", "umbral", "blizzard"],
+    "abilities.Mass Insect Swarm": ["blizzard", "umbral"],
+    "abilities.Dire Cat Form, Rake, Rip, Ferocious Bite, Rejuvenation and Sunfire": ["method", "talents"]
+  },
+  "open": [
+    "DBM has no pull timeline. Cast estimates differ, especially for the first Tranquility. Use cast cues and assign an interrupt-capable tank to Mave with melee backup.",
+    "Method spreads four or pairs two. Talents isolates Sendariel, and Skook stacks all four. We use Umbral's three-druid stack seen in Kreizo's clear to cleave Treants while keeping Starsong's aura off the group. The three markers are offset for legibility. The druids die together.",
+    "The satellite view cannot resolve the chamber. The drawing focuses on the central platform and east approach. The open western lip and flanking ruins are approximate. The east orientation follows Talents. Method's positioning view shows the ramp on the opposite side of the image.",
+    "Umbral specifies two stack spots 20 yards apart and clear of Starsong. The fallback shown is illustrative. Move the stack only if Hurricane covers it and alternate as the floor clears. Ranged and healers dodge their own storms. Directions show tanks holding threat, with no known required facing.",
+    "Blizzard's December 16 tuning supersedes Method's ten-target Swarm, Roar percentage and Hurricane ticks. Starsong's Astral Influence, Starsurge and Arcane Wrath ignore line of sight. Keep the whole fight inside after the December 17 reset fix. The precise boundary has not been measured.",
+    "Talents and Umbral share guide and log sources. Their accounts count as one group. The named model associations use Umbral's older build, with the matching display and extended IDs verified on 71619. In-client portraits remain untested."
+  ]
+}

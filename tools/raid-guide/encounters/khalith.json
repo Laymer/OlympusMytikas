@@ -1,0 +1,180 @@
+{
+  "id": "khalith",
+  "raid": "barrow-deeps",
+  "name": "Khalith the Dreadspinner",
+  "aliases": ["Khalith", "Khalith and Broodweaver Arrax"],
+  "initials": "KD",
+  "encounterID": 3489,
+  "npcs": [
+    {"id": 259902, "name": "Khalith the Dreadspinner", "displayID": 144154},
+    {"id": 271308, "name": "Broodweaver Arrax"}
+  ],
+  "art": "khalith",
+  "verified": "2026-12-23",
+  "build": 71619,
+  "summary": "Match both health bars and kill together. Assign a backup slow if the slower gets chased.",
+  "phases": [
+    {
+      "name": "Whole fight",
+      "when": "",
+      "kills": "The survivor enrages. Unbroken cocoons and Blight kill players.",
+      "boss": {"npc": 259902, "label": "Khalith", "at": [0.25, 0.428], "facing": 180},
+      "others": [
+        {"npc": 271308, "label": "Arrax", "at": [0.5, 0.45], "facing": 0}
+      ],
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.5, 0.322]},
+        {"role": "melee", "tag": "M", "at": [0.398, 0.495]},
+        {"role": "melee", "tag": "M", "at": [0.602, 0.495]},
+        {"role": "ranged", "tag": "R", "at": [0.399, 0.71]},
+        {"role": "healer", "tag": "H", "at": [0.5, 0.71]},
+        {"role": "ranged", "tag": "R", "at": [0.601, 0.71]}
+      ],
+      "zones": [
+        {"n": 1, "shape": "ring", "kind": "go", "at": [0.5, 0.45], "r": 0.204, "labelAt": [0.746, 0.45]},
+        {"n": 2, "shape": "ring", "kind": "danger", "at": [0.5, 0.45], "r": 0.372, "labelAt": [0.8, 0.205]}
+      ],
+      "moves": [
+        {"role": "all", "from": [0.299, 0.534], "to": [0.409, 0.638], "n": 1},
+        {"role": "all", "from": [0.545, 0.661], "to": [0.687, 0.56], "n": 1},
+        {"role": "all", "from": [0.701, 0.366], "to": [0.591, 0.262], "n": 1},
+        {"role": "all", "from": [0.455, 0.239], "to": [0.329, 0.324], "n": 1}
+      ],
+      "lines": [
+        {"role": "all", "when": "Fixate on you", "do": "kite Khalith around Arrax, off the outer webs.", "n": [1, 2], "src": ["method", "umbral", "tavern"]},
+        {"role": "all", "when": "Coiled Gallows", "do": "break the cocoon immediately.", "src": ["dbm", "method", "umbral"]},
+        {"role": "all", "when": "Ruinous Blight", "do": "help cure poison across the raid.", "src": ["method", "tavern", "umbral"]},
+        {"role": "tank", "do": "Hold Arrax in the middle unless Khalith chases you.", "n": [1], "src": ["umbral"]},
+        {"role": "tank", "when": "Dreadful Pierce", "do": "use a defensive on every cast.", "src": ["dbm", "method", "umbral", "tavern"]},
+        {"role": "melee", "do": "Cleave Khalith from behind Arrax on each pass.", "n": [1], "src": ["room", "kill"]},
+        {"role": "melee", "when": "Fixate ending", "do": "back away from Khalith before the next pick.", "src": ["method", "umbral"]},
+        {"role": "ranged", "do": "Group south with healers and keep Khalith slowed.", "n": [1], "src": ["room"]},
+        {"role": "healer", "when": "Ruinous Blight", "do": "top up first, heal the hit, then cleanse.", "src": ["method", "tavern", "umbral"]},
+        {"role": "healer", "do": "Heal trapped players and top the tank after Pierce.", "src": ["room", "method", "tavern"]}
+      ]
+    }
+  ],
+  "abilities": {
+    "Fixate": "Each target, including a chased tank, runs the small spider around Arrax on open ground. Keep a backup slow ready. Melee step clear before the next target is chosen.",
+    "Binding Webs": "Stay off the webbed rim while kiting. The debuff name for the slowing floor is uncertain.",
+    "Paralyzing Venom": "A caught player can be stunned. No reliable separate escape instruction after the December 15 fix. Healers cover trapped targets.",
+    "Coiled Gallows": "Switch to the cocoon as soon as it forms and keep the victim alive.",
+    "Dreadful Pierce": "Mitigate each tank hit and heal up quickly in case Blight follows.",
+    "Ruinous Blight": "Top the raid before the initial hit, restore health and have every poison dispeller help.",
+    "Life Mate": "Watch both bars and direct damage to the higher one.",
+    "Enrage": "If Arrax dies, finish Khalith immediately.",
+    "Berserk": "If Khalith dies, finish Arrax immediately."
+  },
+  "sources": {
+    "figures": {"url": "https://umbralmarket.com/forever/explore/barrow-deeps/bosses.data?v=1796865455", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Match the boss or individual figure by name. The figure number selects the model metadata."},
+    "figure144154": {"url": "https://umbralmarket.com/forever/explore/_m/v1796866877/meta/npc/144154.json", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Khalith the Dreadspinner. The _umbral record gives display 144154 on 1.60.1.71346."},
+    "display144154": {"url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=1.60.1.71619&filter%5BID%5D=144154", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "forever-db2", "locator": "CreatureDisplayInfo row 144154, model 2243, extra 0. Confirms the display exists in build 71619."},
+    "dbm": {
+      "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/BarrowDeeps/KhaliththeDreadspinner.lua",
+      "read": "2026-12-23", "updated": null, "kind": "pull observations", "independentGroup": "dbm",
+      "locator": "Encounter registration, opening notes on pursuit, web cast and tank and poison timings, defensive and web switch warnings."
+    },
+    "adventure": {
+      "url": "https://github.com/fooxytv/AdventureGuideClassic/blob/50ecf9d7aa15c14d4a6ebca8a7c67fe21d571686/data/Raids/forever/The_Barrow_Deeps.lua",
+      "read": "2026-12-23", "updated": null, "kind": "roster", "independentGroup": "adventure",
+      "locator": "Khalith, lines 60–80, primary NPC and encounter."
+    },
+    "khalith": {
+      "url": "https://nether.wowhead.com/tooltip/npc/259902?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "NPC record", "independentGroup": "wowhead"
+    },
+    "arrax": {
+      "url": "https://nether.wowhead.com/tooltip/npc/271308?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "NPC record", "independentGroup": "wowhead"
+    },
+    "hotfix": {
+      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281",
+      "read": "2026-12-23", "updated": "2026-12-18", "kind": "hotfixes", "independentGroup": "blizzard",
+      "locator": "Barrow Deeps, Khalith on December 10, 15 and 16. Venom escape and Gallows interaction fixed on the 15th. Slower Khalith, weaker Pierce, Blight and Arrax swings and lower health on the 16th."
+    },
+    "method": {
+      "url": "https://www.method.gg/wow-forever/raids/the-barrow-deeps/khalith-the-dreadspinner",
+      "read": "2026-12-23", "updated": "2026-12-11", "kind": "guide", "independentGroup": "method",
+      "locator": "Quick Strats and strategy including Fixate illustration, backup slow, retarget, poison dispels, Pierce and kill order."
+    },
+    "logs": {
+      "url": "https://talentsforever.com/raids/barrow-deeps/khalith-the-dreadspinner",
+      "read": "2026-12-23", "updated": "2026-12-19", "kind": "guide", "independentGroup": "shared-logs",
+      "locator": "Jobs, abilities and FAQ. Shares Rhapsody with Umbral and explicitly draws on Method for Fixate, kills and rescue."
+    },
+    "room": {
+      "url": "https://talentsforever.com/raids/barrow-deeps/khalith-the-dreadspinner/video",
+      "read": "2026-12-23", "updated": "2026-12-21", "kind": "reconstruction", "independentGroup": "shared-logs",
+      "locator": "Setup poster, 0:17–0:38 placements, 0:53–1:37 chase and rescue, 2:19–3:22 balancing and roles."
+    },
+    "umbral": {
+      "url": "https://umbralmarket.com/forever/guides/barrow-deeps/khalith-the-dreadspinner",
+      "read": "2026-12-23", "updated": "2026-12-23", "kind": "guide", "independentGroup": "shared-logs",
+      "locator": "December 22 correction after 26 kills and four wipes, roles, steps and abilities. Myer footage and Rhapsody logs."
+    },
+    "tavern": {
+      "url": "https://www.warcrafttavern.com/forever/guides/khalith-the-dreadspinner/",
+      "read": "2026-12-23", "updated": null, "kind": "guide", "independentGroup": "tavern",
+      "locator": "Group Composition and Abilities & Strategy on slow uptime, webbed perimeter, central cleave, mitigation and healing before poison removal."
+    },
+    "belgium": {
+      "url": "https://wowforever.be/guides/raids/barrow-deeps/",
+      "read": "2026-12-23", "updated": "2026-12-22", "kind": "guide", "independentGroup": "tavern",
+      "locator": "North of the fungal hollow. The Khalith strategy overlaps Warcraft Tavern closely, so grouped together."
+    },
+    "infinity": {
+      "url": "https://infinitysims.org/raid-guides/barrow-deeps/khalith-the-dreadspinner/",
+      "read": "2026-12-23", "updated": "2026-12-21", "kind": "guide", "independentGroup": "shared-logs",
+      "locator": "Abilities and Still unknown. Cites Umbral and DBM among others. Retained for conflicting claims only."
+    },
+    "wiki": {
+      "url": "https://warcraft.wiki.gg/wiki/Khalith_the_Dreadspinner",
+      "read": "2026-12-23", "updated": "2026-12-18", "kind": "spell descriptions", "independentGroup": "method",
+      "locator": "Paralyzing Venom stun. Other ability descriptions closely follow Method."
+    },
+    "satellite": {
+      "url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/barrow-deeps-satellite-map-wow-forever-1024x846.webp",
+      "read": "2026-12-23", "updated": null, "kind": "raid map", "independentGroup": "game-map",
+      "locator": "Rounded northern chamber at the top of the fungal section, connected on the south side."
+    },
+    "kill": {
+      "url": "https://www.youtube.com/watch?v=aetn61vldmE&t=785s",
+      "read": "2026-12-23", "updated": "2026-12-18", "kind": "kill footage", "independentGroup": "ahmpy",
+      "locator": "Ahmpy 13:05–15:36. Pull minimap shows rounded room and south approach. 13:33, 14:07, 14:33 and 15:01 show melee proximity and changing spider positions."
+    }
+  },
+  "evidence": {
+    "npcs.0.displayID": ["figures", "figure144154", "display144154"],
+    "npcs": ["dbm", "adventure", "khalith", "arrax"],
+    "npcs.1": ["dbm", "arrax"],
+    "encounterID": ["dbm", "adventure"],
+    "summary": ["method", "umbral"],
+    "art": ["satellite", "kill", "room", "belgium"],
+    "phases.0.when": ["dbm", "method", "kill"],
+    "phases.0.kills": ["method", "umbral", "tavern"],
+    "phases.0.positions": ["method", "room", "umbral", "kill", "tavern"],
+    "phases.0.spots.3": ["room"],
+    "phases.0.spots.4": ["room"],
+    "phases.0.spots.5": ["room"],
+    "phases.0.moves": ["method", "umbral"],
+    "phases.0.zones.0": ["method", "umbral", "tavern"],
+    "phases.0.zones.1": ["tavern", "logs", "kill"],
+    "abilities.Fixate": ["dbm", "umbral", "method", "hotfix"],
+    "abilities.Binding Webs": ["logs", "tavern", "infinity"],
+    "abilities.Paralyzing Venom": ["wiki", "hotfix", "infinity"],
+    "abilities.Coiled Gallows": ["dbm", "hotfix", "method", "umbral"],
+    "abilities.Dreadful Pierce": ["dbm", "method", "hotfix"],
+    "abilities.Ruinous Blight": ["dbm", "tavern", "hotfix", "umbral"],
+    "abilities.Life Mate": ["umbral", "infinity"],
+    "abilities.Enrage": ["method", "umbral"],
+    "abilities.Berserk": ["method", "umbral"]
+  },
+  "open": [
+    "Check portrait rendering in the live client. No verified display ID for Broodweaver Arrax. Use its model or initials.",
+    "Talents Forever illustrates the tank north with ranged and healers together south. Method shows the opposite facing and Infinity spreads the back line. The drawing uses the Talents setup as an example. The exact web boundary, light positions, loop direction and moving spider placement are illustrative.",
+    "Only Umbral explicitly says a fixated tank should move Arrax while maintaining threat. Talents includes tanks among targets yet advises keeping Arrax still. Keep her central by default, moving only to avoid capture.",
+    "Infinity reports shared health but also a wipe with one spider dead and the other high. Prefer Umbral's December 22 correction and Method's coordinated finish. Avoid relying on an exact enrage delay or a fixed kill order.",
+    "DBM observed an interrupted Gallows on escape. Blizzard corrected the case of breaking Venom then rapidly moving far away before Gallows on December 15. No guaranteed escape method is established. Break any completed cocoon. Khalith moves slower since December 16 but post-change guides still recommend continuous slows.",
+    "Infinity questions the named floor slow and Venom frequency. Talents and Warcraft Tavern agree the webbed perimeter slows movement. Avoid it without assuming a specific debuff or additional trap spawns."
+  ]
+}

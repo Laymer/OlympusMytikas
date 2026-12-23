@@ -3,6 +3,7 @@ forever-map
 rank-roster
 raid
 raid-readiness
+raid-guide
 bigbook-replay
 gear-privacy
 restricted-tables

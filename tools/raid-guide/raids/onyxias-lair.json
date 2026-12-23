@@ -1,0 +1,96 @@
+{
+  "id": "onyxias-lair",
+  "art": "onyxias-lair",
+  "name": "Onyxia's Lair",
+  "short": "Onyxia's Lair",
+  "size": 40,
+  "instanceID": 249,
+  "sort": 30,
+  "verified": "2026-12-23",
+  "build": 71619,
+  "entrances": [
+    {
+      "name": "Wyrmbog",
+      "zone": "Dustwallow Marsh",
+      "at": [52, 77],
+      "mapID": 1445,
+      "on": [0.1, 0.145],
+      "leads": "Warders",
+      "way": "Look for the dragon skull cave. Each raider needs a Drakefire Amulet.",
+      "alliance": "Fly to Theramore › ride southwest to the Wyrmbog.",
+      "horde": "Fly to Brackenwall Village › ride southeast to the Wyrmbog.",
+      "src": ["tavern", "manual", "marsh", "dungeon", "blizzard", "travel", "veins"]
+    }
+  ],
+  "sections": [
+    {
+      "name": "1 · Onyxia",
+      "order": "Only boss",
+      "bosses": ["onyxia"],
+      "gate": "Clear the Warders in the tunnel. Keep back for Fire Nova.",
+      "note": "Turn north at the bottom. Stay out of the egg caves on both sides."
+    }
+  ],
+  "bring": [
+    "Keep your Drakefire Amulet in your bags. You can leave it unequipped.",
+    "Alliance attunement starts with Helendis Riverhorn at Morgan's Vigil.",
+    "Horde attunement starts with Warlord Goretooth in Kargath.",
+    "Both chains require Drakkisath's blood from Upper Blackrock Spire.",
+    "Bring fire resistance. Assign Fear Ward and Tremor Totem for fears."
+  ],
+  "doors": [
+    {"id": "tunnel", "name": "Warders", "at": [0.275, 0.352]},
+    {"id": "west", "name": "Egg cave", "at": [0.553, 0.469]},
+    {"id": "east", "name": "Egg cave", "at": [0.883, 0.469]}
+  ],
+  "heads": {"onyxia": [0.718, 0.186]},
+  "badges": {"onyxia": "1"},
+  "sources": {
+    "dbm": {"url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Vanilla/VanillaOnyxia/Onyxia.lua", "read": "2026-12-23", "updated": null, "kind": "pull notes", "independentGroup": "dbm", "locator": "Zone and encounter registration, restricted branch distinguishes Warders and whelps."},
+    "dungeon": {"url": "https://github.com/KullThran/DungeonMaps/blob/main/DungeonMaps/Data/Entrances.lua#L21", "read": "2026-12-23", "updated": null, "kind": "client data", "independentGroup": "client", "locator": "Forever 71427, instance 249, outdoor map 1445. Nearby point 52.3, 76.2."},
+    "blizzard": {"url": "https://worldofwarcraft.blizzard.com/en-us/news/24303009", "read": "2026-12-23", "updated": "2026-10-20", "kind": "official overview", "independentGroup": "blizzard", "locator": "Raid Quick Facts, Face the Flames and Get Attuned. Both faction chains and personal inventory requirement."},
+    "hotfix": {"url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281", "read": "2026-12-23", "updated": "2026-12-18", "kind": "official hotfixes", "independentGroup": "blizzard", "locator": "December 16 health changes for Onyxia, Lair Guards and whelps. No route or entry change."},
+    "tavern": {"url": "https://www.warcrafttavern.com/forever/guides/onyxias-lair/", "read": "2026-12-23", "updated": "2026-12-17", "kind": "guide", "independentGroup": "tavern", "locator": "Location & Entrance screenshot, Attunement, Layout & Map, Trash Mobs and phase 3. Modified date from wp-json/wp/v2/guide/195451."},
+    "alliance": {"url": "https://www.warcrafttavern.com/forever/guides/onyxias-lair-attunement-alliance/", "read": "2026-12-23", "updated": "2026-12-08", "kind": "quest walkthrough", "independentGroup": "tavern", "locator": "Dragonkin Menace and Drakefire Amulet."},
+    "horde": {"url": "https://www.warcrafttavern.com/forever/guides/onyxias-lair-attunement-horde/", "read": "2026-12-23", "updated": "2026-12-08", "kind": "quest walkthrough", "independentGroup": "tavern", "locator": "Warlord's Command and Blood of the Black Dragon Champion."},
+    "marsh": {"url": "https://wowfdb.com/zones/dustwallow-marsh/map/", "read": "2026-12-23", "updated": "2026-11-27", "kind": "zone map", "independentGroup": "client", "locator": "Flight masters, Stonemaul Ruins and raid entrance. The entrance table differs from the map pin."},
+    "manual": {"url": "https://playermanual.com/games/world-of-warcraft/forever/dungeons-raids/onyxias-lair-raid-guide/", "read": "2026-12-23", "updated": "2026-12-10", "kind": "guide", "independentGroup": "client", "locator": "Wyrmbog approach, both ride directions, Stonemaul Ruins and cave mouth. Groups Icy Veins map and game-file locations together."},
+    "travel": {"url": "https://www.hotspawn.com/world-of-warcraft/news/wow-forever-raid-locations", "read": "2026-12-23", "updated": "2026-11-26", "kind": "travel guide", "independentGroup": "hotspawn", "locator": "How to get to Onyxia's Lair. Prerelease directions corroborated by the December 10 and 18 guides and the zone map."},
+    "veins": {"url": "https://www.icy-veins.com/wow-forever/onyxias-lair-overview/", "read": "2026-12-23", "updated": "2026-12-18", "kind": "guide", "independentGroup": "icyveins", "locator": "Sections 3 and 5, faction flights and single boss."},
+    "portal": {"url": "https://wowforeverraid.com/onyxias-lair", "read": "2026-12-23", "updated": "2026-12-17", "kind": "client data", "independentGroup": "client", "locator": "Where is Onyxia's Lair? Distinguishes the point of interest and portal from AreaPOI and AreaTrigger."},
+    "satellite": {"url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/onyxias-lair-satellite-map-wow-forever.webp", "read": "2026-12-23", "updated": null, "kind": "map", "independentGroup": "tavern", "locator": "Western switchback, lava crossings, south approach to egg caves, cracked floor."},
+    "plan": {"url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/onyxias-lair-map-wow-forever.webp", "read": "2026-12-23", "updated": null, "kind": "map", "independentGroup": "tavern", "locator": "Entrance spiral at northwest and boss skull in northern half of eastern chamber."},
+    "method": {"url": "https://www.method.gg/wow-forever/raids/onyxias-lair/onyxia", "read": "2026-12-23", "updated": "2026-12-10", "kind": "guide", "independentGroup": "method", "locator": "Introduction, ground positioning, whelp sides and Bellowing Roar."},
+    "dex": {"url": "https://raiddex.com/en/wow-forever/guides/onyxia-raid-guide", "read": "2026-12-23", "updated": "2026-12-10", "kind": "guide", "independentGroup": "raiddex", "locator": "Entry, fire resistance, side caves, fear counters and inventory FAQ."},
+    "umbral": {"url": "https://umbralmarket.com/forever/guides/onyxias-lair/onyxia", "read": "2026-12-23", "updated": "2026-12-22", "kind": "log review", "independentGroup": "umbral", "locator": "The fight step by step and Good to know about Onyxia. Two southern egg caves, tunnel Warders, Fire Nova, single boss."}
+  },
+  "evidence": {
+    "size": ["blizzard", "method", "tavern"],
+    "instanceID": ["dbm", "dungeon"],
+    "entrances.0.at": ["tavern", "dex", "portal", "marsh", "dungeon"],
+    "entrances.0.mapID": ["dungeon"],
+    "entrances.0.on": ["plan", "satellite"],
+    "entrances.0.way": ["tavern", "manual", "blizzard", "dex"],
+    "entrances.0.alliance": ["manual", "marsh", "travel", "veins"],
+    "entrances.0.horde": ["manual", "marsh", "travel", "veins"],
+    "art": ["satellite", "plan", "method", "umbral"],
+    "heads": ["plan", "method", "umbral"],
+    "sections": ["tavern", "method", "umbral", "plan"],
+    "sections.0.gate": ["tavern", "umbral", "manual"],
+    "sections.0.note": ["plan", "umbral", "dex"],
+    "doors": ["tavern", "satellite", "umbral", "dex"],
+    "bring": ["blizzard", "alliance", "horde", "method", "dex", "tavern"],
+    "bring.0": ["blizzard", "dex"],
+    "bring.1": ["blizzard", "alliance"],
+    "bring.2": ["blizzard", "horde"],
+    "bring.3": ["blizzard", "alliance", "horde"],
+    "bring.4": ["blizzard", "dex", "method", "umbral"]
+  },
+  "open": [
+    "The outdoor waypoint is the rounded Wyrmbog approach from Tavern, not a surveyed portal trigger. Dungeon Maps alone supplies UI map 1445 here. Its near point is 52.3,76.2. WoW Forever DB marks 52.3,76.1 but lists 52.9,77.7 for the entrance, matching RaidDex. The client trigger is reported at 52.9,78.2. Use the dragon skull to find the cave.",
+    "Flight point positions and directions agree, but several guides use shared client data. Use general bearings from Hotspawn, corroborated by the zone map and Player Manual. Only Player Manual explicitly suggests passing Stonemaul Ruins.",
+    "The two Tavern maps are one layout source for the entrance, loop, crossings, lava and northward final bend. Combat references corroborate the chamber, egg caves and boss area. The badge identifies the encounter, not an exact spawn. Warders and egg caves label areas rather than locked doors or exact individual spawns.",
+    "Blizzard starts Horde with Blood and Thunder before Warlord's Command. Tavern starts at Warlord's Command. Both send players to Goretooth in Kargath, so the guide names the NPC.",
+    "The December 16 health changes concern Onyxia and her adds. The tunnel Warders are distinct from Lair Guards. Umbral alone reports that Warders can respawn and join the fight after a delay."
+  ]
+}

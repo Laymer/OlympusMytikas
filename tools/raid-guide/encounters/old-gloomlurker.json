@@ -1,0 +1,176 @@
+{
+  "id": "old-gloomlurker",
+  "art": "old-gloomlurker",
+  "name": "Old Gloomlurker",
+  "aliases": [],
+  "raid": "hyjal-summit",
+  "encounterID": 3338,
+  "initials": "OG",
+  "npcs": [{"id": 250070, "name": "Old Gloomlurker", "displayID": 140148}],
+  "verified": "2026-12-23",
+  "build": 71619,
+  "summary": "MT enters first. Stay in the lake and send all DPS to each Horror wherever it spawns.",
+  "phases": [
+    {
+      "name": "Whole fight",
+      "when": "",
+      "kills": "A missed Horror drains the raid. Leaving the lake can reset the boss.",
+      "boss": {"at": [0.57, 0.325], "facing": 0},
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.57, 0.19]},
+        {"role": "tank", "tag": "OT", "at": [0.71, 0.305]},
+        {"role": "melee", "tag": "M", "at": [0.57, 0.417]},
+        {"role": "ranged", "tag": "R", "at": [0.47, 0.475]},
+        {"role": "healer", "tag": "H", "at": [0.66, 0.397]},
+        {"role": "healer", "tag": "H", "at": [0.65, 0.493]}
+      ],
+      "zones": [
+        {"n": 1, "kind": "go", "shape": "circle", "at": [0.57, 0.469], "r": 0.143, "labelAt": [0.57, 0.533]},
+        {"n": 2, "kind": "adds", "shape": "circle", "at": [0.415, 0.685], "r": 0.081, "labelAt": [0.415, 0.685]}
+      ],
+      "moves": [
+        {"role": "melee", "from": [0.51, 0.527], "to": [0.428, 0.618], "n": 2},
+        {"role": "ranged", "from": [0.446, 0.509], "to": [0.386, 0.615], "n": 2},
+        {"role": "healer", "from": [0.625, 0.526], "to": [0.478, 0.647], "n": 2}
+      ],
+      "lines": [
+        {"role": "all", "when": "Before pull", "do": "place raid markers around the lake for callouts.", "n": [2], "src": ["nerds", "room"]},
+        {"role": "all", "when": "In the mist", "do": "stack behind him and leave Foglurkers to the OT.", "n": [1], "src": ["nerds", "umbral", "talents"]},
+        {"role": "tank", "when": "Mournful Blow", "do": "MT braces against a tree before the knockback.", "src": ["blow", "nerds", "room", "umbral"]},
+        {"role": "tank", "do": "OT holds Foglurkers nearby and taunts if Blow costs MT aggro.", "src": ["nerds", "room"]},
+        {"role": "tank", "when": "Horror nearby", "do": "move the boss over 30 yards away to stop heals.", "n": [2], "src": ["nerds", "talents", "umbral", "fog"]},
+        {"role": "melee", "when": "Horror ping", "do": "run to it, kill it and get back behind the boss.", "n": [2, 1], "src": ["nerds", "talents", "kill"]},
+        {"role": "ranged", "when": "Beseech the Mists", "do": "ping the Horror and call the nearest marker.", "n": [2], "src": ["dbm", "beseech", "nerds", "umbral", "talents"]},
+        {"role": "ranged", "when": "Horror ping", "do": "run with melee, burn the Horror and stack again.", "n": [2, 1], "src": ["nerds", "umbral", "room", "kill"]},
+        {"role": "healer", "when": "Horror up", "do": "split into tank healers and a team that follows DPS.", "n": [1, 2], "src": ["nerds", "room", "umbral"]},
+        {"role": "healer", "do": "Group heal through Writhing Agony and top up after each Wail.", "src": ["dbm", "talents", "umbral", "nerds", "hotfix"]}
+      ]
+    }
+  ],
+  "abilities": {
+    "Unnerving Mist": "Wait for the tank to enter first. Keep the raid together in the lake so players remain visible. Leaving can reset combat.",
+    "Foglurker": "The off-tank picks up any Foglurkers early and holds them to one side within taunt range. DPS leave them alone.",
+    "Mournful Blow": "Brace against a tree before the instant knockback at about 35 seconds and every 35 seconds thereafter. The off-tank covers a lost target.",
+    "Beseech the Mists": "During the cast at about 30 seconds and every 44 seconds thereafter, spotters search for the new Horror. Ping the location and move all DPS with part of the healing team.",
+    "Writhing Agony": "Each living Horror channels raid damage every three seconds. Heal until DPS kill it, then regroup.",
+    "Renewing Fog": "When a Horror spawns within 30 yards it heals. Move the boss away from the stationary Horror.",
+    "Gruesome Wail": "Heal up the stack after each instant area hit. The first is about 16 to 19 seconds in. Later intervals vary."
+  },
+  "sources": {
+    "dbm": {
+      "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/HyjalSummit/OldGloomlurker.lua",
+      "read": "2026-12-23", "updated": null, "kind": "pull observations", "independentGroup": "dbm",
+      "locator": "Registration and three pulls. Horror 257495 spawns after the three-second cast. Wail and Blow timers are estimates."
+    },
+    "adventure": {
+      "url": "https://github.com/fooxytv/AdventureGuideClassic/blob/50ecf9d7aa15c14d4a6ebca8a7c67fe21d571686/data/Raids/forever/Hyjal_Summit.lua",
+      "read": "2026-12-23", "updated": null, "kind": "roster", "independentGroup": "adventure",
+      "locator": "Old Gloomlurker NPC list, lines 133-158."
+    },
+    "hotfix": {
+      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281",
+      "read": "2026-12-23", "updated": "2026-12-18", "kind": "official hotfixes", "independentGroup": "blizzard",
+      "locator": "Dec 10 and 16 Hyjal Summit. Reduced Horror health and Wail damage twice. Dec 16 also reduced melee and Blow damage and increased Agony interval to three seconds."
+    },
+    "nerds": {
+      "url": "https://mmonerds.com/guides/hyjal-summit-raid-guide-wow-forever/",
+      "read": "2026-12-23", "updated": "2026-12-10", "kind": "raid guide", "independentGroup": "mmonerds",
+      "locator": "Undergrove, Old Gloomlurker. Fallen tree, tight stack, OT on the side, conditional taunt, DPS and healer search team, boss relocation."
+    },
+    "talents": {
+      "url": "https://talentsforever.com/raids/hyjal-summit/old-gloomlurker",
+      "read": "2026-12-23", "updated": "2026-12-19", "kind": "kill analysis", "independentGroup": "forever-logs",
+      "locator": "By role, ability list and pull FAQ. Cites Umbral and shares GingiTV footage and Warcraft Logs."
+    },
+    "room": {
+      "url": "https://talentsforever.com/raids/hyjal-summit/old-gloomlurker/video",
+      "read": "2026-12-23", "updated": "2026-12-21", "kind": "reconstruction", "independentGroup": "forever-logs",
+      "locator": "Poster, shore approach at 0:28, north log at 0:45, Foglurker at 1:08, ping and healer split at 2:04, separation at 2:33 and taunt cover at 2:59."
+    },
+    "umbral": {
+      "url": "https://umbralmarket.com/forever/guides/hyjal-summit/old-gloomlurker",
+      "read": "2026-12-23", "updated": "2026-12-23", "kind": "kill analysis", "independentGroup": "forever-logs",
+      "locator": "Dec 22 review of 26 kills. Role instructions, abilities and change log, especially threat retention and stationary Horrors."
+    },
+    "byte": {
+      "url": "https://bytetavern.com/wow-forever-hyjal-summit-raid-guide/",
+      "read": "2026-12-23", "updated": "2026-12-20", "kind": "alternative strategy", "independentGroup": "conquest-capped",
+      "locator": "Undergrove, Old Gloomlurker. Attributes distant tanking, Wail avoidance and immediate taunt to Conquest Capped."
+    },
+    "map": {
+      "url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/hyjal-summit-satellite-map-wow-forever-1024x732.webp",
+      "read": "2026-12-23", "updated": null, "kind": "satellite map", "independentGroup": "warcraft-tavern",
+      "locator": "The brown lake at the top of the north path and its southwest approach."
+    },
+    "kill": {
+      "url": "https://www.youtube.com/watch?v=L1VzfUB7zlY",
+      "read": "2026-12-23", "updated": "2026-12-19", "kind": "kill footage", "independentGroup": "kreizo",
+      "locator": "12:45-13:10 approach and tree at waterline, 13:30 Foglurker, 14:20 Beseech, 14:30 and 15:10 Writhing Agony targets, returns at 14:40 and 15:20. Green portrait visible on boss target."
+    },
+    "beseech": {
+      "url": "https://nether.wowhead.com/tooltip/spell/1315307?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "spell tooltip", "independentGroup": "wowhead",
+      "locator": "Random spawn and three-second cast."
+    },
+    "blow": {
+      "url": "https://nether.wowhead.com/tooltip/spell/1306438?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "spell tooltip", "independentGroup": "wowhead",
+      "locator": "Instant knockback. Threat text conflicts with the latest kill analysis."
+    },
+    "fog": {
+      "url": "https://nether.wowhead.com/tooltip/spell/1289927?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "spell tooltip", "independentGroup": "wowhead",
+      "locator": "Proximity to the boss triggers healing. Range comes from the guides."
+    },
+    "npc": {
+      "url": "https://nether.wowhead.com/tooltip/npc/250070?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "NPC tooltip", "independentGroup": "wowhead",
+      "locator": "Old Gloomlurker, Elemental. Multiple map points."
+    },
+    "hyjal": {
+      "url": "https://hyjal.cc/dungeons/hyjal-summit",
+      "read": "2026-12-23", "updated": null, "kind": "roster", "independentGroup": "hyjal",
+      "locator": "bossDetails links Old Gloomlurker 250070 to the green portrait 140148.webp."
+    },
+    "display": {
+      "url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=1.60.1.71619&filter%5BID%5D=140148",
+      "read": "2026-12-23", "updated": null, "kind": "client data", "independentGroup": "client",
+      "locator": "Display 140148 uses model 16624 and textures 589866 and 589867."
+    },
+    "model": {
+      "url": "https://wago.tools/db2/CreatureModelData/csv?build=1.60.1.71619&filter%5BID%5D=16624",
+      "read": "2026-12-23", "updated": null, "kind": "client data", "independentGroup": "client",
+      "locator": "Model 16624 resolves to file 586057."
+    },
+    "listfile": {
+      "url": "https://github.com/wowdev/wow-listfile/releases/latest/download/community-listfile.csv",
+      "read": "2026-12-23", "updated": null, "kind": "file index", "independentGroup": "client",
+      "locator": "File 586057 is the Fog Creature model. Files 589866 and 589867 are its green textures."
+    }
+  },
+  "evidence": {
+    "summary": ["talents", "umbral", "nerds", "kill"],
+    "art": ["map", "kill", "room"],
+    "npcs": ["dbm", "adventure", "npc", "hyjal"],
+    "npcs.0.displayID": ["hyjal", "display", "model", "listfile", "kill"],
+    "encounterID": ["dbm"],
+    "phases.0.when": ["dbm", "umbral", "kill"],
+    "phases.0.kills": ["dbm", "talents", "umbral", "nerds", "byte"],
+    "phases.0.positions": ["nerds", "room", "kill", "umbral", "beseech"],
+    "abilities.Unnerving Mist": ["talents", "umbral", "byte", "nerds"],
+    "abilities.Foglurker": ["nerds", "room", "umbral", "kill"],
+    "abilities.Mournful Blow": ["dbm", "blow", "nerds", "talents", "umbral", "hotfix"],
+    "abilities.Beseech the Mists": ["dbm", "beseech", "room", "nerds", "umbral", "kill"],
+    "abilities.Writhing Agony": ["dbm", "hotfix", "talents", "umbral", "kill"],
+    "abilities.Renewing Fog": ["fog", "nerds", "room", "umbral"],
+    "abilities.Gruesome Wail": ["dbm", "hotfix", "nerds", "umbral"]
+  },
+  "open": [
+    "The satellite map supports the lake outline and approach. The north log specifically comes from Talents Forever. Kreizo shows a standing tree at the shore without a compass. Use any solid trunk in the water. Tree locations are approximate and the Horror circle is one example of a random spawn.",
+    "The Blow tooltip and earlier guides say threat clears. Umbral's Dec 22 review reports retained threat. Use a tree and taunt only on a target change. DBM confirms the timing but cannot settle threat.",
+    "ByteTavern recommends a distant Foglurker and outranging Wail. The later kill reviews favor a nearby OT and a close group because mist obscures players. DBM observes variable Wail intervals despite guide estimates of a fixed cadence.",
+    "Guides disagree on one or two healers staying with the tanks, a 15 or 20 second kill goal and when fast groups can skip Horrors. Keep healing with both groups and send all DPS to every Horror. DBM calls for a separate group without specifying its makeup.",
+    "Umbral pulls with the MT alone while Talents enters together behind the tanks. Both give the tank first contact. The exact reset boundary and which players trigger it remain unclear.",
+    "Display 140148 matches the Hyjal portrait number, green model and kill footage. Confirm the NPC association and portrait rendering in the live client."
+  ]
+}

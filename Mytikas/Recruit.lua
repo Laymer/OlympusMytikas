@@ -733,6 +733,7 @@ SLASH_MYTIKASOM2 = "/mytikas"
 SlashCmdList["MYTIKASOM"] = function(msg2)
 	if not OM.HasGuildAccess() then return false end
 	local cmd, rest = tostring(msg2 or ""):match("^%s*(%S*)%s*(.-)%s*$")
+	if cmd:lower() == "raid" then return OM.Show("raid") end
 	if cmd == "invite" or cmd == "ginvite" then
 		local inv = OM.Invite
 		if not inv then return end

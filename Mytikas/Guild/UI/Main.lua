@@ -25,6 +25,7 @@ local tabs = {}      -- {key, label, builder, button, panel, view}
 local byKey = {}
 local frame
 local current
+local openingGuide -- SelectTab will activate it once after the frame is visible
 local blizzardMode -- the player asked for Blizzard's own window (UI.ShowBlizzard) until it closes
 local placingHost  -- Guildy itself is moving Blizzard's window (its hooks ignore that)
 local hostGeometry -- Blizzard's window's anchors and size before Guildy moved it
@@ -390,18 +391,37 @@ local function DirectMode(on)
 end
 
 local function FitTabs()
-  local total, count = 0, 0
+  -- Reserve the measured label first. Scaling the entire chip proportionally
+  -- used to take more than the padding from the longest translated names.
+  local count, text, padding = 0, 0, 0
   for _, tab in ipairs(tabs) do
     if tab.button then
       local label = tab.button:GetFontString()
-      tab.ideal = tab.ideal or math.max(52, math.ceil(label and label:GetStringWidth() or 68) + 20)
-      total, count = total + tab.ideal, count + 1
+      if label and not tab.font then
+        local face, size, flags = label:GetFont()
+        if face and size then tab.font = { face, size, flags } end
+      end
+      if not tab.textWidth then
+        tab.textWidth = math.ceil(label and label:GetStringWidth() or 68)
+        tab.padding = math.max(20, 52 - tab.textWidth)
+      end
+      count, text, padding = count + 1, text + tab.textWidth, padding + tab.padding
     end
   end
-  if total == 0 then return end
-  local ratio = math.min(1, (frame:GetWidth() - 80 - count * 4) / total)
+  if count == 0 then return end
+  local available = frame:GetWidth() - 80 - count * 4
+  local scale = math.min(1, (available - count * 6) / math.max(1, text))
+  local space = math.min(1, math.max(0, available - count * 6 - text) / (padding - count * 6))
   for _, tab in ipairs(tabs) do
-    if tab.button then tab.button:SetWidth(math.floor(tab.ideal * ratio)) end
+    if tab.button then
+      local width = math.floor(tab.textWidth * scale + 6 + (tab.padding - 6) * space)
+      tab.button:SetWidth(width)
+      if tab.font and tab.scale ~= scale then
+        local font = tab.font
+        tab.button:GetFontString():SetFont(font[1], math.max(9, math.floor(font[2] * scale)), font[3])
+        tab.scale = scale
+      end
+    end
   end
 end
 
@@ -595,6 +615,7 @@ local function Build()
   end)
   -- (no sounds of its own: Blizzard's window plays its open and close sounds)
   frame:SetScript("OnHide", function()
+    if UI.raidShots then UI.StopShots() end
     if directMode then DirectMode(false) end
     if UI.HideOverlay then UI.HideOverlay() end
     if UI.HideOptions then UI.HideOptions() end -- the options are a window of their own (UI/Options.lua)
@@ -609,7 +630,7 @@ local function Build()
   end)
   frame:SetScript("OnShow", function()
     if not ns.HasGuildAccess() then frame:Hide() return end
-    if not page and current and current.view and current.view.OnShow then ns.SafeCall(current.view.OnShow, current.view) end
+    if not openingGuide and not page and current and current.view and current.view.OnShow then ns.SafeCall(current.view.OnShow, current.view) end
   end)
   UI.frame = frame
 end
@@ -666,6 +687,7 @@ end
 -- A page shown in the content area instead of a tab (the character page). It hides the current tab
 -- and remembers it; selecting any tab hides the page again.
 function UI.ShowPage(newPage)
+  if UI.raidShots then UI.StopShots() end
   if not ns.HasGuildAccess() then return end
   if not frame then UI.Show() end
   if page and page ~= newPage then page:Hide() end
@@ -684,6 +706,7 @@ function UI.Content()
 end
 
 function UI.SelectTab(key)
+  if UI.raidShots then UI.StopShots() end
   if not ns.HasGuildAccess() then return end
   if key ~= "mytikas" and key ~= "blacklist" and noGuild and byKey.communities and not (byKey[key] and byKey[key].side) then key = "communities" end
   local tab = byKey[key]
@@ -724,6 +747,34 @@ function UI.SelectTab(key)
   if UI.LinkUpForGamepad then UI.LinkUpForGamepad(tab.view) end
   -- (a hitch named this: the time went after all of Guildy's work for the tab, to the game or others)
   ns.Perf.Mark("tab " .. tostring(key) .. ": done")
+end
+
+-- A screenshot run temporarily displays the guide without activating either
+-- tab or changing the remembered selection. Keep the prior page alive.
+function UI.RaidPreview()
+  if not UI.raidShots and UI.IsShown() and ns.HasGuildAccess() and ns.GameRaidGuide.Supported() then
+    local guide = byKey.raidguide
+    if not guide.view then
+      guide.view = ns.Try(guide.builder, guide.panel)
+      if not guide.view then return end
+    end
+    local back, prior = current, page
+    if prior then prior:Hide() elseif back then back.panel:Hide() end
+    page, current = nil, guide
+    guide.panel:Show()
+    ns.Try(rawget(_G, "PanelTemplates_SetTab"), frame, guide.index)
+    return guide.view, function()
+      guide.panel:Hide()
+      current, page = back, prior
+      if not ns.HasGuildAccess() then return end
+      if prior then prior:Show() elseif back then back.panel:Show() end
+      ns.Try(rawget(_G, "PanelTemplates_SetTab"), frame, back and back.index or 0)
+    end
+  end
+end
+
+function UI.RaidPreviewVisible()
+  return not page and current == byKey.raidguide and current.panel:IsVisible()
 end
 
 function UI.Current()
@@ -1004,7 +1055,7 @@ end
 
 -- Fills Guildy's window when Blizzard's window shows: the tab or page of this session, the
 -- communities without a guild
-local function Open()
+local function Open(guide)
   if not ns.HasGuildAccess() then return end
   if not frame then Build() end
   if directMode then DirectMode(false) end
@@ -1014,6 +1065,14 @@ local function Open()
   end
   if returnTab then returnTab:Hide() end
   Embed()
+  if guide == true then
+    noGuild = not IsInGuild()
+    UpdateTitle()
+    LayoutTabs()
+    LinkTabsForGamepad()
+    frame:Show()
+    return
+  end
   if UI.Notes then ns.SafeCall(UI.Notes.Prepare) end
   UpdateTitle()
   UI.UpdateUnread()
@@ -1120,9 +1179,10 @@ function UI.OpenGuildTab(key)
     return
   end
   local host = Host()
+  openingGuide = key == "raidguide"
   if host and host:IsShown() and (blizzardMode or not UI.IsShown()) then
     blizzardMode = nil
-    Open()
+    Open(openingGuide)
   elseif not UI.IsShown() then
     if not frame then Build() end
     DirectMode(true)
@@ -1136,6 +1196,7 @@ function UI.OpenGuildTab(key)
     LinkTabsForGamepad()
     frame:Show()
   end
+  openingGuide = nil
   UI.SelectTab(key)
   return UI.TabView(key)
 end

@@ -96,6 +96,18 @@ GUILD TABS
   improve first. It is about gear only and leaves nobody out. Weights
   and item data: wowsims (MIT License, Guild/WOWSIMS-LICENSE.txt).
 
+- Raid Guide (/mytikas raid) opens the current Forever raid or your
+  last selection. Pick a boss on the map, then select phases yourself.
+  Highlight your role or point at a line to find its numbered area.
+  Gold numbers beside a call match places on the map. A call with
+  two numbers applies to both places. Red marks danger even when the
+  effect looks different in the game. Amber marks adds. Cyan shows
+  where to go. A ? means one source group supports the advice.
+  Tactics are in English. Controls use your chosen language.
+  /mytikas guide still opens Start here.
+  With the window open, /guildy shots raids captures the maps and
+  every phase. Use /guildy shots stop to cancel.
+
 MYTIKAS (GUILDY BUILT IN)
 -------------------------------
 - Mytikas is GuildY by conoar (GPL-3.0-or-later,
@@ -167,4 +179,4 @@ NOTES
   who have the addon (pins on the world map and minimap, expires after
   90 seconds). Off by default.
 
-- Mytikas 2.4.1
+- Mytikas 2.5.0

@@ -1,0 +1,169 @@
+{
+  "id": "amethrax",
+  "raid": "barrow-deeps",
+  "name": "Amethrax",
+  "aliases": [],
+  "initials": "AM",
+  "encounterID": 3484,
+  "npcs": [{"id": 259907, "name": "Amethrax", "displayID": 144670}],
+  "art": "amethrax",
+  "verified": "2026-12-23",
+  "build": 71619,
+  "summary": "Clear the room first, then pull him clockwise along the wall away from old crystals.",
+  "phases": [
+    {
+      "name": "Whole fight",
+      "when": "",
+      "kills": "Miss a taunt and the next Crystal Breaker can hit the raid.",
+      "boss": {"at": [0.665, 0.455], "facing": 90},
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.853, 0.455]},
+        {"role": "tank", "tag": "OT", "at": [0.615, 0.368]},
+        {"role": "melee", "tag": "M", "at": [0.552, 0.433]},
+        {"role": "ranged", "tag": "R", "at": [0.319, 0.459]},
+        {"role": "healer", "tag": "H", "at": [0.423, 0.459]}
+      ],
+      "zones": [
+        {"n": 1, "shape": "circle", "kind": "danger", "at": [0.545, 0.225], "r": 0.09},
+        {"n": 2, "shape": "circle", "kind": "go", "at": [0.696, 0.69], "r": 0.075},
+        {"n": 3, "shape": "cone", "kind": "danger", "at": [0.665, 0.455], "facing": 90, "r": 0.217, "arc": 60, "labelAt": [0.769, 0.477]}
+      ],
+      "moves": [
+        {"role": "all", "from": [0.671, 0.512], "to": [0.702, 0.612], "n": 2}
+      ],
+      "lines": [
+        {"role": "all", "when": "Attunement or Expulsion", "do": "follow him clear of the new crystal.", "n": [1, 2], "src": ["dbm", "method", "umbral", "belgium"]},
+        {"role": "all", "when": "Big crystals", "do": "get 25 yards clear before they burn in 4 sec.", "n": [1], "src": ["umbral"]},
+        {"role": "all", "when": "Crystal Breaker", "do": "hold damage until the new tank has him.", "n": [3], "src": ["umbral"]},
+        {"role": "tank", "when": "Crystal Breaker cast", "do": "back to wall, defensive up, solo the cone.", "n": [3], "src": ["dbm", "method", "belgium", "breaker"]},
+        {"role": "tank", "when": "After each Breaker", "do": "off-tank, taunt as threat resets.", "n": [3], "src": ["dbm", "method", "umbral"]},
+        {"role": "tank", "when": "Jagged Wounds", "do": "alternate hits to let the 15 sec debuff drop.", "n": [3], "src": ["hotfix", "wounds", "method", "umbral"]},
+        {"role": "melee", "do": "Stay behind him and dodge small crystals as they fly in.", "n": [2, 3], "src": ["belgium", "tavern"]},
+        {"role": "ranged", "do": "Stand 25–30 yards behind him, clear of small crystals.", "src": ["logs", "room", "umbral"]},
+        {"role": "healer", "when": "Geode Pulse", "do": "top the raid before each hit and heal the ticks.", "src": ["dbm", "method", "logs", "umbral"]},
+        {"role": "healer", "when": "Each Breaker", "do": "top the active tank before the hit.", "n": [3], "src": ["method", "room", "umbral"]}
+      ]
+    }
+  ],
+  "abilities": {
+    "Geode Pulse": "Healers cover the party for each blast and the five seconds of follow-up damage. Recover in the gap between casts.",
+    "Amethyst Attunement": "Dodge inward-moving shards and lead the boss along the wall to clear a new Unstable Amethyst before the next Breaker.",
+    "Crystal Breaker": "At cast start the active tank uses a defensive and takes the frontal knockback alone against a wall. Hold damage while the other tank taunts immediately on impact.",
+    "Jagged Wounds": "Take turns so the vulnerability expires before taking another Breaker. Allow for a third cast.",
+    "Amethyst Expulsion": "Small crystals scatter. Move the boss and raid along the same wall again as another large crystal forms.",
+    "Unstable Amethyst": "Leave each old boss position promptly and keep out of the persistent burn for the rest of the fight.",
+    "Amethyst Cleave": "Omitted. The ability is listed in game data but absent from the reviewed Talents Forever kill sample.",
+    "Crystal Revenants": "Clear nearby enemies before pulling. No confirmed scripted add wave or reliable target switch."
+  },
+  "sources": {
+    "figures": {"url": "https://umbralmarket.com/forever/explore/barrow-deeps/bosses.data?v=1796865455", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Match the boss or individual figure by name. The figure number selects the model metadata."},
+    "figure144670": {"url": "https://umbralmarket.com/forever/explore/_m/v1796866877/meta/npc/144670.json", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Amethrax. The _umbral record gives display 144670 on 1.60.1.71346."},
+    "display144670": {"url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=1.60.1.71619&filter%5BID%5D=144670", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "forever-db2", "locator": "CreatureDisplayInfo row 144670, model 17159, extra 0. Confirms the display exists in build 71619."},
+    "dbm": {
+      "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/BarrowDeeps/Amethrax.lua",
+      "read": "2026-12-23", "updated": null, "kind": "pull observations", "independentGroup": "dbm",
+      "locator": "Encounter registration, cast cycle from one pull, taunt and defensive warnings. First Breaker about seven seconds after Attunement."
+    },
+    "adventure": {
+      "url": "https://github.com/fooxytv/AdventureGuideClassic/blob/50ecf9d7aa15c14d4a6ebca8a7c67fe21d571686/data/Raids/forever/The_Barrow_Deeps.lua",
+      "read": "2026-12-23", "updated": null, "kind": "roster", "independentGroup": "adventure",
+      "locator": "Amethrax entry from line 104."
+    },
+    "npc": {
+      "url": "https://nether.wowhead.com/tooltip/npc/259907?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "NPC tooltip", "independentGroup": "game-map",
+      "locator": "Forever entry in zone 16871. Positions and name, no display ID."
+    },
+    "hotfix": {
+      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281",
+      "read": "2026-12-23", "updated": "2026-12-18", "kind": "hotfixes", "independentGroup": "blizzard",
+      "locator": "Barrow Deeps, December 10 and 16. Pulse reductions, health and damage adjustments, shorter Jagged Wounds and crowd control immunity for Crystal Revenants."
+    },
+    "wounds": {
+      "url": "https://nether.wowhead.com/tooltip/spell/1303673?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "spell tooltip", "independentGroup": "game-spells",
+      "locator": "Forever Jagged Wounds aura duration and vulnerability."
+    },
+    "breakerAngle": {
+      "url": "https://wago.tools/db2/SpellTargetRestrictions/csv?build=1.60.1.71619&filter%5BSpellID%5D=1322304",
+      "read": "2026-12-23", "updated": null, "kind": "spell data", "independentGroup": "forever-db2",
+      "locator": "SpellTargetRestrictions row 357085 for Crystal Breaker (1322304) lists ConeDegrees 45 on build 71619."
+    },
+    "breaker": {
+      "url": "https://nether.wowhead.com/tooltip/spell/1322304?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "spell tooltip", "independentGroup": "game-spells",
+      "locator": "Forever Crystal Breaker one-second cast, knockback and frontal shape."
+    },
+    "method": {
+      "url": "https://www.method.gg/wow-forever/raids/the-barrow-deeps/amethrax",
+      "read": "2026-12-23", "updated": "2026-12-17", "kind": "guide", "independentGroup": "method",
+      "locator": "Role quick reference, strategy diagram, threat reset and clockwise wall rotation."
+    },
+    "logs": {
+      "url": "https://talentsforever.com/raids/barrow-deeps/amethrax",
+      "read": "2026-12-23", "updated": "2026-12-19", "kind": "guide", "independentGroup": "shared-logs",
+      "locator": "Roles and post-hotfix kill analysis. Cites Method for taunts and clockwise movement, and Kesslive in common with Umbral."
+    },
+    "room": {
+      "url": "https://talentsforever.com/raids/barrow-deeps/amethrax/video",
+      "read": "2026-12-23", "updated": "2026-12-21", "kind": "reconstruction", "independentGroup": "shared-logs",
+      "locator": "Shimmering Cavern poster and setup 0:20–0:58, two wall moves 1:32 and 2:18, alternate tank strategy 2:57."
+    },
+    "umbral": {
+      "url": "https://umbralmarket.com/forever/guides/barrow-deeps/amethrax",
+      "read": "2026-12-23", "updated": "2026-12-23", "kind": "guide", "independentGroup": "shared-logs",
+      "locator": "December 22 analysis of 26 kills and nine wipes, role advice and burn radius. Also cites Rhapsody, Kesslive and Myer's raid."
+    },
+    "belgium": {
+      "url": "https://wowforever.be/guides/raids/barrow-deeps/",
+      "read": "2026-12-23", "updated": "2026-12-22", "kind": "guide", "independentGroup": "tavern-guide",
+      "locator": "Amethrax section. Closely matches Warcraft Tavern on preparation, shards and swaps."
+    },
+    "tavern": {
+      "url": "https://www.warcrafttavern.com/forever/guides/amethrax/",
+      "read": "2026-12-23", "updated": null, "kind": "guide", "independentGroup": "tavern-guide",
+      "locator": "Abilities and Strategy, especially inward crystal paths."
+    },
+    "satellite": {
+      "url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/barrow-deeps-satellite-map-wow-forever-1024x846.webp",
+      "read": "2026-12-23", "updated": null, "kind": "map", "independentGroup": "game-map",
+      "locator": "Purple cavern east of the ice. Two outcrops, western stonework and passages toward the northwest and southwest."
+    },
+    "kill": {
+      "url": "https://www.youtube.com/watch?v=aetn61vldmE&t=1347s",
+      "read": "2026-12-23", "updated": "2026-12-18", "kind": "kill footage", "independentGroup": "ahmpy",
+      "locator": "Ahmpy at 22:05–22:27 before pull, east rim 23:27–23:57, move south 24:27, adds 25:27 and end 26:22. Outcrops and west side on exit 27:10–27:45."
+    }
+  },
+  "evidence": {
+    "npcs.0.displayID": ["figures", "figure144670", "display144670"],
+    "npcs": ["dbm", "adventure", "npc"],
+    "encounterID": ["dbm", "adventure"],
+    "summary": ["belgium", "method", "kill", "umbral"],
+    "art": ["satellite", "kill", "room", "method"],
+    "phases.0.when": ["dbm", "method", "umbral"],
+    "phases.0.kills": ["method", "umbral", "breaker"],
+    "phases.0.positions": ["method", "kill", "room", "umbral", "satellite"],
+    "phases.0.zones.0": ["dbm", "method", "umbral"],
+    "phases.0.zones.1": ["method", "kill", "room"],
+    "phases.0.zones.2": ["breaker", "dbm", "method"],
+    "phases.0.zones.2.arc": ["breakerAngle"],
+    "abilities.Geode Pulse": ["dbm", "method", "umbral", "hotfix"],
+    "abilities.Amethyst Attunement": ["dbm", "tavern", "method", "umbral"],
+    "abilities.Crystal Breaker": ["breaker", "dbm", "method", "umbral"],
+    "abilities.Jagged Wounds": ["hotfix", "wounds", "method", "umbral"],
+    "abilities.Amethyst Expulsion": ["dbm", "method", "umbral"],
+    "abilities.Unstable Amethyst": ["dbm", "method", "umbral"],
+    "abilities.Amethyst Cleave": ["logs"],
+    "abilities.Crystal Revenants": ["hotfix", "logs", "kill", "tavern"]
+  },
+  "open": [
+    "Check portrait rendering in the live client.",
+    "The satellite map supplies the detailed north-up wall outline. The two outcrops and east-to-south route agree with kill footage. The numbered areas illustrate a previous drop, a next clear stretch and the frontal. Distances and drop locations are illustrative. Crystal Breaker has a 45-degree cone in build 71619. The red area rounds up to 60 degrees, the smallest supported arc, to show the full danger area.",
+    "Warcraft Tavern and WoWForever.be say to wait for stacks to expire before swapping. That risks losing threat. Taunt on every hit so the same tank takes alternate hits about 19 seconds apart. The December 16 change from 20 to 15 seconds supersedes early advice. Umbral reports a smaller vulnerability than the Forever aura and Method. Omit damage amounts.",
+    "Method gives three Breakers. DBM and Talents allow two. DBM saw two Geode Pulses on its pull. Umbral also reports a possible third Pulse. React to actual casts instead of counting. Umbral alone explicitly advises pausing damage during taunts.",
+    "DBM observed the first burn roughly four seconds after either long cast ends. Umbral alone gives a 25-yard radius. Leave on the cast and avoid old drops. The schematic circle is illustrative. Clockwise is one consistent route, not a required direction.",
+    "Only the shared Tavern account clearly describes damage in the path of incoming shards. Talents reports bursts at Pulse. Keep clear without relying on a particular shard damage trigger.",
+    "Ahmpy encounters adds late in the fight. Talents mentions possible immune Revenants, while Blizzard specifies crowd control immunity only. The footage does not establish a scripted spawn or immunity to damage."
+  ]
+}

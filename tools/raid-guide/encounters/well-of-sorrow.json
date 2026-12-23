@@ -1,0 +1,160 @@
+{
+  "id": "well-of-sorrow",
+  "raid": "barrow-deeps",
+  "name": "Well of Sorrow",
+  "aliases": [],
+  "initials": "WS",
+  "encounterID": 3483,
+  "npcs": [{"id": 259866, "name": "Well of Sorrow", "displayID": 144287}],
+  "art": "well-of-sorrow",
+  "verified": "2026-12-23",
+  "build": 71619,
+  "summary": "Use Power Overwhelming's haste to beat the 5-minute enrage. One player per green pool.",
+  "phases": [
+    {
+      "name": "Whole fight",
+      "when": "",
+      "kills": "If everyone leaves melee range, Violent Swell floods the raid.",
+      "boss": {"at": [0.65, 0.47], "facing": 270},
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.52, 0.47]},
+        {"role": "melee", "tag": "M", "at": [0.59, 0.335]},
+        {"role": "melee", "tag": "M", "at": [0.6, 0.595]},
+        {"role": "melee", "tag": "M", "at": [0.724, 0.587]},
+        {"role": "ranged", "tag": "R", "at": [0.37, 0.235]},
+        {"role": "ranged", "tag": "R", "at": [0.189, 0.47]},
+        {"role": "ranged", "tag": "R", "at": [0.351, 0.72]},
+        {"role": "ranged", "tag": "R", "at": [0.503, 0.762]},
+        {"role": "healer", "tag": "H", "at": [0.24, 0.33]},
+        {"role": "healer", "tag": "H", "at": [0.249, 0.62]}
+      ],
+      "zones": [
+        {"n": 1, "shape": "ring", "kind": "danger", "at": [0.189, 0.47], "r": 0.103, "labelAt": [0.051, 0.47]},
+        {"n": 2, "shape": "circle", "kind": "go", "at": [0.421, 0.337], "r": 0.055},
+        {"n": 2, "shape": "circle", "kind": "go", "at": [0.379, 0.47], "r": 0.055},
+        {"n": 2, "shape": "circle", "kind": "go", "at": [0.421, 0.603], "r": 0.055}
+      ],
+      "moves": [
+        {"role": "all", "from": [0.229, 0.47], "to": [0.34, 0.47], "n": 2}
+      ],
+      "lines": [
+        {"role": "all", "when": "Power Overwhelming", "do": "keep over 8 yards from everyone.", "n": [1], "src": ["method", "umbral", "be"]},
+        {"role": "all", "when": "Corrupted Tears", "do": "kill one at a time, 10 yards apart for pools.", "n": [2], "src": ["talents", "umbral"]},
+        {"role": "all", "when": "18–20 stacks or healer call", "do": "step in a green pool to clear.", "n": [2], "src": ["talents", "umbral"]},
+        {"role": "tank", "do": "Hold the rim and pick up all three Tears on spawn.", "n": [2], "src": ["method", "umbral", "room"]},
+        {"role": "tank", "when": "Tears up", "do": "use a defensive for Hydraulic Press.", "src": ["method"]},
+        {"role": "melee", "do": "Spread around the rim and keep one melee there at all times.", "src": ["umbral", "room", "kill"]},
+        {"role": "ranged", "do": "Fan out west of the Well and focus the marked Tear.", "n": [2], "src": ["room"]},
+        {"role": "healer", "do": "Spread west and call each carrier to a separate pool.", "n": [2], "src": ["room"]},
+        {"role": "healer", "when": "Hydraulic Press", "do": "heal the tank immediately.", "src": ["method", "umbral", "be"]},
+        {"role": "healer", "when": "Before Merciless Flood", "do": "top up the raid, high stacks first.", "src": ["method", "umbral", "dbm"]}
+      ]
+    }
+  ],
+  "abilities": {
+    "Power Overwhelming": "Three players gain haste and stacks that pulse around them. Leave a gap around every carrier, use the haste, then clear at high stacks or earlier on a healer call.",
+    "Summon Tears": "The tank gathers all three Corrupted Tears. Kill them at separate points so their pools do not overlap.",
+    "Fel Drenched": "Each dead Tear leaves a green pool for one carrier to walk into and reset their stacks.",
+    "Violent Swell": "Always leave someone in melee, including while the tank collects adds or clears.",
+    "Hydraulic Press": "Cover the instant tank hit with a defensive during add waves and direct healing after the hit.",
+    "Merciless Flood": "Heal everyone to full before the raid hit, especially people carrying high stacks.",
+    "Enrage": "Use the haste window for damage to finish before five minutes."
+  },
+  "sources": {
+    "dbm": {
+      "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/BarrowDeeps/WellofSorrow.lua",
+      "read": "2026-12-23", "updated": null, "kind": "pull observations", "independentGroup": "dbm",
+      "locator": "Encounter registration, four pulls, Flood detection, add warning and berserk timer."
+    },
+    "adventure": {
+      "url": "https://github.com/fooxytv/AdventureGuideClassic/blob/50ecf9d7aa15c14d4a6ebca8a7c67fe21d571686/data/Raids/forever/The_Barrow_Deeps.lua#L81-L102",
+      "read": "2026-12-23", "updated": null, "kind": "encounter list", "independentGroup": "adventure"
+    },
+    "wowhead": {
+      "url": "https://nether.wowhead.com/tooltip/npc/259866?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "NPC data", "independentGroup": "wowhead",
+      "locator": "Well of Sorrow, zone 16871 at 25.3, 31.3."
+    },
+    "alt": {
+      "url": "https://hyjal.cc/npc/272679/well-of-sorrow",
+      "read": "2026-12-23", "updated": null, "kind": "alternative NPC record", "independentGroup": "hyjal",
+      "locator": "Linked from Hyjal's Barrow Deeps loot listing."
+    },
+    "altTooltip": {
+      "url": "https://nether.wowhead.com/tooltip/npc/272679?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "alternative NPC record", "independentGroup": "wowhead",
+      "locator": "Same name, empty map."
+    },
+    "aura": {
+      "url": "https://www.wowhead.com/forever/spell=1293383/fel-drenched",
+      "read": "2026-12-23", "updated": null, "kind": "spell data", "independentGroup": "wowhead",
+      "locator": "Fel Drenched player aura, 30 seconds, cancels Power Overwhelming."
+    },
+    "hotfix": {
+      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281",
+      "read": "2026-12-23", "updated": "2026-12-19", "kind": "official hotfixes", "independentGroup": "blizzard",
+      "locator": "December 10 health and damage, 14 Clearcasting fix, 15 periodic damage, 16 longer enrage, lower Tear health, weaker Flood and Power. Checked through December 18."
+    },
+    "method": {
+      "url": "https://www.method.gg/wow-forever/raids/the-barrow-deeps/well-of-sorrow",
+      "read": "2026-12-23", "updated": "2026-12-17", "kind": "role guide", "independentGroup": "method",
+      "locator": "Celz, role quick strats and mechanics, especially tank mitigation with Tears and reusing haste."
+    },
+    "talents": {
+      "url": "https://talentsforever.com/raids/barrow-deeps/well-of-sorrow",
+      "read": "2026-12-23", "updated": "2026-12-19", "kind": "guide and log analysis", "independentGroup": "talents",
+      "locator": "Role guidance and clearing FAQ, logs including Hotted ATV Crash and Lowkey. Source notes give display 144287 for 259866 via Wowhead. Method-derived points counted through Method alone."
+    },
+    "room": {
+      "url": "https://talentsforever.com/raids/barrow-deeps/well-of-sorrow/video",
+      "read": "2026-12-23", "updated": "2026-12-21", "kind": "room reconstruction", "independentGroup": "talents",
+      "locator": "0:21–0:50 rim, healer and ranged fan west, three marks. 1:54–2:54 add order, pools, clear calls and melee coverage."
+    },
+    "umbral": {
+      "url": "https://umbralmarket.com/forever/guides/barrow-deeps/well-of-sorrow",
+      "read": "2026-12-23", "updated": "2026-12-23", "kind": "guide and log analysis", "independentGroup": "umbral",
+      "locator": "December 22 review using Rhapsody and Refuge, role assignments, wipe causes, clearing at about 20."
+    },
+    "be": {
+      "url": "https://wowforever.be/guides/raids/barrow-deeps/",
+      "read": "2026-12-23", "updated": "2026-12-22", "kind": "raid guide", "independentGroup": "nutri",
+      "locator": "Well of Sorrow section, three carriers, pulse, tank and raid hits, stepping in pools."
+    },
+    "kill": {
+      "url": "https://www.youtube.com/watch?v=aetn61vldmE&t=386s",
+      "read": "2026-12-23", "updated": null, "kind": "kill footage", "independentGroup": "ahmpy",
+      "locator": "6:25–6:36 minimap and raised rim, 6:52 boss, 7:22 green pool, 7:44 Tears and blue pulses, 8:06 and 8:34 separate pools, 8:56 finish."
+    },
+    "satellite": {
+      "url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/barrow-deeps-satellite-map-wow-forever-1024x846.webp",
+      "read": "2026-12-23", "updated": null, "kind": "overhead map", "independentGroup": "barrow-map",
+      "locator": "Western round stone platform with blue center in the fungal area, near image pixel 137,262."
+    }
+  },
+  "evidence": {
+    "encounterID": ["dbm", "adventure"],
+    "npcs": ["dbm", "adventure", "wowhead"],
+    "npcs.0.displayID": ["talents"],
+    "summary": ["method", "umbral", "hotfix"],
+    "art": ["satellite", "kill"],
+    "phases.0.when": ["dbm", "umbral", "kill"],
+    "phases.0.kills": ["method", "umbral"],
+    "phases.0.positions": ["room", "kill", "umbral"],
+    "phases.0.zones.0": ["method", "umbral"],
+    "phases.0.moves.0": ["method", "umbral"],
+    "abilities.Power Overwhelming": ["dbm", "method", "umbral", "hotfix"],
+    "abilities.Summon Tears": ["dbm", "method", "umbral"],
+    "abilities.Fel Drenched": ["aura", "method", "umbral"],
+    "abilities.Violent Swell": ["method", "umbral"],
+    "abilities.Hydraulic Press": ["dbm", "method", "umbral"],
+    "abilities.Merciless Flood": ["dbm", "method", "umbral"],
+    "abilities.Enrage": ["hotfix", "umbral", "method"]
+  },
+  "open": [
+    "Hyjal links 272679 and Wowhead has that second record without coordinates. Its purpose is unclear. DBM and Adventure Guide agree on combat NPC 259866 for 3483. Only Talents explicitly ties display 144287 to it, pending client portrait verification.",
+    "DBM infers a clear near a Tear death. Multiple guides and Fel Drenched support walking into the resulting pool. Umbral allows immediate reapplication but the player aura says 30 seconds of immunity. Do not rely on an immunity timer here.",
+    "Talents suggests about 18 stacks, Umbral about 20 and Method as long as healing holds. The range is guidance, with earlier healer calls. Healer-first versus highest-stack-first and holding stacks under 20% depend on the group.",
+    "DBM starts a four-minute berserk timer and Method still mentions four in its introduction to mechanics. The December 16 extension of 60 seconds and later strategy sections support five. Swell after deaths in DBM fits loss of melee coverage.",
+    "The map and kill establish the western platform, approaches and Well. Contours and edge stones are approximate. The west fan is one Talents setup, with tank facing chosen to match it. The ring marks an example carrier and the three green circles are planned kill sites, not fixed spawns. Method favors cleave but also warns against overlapping pools."
+  ]
+}

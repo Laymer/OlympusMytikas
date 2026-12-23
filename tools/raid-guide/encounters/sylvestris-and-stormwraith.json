@@ -1,0 +1,246 @@
+{
+  "id": "sylvestris-and-stormwraith",
+  "art": "sylvestris-and-stormwraith",
+  "name": "Sylvestris and Stormwraith",
+  "aliases": ["Sylvestris Dusksong", "Stormwraith"],
+  "raid": "hyjal-summit",
+  "encounterID": 3340,
+  "initials": "SS",
+  "npcs": [
+    {"id": 257638, "name": "Sylvestris Dusksong", "displayID": 140306},
+    {"id": 250071, "name": "Stormwraith"}
+  ],
+  "verified": "2026-12-23",
+  "build": 71619,
+  "summary": "Shared health. Hit Sylvestris, switch to Stormwraith at 80%, then cleave both at 60%.",
+  "phases": [
+    {
+      "name": "Sylvestris",
+      "when": "Pull",
+      "kills": "Ricochet chains through stacks. Staying in Rain of Arrows kills.",
+      "boss": {"npc": 257638, "label": "Archer", "at": [0.55,0.49], "facing": 90},
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.68,0.49]},
+        {"role": "tank", "tag": "OT", "at": [0.43,0.49]},
+        {"role": "melee", "tag": "M", "at": [0.48,0.38]},
+        {"role": "melee", "tag": "M", "at": [0.48,0.60]},
+        {"role": "ranged", "tag": "R", "at": [0.18,0.47]},
+        {"role": "ranged", "tag": "R", "at": [0.52,0.20]},
+        {"role": "ranged", "tag": "R", "at": [0.49,0.81]},
+        {"role": "healer", "tag": "H", "at": [0.31,0.42]},
+        {"role": "healer", "tag": "H", "at": [0.29,0.692]}
+      ],
+      "zones": [
+        {"n": 1, "kind": "danger", "shape": "circle", "at": [0.31,0.545], "r": 0.079, "labelAt": [0.34,0.535]}
+      ],
+      "moves": [{"role": "all", "from": [0.287,0.55], "to": [0.166,0.585], "n": 1}],
+      "lines": [
+        {"role": "all", "when": "Rain of Arrows", "do": "run off the patch and spread again.", "n": [1], "src": ["dbm","method","umbral"]},
+        {"role": "all", "do": "Mages and druids, divide up groups for later decurses.", "src": ["room","umbral"]},
+        {"role": "all", "when": "Elune's Grace on her", "do": "switch to Stormwraith.", "src": ["method","talents","nerds"]},
+        {"role": "tank", "do": "Face her toward the nest and pull her out of arrow rain.", "n": [1], "src": ["method","kill","room"]},
+        {"role": "tank", "when": "Charged Shot", "do": "use a defensive and run back after impact.", "src": ["talents","nerds","umbral"]},
+        {"role": "tank", "when": "Charged Shot hits", "do": "other tank, taunt as threat drops.", "src": ["umbral","tavern"]},
+        {"role": "melee", "do": "Split behind her at max reach to limit Ricochet chains.", "src": ["method","nerds"]},
+        {"role": "ranged", "do": "Stay behind her, over 10 yards apart for Ricochet.", "src": ["method","talents","umbral"]},
+        {"role": "healer", "do": "Stay over 10 yards apart and heal Ricochet in melee.", "src": ["method","talents","umbral"]},
+        {"role": "healer", "when": "Charged Shot", "do": "top the tank before it lands.", "src": ["talents","nerds"]}
+      ]
+    },
+    {
+      "name": "Stormwraith",
+      "when": "80%",
+      "kills": "Ruination can kill all five targets if the curses expire.",
+      "boss": {"npc": 250071, "label": "Bird", "at": [0.45,0.49], "facing": 90},
+      "spots": [
+        {"role": "tank", "tag": "OT", "at": [0.58,0.49]},
+        {"role": "melee", "tag": "M", "at": [0.38,0.38]},
+        {"role": "melee", "tag": "M", "at": [0.38,0.60]},
+        {"role": "ranged", "tag": "R", "at": [0.18,0.47]},
+        {"role": "ranged", "tag": "R", "at": [0.52,0.20]},
+        {"role": "ranged", "tag": "R", "at": [0.49,0.81]},
+        {"role": "healer", "tag": "H", "at": [0.31,0.51]},
+        {"role": "healer", "tag": "H", "at": [0.29,0.692]}
+      ],
+      "zones": [
+        {"n": 2, "kind": "danger", "shape": "circle", "at": [0.29,0.692], "r": 0.089, "labelAt": [0.36,0.746]}
+      ],
+      "lines": [
+        {"role": "all", "when": "She kneels", "do": "hit the bird until she mounts it.", "src": ["kill","tavern","umbral"]},
+        {"role": "all", "when": "Ruination", "do": "mages and druids clear all 5 curses in 15s.", "src": ["hotfix","umbral","talents","method"]},
+        {"role": "tank", "when": "Bird lands", "do": "OT takes it and faces it away from ranged.", "src": ["nerds","umbral","kill"]},
+        {"role": "tank", "when": "Storm Leap", "do": "let the bird come back to you.", "n": [2], "src": ["room"]},
+        {"role": "melee", "do": "Stay on opposite flanks at max reach for Storm Leap.", "n": [2], "src": ["method"]},
+        {"role": "ranged", "do": "Stay over 10 yards apart so Storm Leap hits one player.", "n": [2], "src": ["method","talents","tavern"]},
+        {"role": "healer", "do": "Stay over 10 yards apart and heal Storm Leap victims.", "n": [2], "src": ["method","talents"]},
+        {"role": "healer", "when": "Rupture", "do": "heal the tank through the bleed.", "src": ["umbral","talents","method"]},
+        {"role": "healer", "do": "Save healing cooldowns for the mount at 60%.", "src": ["room","umbral"]}
+      ]
+    },
+    {
+      "name": "Mounted",
+      "when": "60%",
+      "kills": "Uncleared curses and shots after Storm Leap kill players.",
+      "boss": {"npc": 257638, "label": "Archer", "at": [0.575,0.415], "facing": 90},
+      "others": [{"npc": 250071, "label": "Bird", "at": [0.575,0.55], "facing": 90}],
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.69,0.415]},
+        {"role": "tank", "tag": "OT", "at": [0.69,0.55]},
+        {"role": "melee", "tag": "M", "at": [0.48,0.41]},
+        {"role": "melee", "tag": "M", "at": [0.48,0.56]},
+        {"role": "ranged", "tag": "R", "at": [0.18,0.47]},
+        {"role": "ranged", "tag": "R", "at": [0.52,0.20]},
+        {"role": "ranged", "tag": "R", "at": [0.49,0.81]},
+        {"role": "healer", "tag": "H", "at": [0.31,0.42]},
+        {"role": "healer", "tag": "H", "at": [0.29,0.68]}
+      ],
+      "zones": [
+        {"n": 1, "kind": "danger", "shape": "circle", "at": [0.31,0.545], "r": 0.079, "labelAt": [0.34,0.535]},
+        {"n": 2, "kind": "danger", "shape": "circle", "at": [0.35,0.275], "r": 0.089, "labelAt": [0.31,0.27]},
+        {"n": 3, "kind": "danger", "shape": "ring", "at": [0.575,0.49], "r": 0.18, "labelAt": [0.66,0.65]}
+      ],
+      "moves": [
+        {"role": "all", "from": [0.287,0.55], "to": [0.166,0.585], "n": 1},
+        {"role": "ranged", "from": [0.374,0.244], "to": [0.421,0.154], "n": 2}
+      ],
+      "lines": [
+        {"role": "all", "when": "Rain of Arrows", "do": "run out and keep your spread.", "n": [1], "src": ["dbm","method","umbral"]},
+        {"role": "all", "when": "Ruination", "do": "mages and druids clear all 5 curses in 15s.", "src": ["hotfix","umbral","talents","method"]},
+        {"role": "all", "do": "Ranged and healers, spread 10+ yd outside the aura for Ricochet.", "n": [2,3], "src": ["method","talents","umbral"]},
+        {"role": "tank", "do": "MT takes her and OT takes bird, both clear of arrow rain.", "n": [1], "src": ["method","umbral"]},
+        {"role": "tank", "when": "Storm Leap", "do": "follow the pair and taunt her on landing.", "n": [2], "src": ["umbral"]},
+        {"role": "tank", "when": "Charged Shot", "do": "use a defensive and taunt her back on hit.", "src": ["umbral","room"]},
+        {"role": "melee", "do": "Follow tanks and cleave both from behind in Lightning Aura.", "n": [2,3], "src": ["umbral","method","kill"]},
+        {"role": "ranged", "when": "Storm Leap", "do": "move over 10 yards from the bird to dodge its aura.", "n": [2,3], "src": ["umbral","talents"]},
+        {"role": "healer", "do": "Use cooldowns for melee and heal Charged Shot and Rupture.", "n": [3], "src": ["room","method","nerds","umbral"]},
+        {"role": "healer", "when": "Storm Leap", "do": "heal players at the landing before her shots.", "n": [2], "src": ["umbral","room"]}
+      ]
+    }
+  ],
+  "abilities": {
+    "Everlasting Bond": "Shared health makes cleave useful once both take damage.",
+    "Elune's Grace": "Attack the archer first. When she kneels under Grace at 80%, take the bird. Cleave both when she mounts at 60%.",
+    "Ricochet": "Ranged and healers spread before the bounce. Split melee at maximum reach and cover them with heals.",
+    "Rain of Arrows": "Everyone leaves the struck ground immediately. Tanks also relocate the active bosses if the patch covers melee.",
+    "Charged Shot": "Tank mitigates and runs back after knockback. Healers top the target before impact. Recover threat on impact.",
+    "Storm Leap": "Stay spread before the instant splash and slow. Heal victims. On mounted landings tanks follow and recover the archer while ranged move out.",
+    "Rupture": "Heal Stormwraith's tank through the bleed while the bird is active.",
+    "Ruination": "Assign groups to mages and druids before pulling. From the bird's arrival clear all five curses within 15 seconds, every 30–35 seconds.",
+    "Lightning Aura": "From mounting, keep ranged and healers outside 10 yards. Use healing cooldowns for those in melee.",
+    "Shoot": "Cover the landing group after mounted leaps and regain the archer immediately."
+  },
+  "sources": {
+    "figures": {"url": "https://umbralmarket.com/forever/explore/hyjal-summit/bosses.data?v=1796866877", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Match the boss or individual figure by name. The figure number selects the model metadata."},
+    "figure140306": {"url": "https://umbralmarket.com/forever/explore/_m/v1796866877/meta/npc/140306.json", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Sylvestris Dusksong. The _umbral record gives display 140306 on 1.60.1.71346."},
+    "display140306": {"url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=1.60.1.71619&filter%5BID%5D=140306", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "forever-db2", "locator": "CreatureDisplayInfo row 140306, model 18310, extra 163440. Confirms the display exists in build 71619."},
+    "dbm": {
+      "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/HyjalSummit/SylvestrisandStormwraith.lua",
+      "kind": "pull observations", "read": "2026-12-23", "updated": null, "independentGroup": "dbm",
+      "locator": "Encounter and zone IDs, one pull, cast lengths, instant attacks and Rain damage."
+    },
+    "adventure": {
+      "url": "https://github.com/fooxytv/AdventureGuideClassic/blob/50ecf9d7aa15c14d4a6ebca8a7c67fe21d571686/data/Raids/forever/Hyjal_Summit.lua",
+      "kind": "raid roster", "read": "2026-12-23", "updated": null, "independentGroup": "adventure",
+      "locator": "Sylvestris Dusksong, encounter 3340 and NPC 257638."
+    },
+    "archer": {
+      "url": "https://nether.wowhead.com/tooltip/npc/257638?dataEnv=16&locale=0",
+      "kind": "Forever NPC tooltip", "read": "2026-12-23", "updated": null, "independentGroup": "wowhead",
+      "locator": "Sylvestris Dusksong, zone 16597."
+    },
+    "bird": {
+      "url": "https://nether.wowhead.com/tooltip/npc/250071?dataEnv=16&locale=0",
+      "kind": "Forever NPC tooltip", "read": "2026-12-23", "updated": null, "independentGroup": "wowhead",
+      "locator": "Stormwraith, beast."
+    },
+    "zephras": {
+      "url": "https://zephras.com/forever/enUS/npc/250071/",
+      "kind": "NPC and log data", "read": "2026-12-23", "updated": null, "independentGroup": "logs",
+      "locator": "Stormwraith, Hyjal Summit, NPC ID and abilities on seven kills."
+    },
+    "hotfix": {
+      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281",
+      "kind": "official hotfixes", "read": "2026-12-23", "updated": "2026-12-18", "independentGroup": "blizzard",
+      "locator": "December 16, Hyjal Summit, Sylvestris Dusksong. Five Ruination targets, 15 seconds, 30–35 second recast."
+    },
+    "method": {
+      "url": "https://www.method.gg/wow-forever/raids/hyjal-summit/sylvestris-dusksong",
+      "kind": "raid guide", "read": "2026-12-23", "updated": "2026-12-13", "independentGroup": "method",
+      "locator": "Jurdi, role instructions and three phase strategies including positioning diagrams."
+    },
+    "talents": {
+      "url": "https://talentsforever.com/raids/hyjal-summit/sylvestris-dusksong",
+      "kind": "raid guide", "read": "2026-12-23", "updated": "2026-12-19", "independentGroup": "logs",
+      "locator": "Post-hotfix pull sample, role and mechanics sections. Cites Umbral Market, Naowh footage and shared logs."
+    },
+    "room": {
+      "url": "https://talentsforever.com/raids/hyjal-summit/sylvestris-dusksong/video",
+      "kind": "reconstruction", "read": "2026-12-23", "updated": "2026-12-21", "independentGroup": "logs",
+      "locator": "Poster, transcript 0:15–0:38 setup, 1:40–2:18 kneel and return, 2:37–3:52 mounted positions."
+    },
+    "umbral": {
+      "url": "https://umbralmarket.com/forever/guides/hyjal-summit/sylvestris-dusksong",
+      "kind": "raid guide", "read": "2026-12-23", "updated": "2026-12-23", "independentGroup": "logs",
+      "locator": "December 22 review of 26 kills. Threat, movement, damage combinations and ability table."
+    },
+    "nerds": {
+      "url": "https://mmonerds.com/guides/hyjal-summit-raid-guide-wow-forever/",
+      "kind": "raid guide", "read": "2026-12-23", "updated": "2026-12-10", "independentGroup": "nerds",
+      "locator": "Sylvestris Dusksong card under Verdant Labyrinth. Role notes only, early transition estimates superseded."
+    },
+    "tavern": {
+      "url": "https://www.warcrafttavern.com/forever/guides/sylvestris-dusksong/",
+      "kind": "raid guide", "read": "2026-12-23", "updated": null, "independentGroup": "tavern",
+      "locator": "Abilities and Strategy, kneel, mount and backup tank after knockback."
+    },
+    "map": {
+      "url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/hyjal-summit-satellite-map-wow-forever-1024x732.webp",
+      "kind": "raid map", "read": "2026-12-23", "updated": null, "independentGroup": "tavern",
+      "locator": "Far east of Verdant Labyrinth, pale clearing beyond causeway and round nest on east side."
+    },
+    "kill": {
+      "url": "https://www.youtube.com/watch?v=L1VzfUB7zlY",
+      "kind": "kill footage", "read": "2026-12-23", "updated": "2026-12-19", "independentGroup": "kreizo",
+      "locator": "Kreizo 9:05–12:39. Nest and columns 9:05, kneel 9:50–9:52, movement 10:19–10:23, mount 10:34–10:38, mounted leaps 10:54–10:58 and 11:13–11:18."
+    }
+  },
+  "evidence": {
+    "npcs.0.displayID": ["figures", "figure140306", "display140306"],
+    "encounterID": ["dbm","adventure"],
+    "npcs": ["adventure","archer","bird","zephras"],
+    "npcs.0": ["archer","adventure"],
+    "npcs.1": ["bird","zephras"],
+    "summary": ["method","kill","umbral"],
+    "art": ["map","kill","room"],
+    "phases.0.when": ["dbm","kill","method"],
+    "phases.0.kills": ["dbm","nerds","umbral"],
+    "phases.0.positions": ["method","room","kill"],
+    "phases.1.when": ["kill","method","umbral"],
+    "phases.1.kills": ["hotfix","umbral","nerds"],
+    "phases.1.positions": ["method","room","kill","nerds"],
+    "phases.2.when": ["kill","method","umbral"],
+    "phases.2.kills": ["nerds","umbral","room"],
+    "phases.2.positions": ["method","room","kill","umbral"],
+    "abilities.Everlasting Bond": ["umbral","tavern","method"],
+    "abilities.Elune's Grace": ["dbm","method","talents"],
+    "abilities.Ricochet": ["dbm","method","talents"],
+    "abilities.Rain of Arrows": ["dbm","method","umbral"],
+    "abilities.Charged Shot": ["dbm","umbral","nerds","tavern"],
+    "abilities.Storm Leap": ["dbm","umbral","kill","method"],
+    "abilities.Rupture": ["dbm","umbral","method"],
+    "abilities.Ruination": ["dbm","hotfix","umbral","method"],
+    "abilities.Lightning Aura": ["method","umbral","zephras"],
+    "abilities.Shoot": ["umbral","room"]
+  },
+  "open": [
+    "Check portrait rendering in the live client. No verified display ID for Stormwraith. Use its model or initials.",
+    "The satellite gives the west approach and east nest. The kill shows the open rim and columns. Contours, column spacing, example landing and Rain patches are schematic. Mounted heads are offset to show both targets on the same mount.",
+    "MMONerds gives 75/50 and DBM observed roughly 79/55 on one pull without establishing a trigger. The kneel and mount in Kreizo support Method and the revised Umbral 80/60 thresholds.",
+    "December 16 hotfix supersedes Method's inconsistent curse counts and short duration and Zephras's older recast estimate. Talents and Umbral share log qckp28KxvbjN3FRr fight 66 and Naowh footage. Both repeat Blizzard for curse values.",
+    "DBM saw Ricochet hops of about 13 yards on one pull. Guides advise 10–11 yards. Leave extra room when possible. Method's split flanks and MMONerds' loose arc limit clustering compared with Talents' melee pack.",
+    "Method calls for a taunt during Charged Shot and swapping bosses. Umbral's later analysis favors taunting on impact and allows the archer tank to reclaim her when mounted. The kill view cannot establish exact taunt timing.",
+    "Method suggests swapping after two or three Ruptures. Umbral reports the bleed normally ends between applications. Keep the tank healed. DBM and Zephras place Rupture on Stormwraith despite Tavern assigning it to the archer. For Lightning Aura prefer Method and the log guides over Tavern's player debuff description.",
+    "Talents says the unmounted bird returns to its tank, consistent with the brief displacement in Kreizo. Umbral advises following on leaps, especially when mounted and firing on nearby players. Exact threat behavior at each landing is uncertain.",
+    "Talents mentions Rain on melee from 80%. Method and Umbral describe the archer as inactive during the bird phase. No confirmed new Rain cast during that interval. Still leave any existing patch."
+  ]
+}

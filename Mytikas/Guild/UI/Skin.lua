@@ -337,7 +337,9 @@ local function OlyTabPaint(tab)
       self.OlyBar:SetColorTexture(mode.heading[1], mode.heading[2], mode.heading[3], 1)
     end
     if label then
-      if W and W.OLY_BOLD then
+      -- Selawik lacks Cyrillic and Hangul. Retain the client font on those tabs.
+      local locale = ns.Locale and ns.Locale.current
+      if W and W.OLY_BOLD and locale ~= "koKR" and locale ~= "ruRU" and locale ~= "ukUA" then
         local s = select(2, label:GetFont())
         pcall(label.SetFont, label, W.OLY_BOLD, s or 10)
       end

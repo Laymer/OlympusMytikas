@@ -1,0 +1,29 @@
+{
+  "id": "barrow-deeps", "name": "The Barrow Deeps", "short": "Barrow Deeps", "size": 10, "instanceID": 3052, "art": "barrow-deeps",
+  "entrances": [
+    {"name": "Mount Hyjal", "zone": "Mount Hyjal", "at": [70, 62], "leads": "Khalith's mushroom hollow", "way": "Everlook › Darkwhisper Gorge › Mount Hyjal", "on": [0.1, 0.12], "src": ["tavern", "wfbe", "bald"]},
+    {"name": "Winterspring", "zone": "Winterspring", "at": [51, 47], "leads": "Chillhowl's frozen cavern", "way": "Everlook › Lake Kel'Theril › ruins on its south side", "on": [0.27, 0.57], "src": ["tavern", "wfbe"]},
+    {"name": "Blackmaw Hold", "zone": "Azshara", "at": null, "leads": "the root tunnels, Elder Tangleclaw", "way": "Blackmaw Hold › past its last boss, Varrox Bleakhoof", "on": [0.16, 0.88], "src": ["tavern", "wfbe"]}
+  ],
+  "sections": [
+    {"name": "First five", "order": "any", "bosses": ["chillhowl", "elder-tangleclaw", "khalith", "amethrax", "well-of-sorrow"], "note": "each drops one shard"},
+    {"name": "Vord'anaar Prison", "order": "Sonya last", "gate": "Wardens' door: one raider needs the Brooch of the Wardens", "bosses": ["ravus-and-darlissa", "dellynar-songwood", "sonya-darkhallow"]},
+    {"name": "Umbrinoth", "order": "last", "bosses": ["umbrinoth"], "note": "hidden, behind Sonya"}
+  ],
+  "heads": {
+    "khalith": [0.17, 0.19], "chillhowl": [0.38, 0.51], "amethrax": [0.53, 0.6],
+    "elder-tangleclaw": [0.29, 0.84], "well-of-sorrow": null, "ravus-and-darlissa": [0.81, 0.42],
+    "dellynar-songwood": [0.81, 0.55], "sonya-darkhallow": [0.81, 0.68], "umbrinoth": [0.81, 0.79]
+  },
+  "bring": ["2 tanks · 2-3 healers · 5-6 damage", "One player loots all five shards for the Brooch", "That player needs Honored with The Watchers"],
+  "sources": {
+    "tavern": {"url": "https://www.warcrafttavern.com/forever/guides/barrow-deeps/", "read": "2026-12-23"},
+    "wfbe": {"url": "https://wowforever.be/guides/raids/barrow-deeps/", "read": "2026-12-23", "updated": "2026-12-21"},
+    "bald": {"url": "https://bald.gg/wow-forever/blog/wow-forever-hyjal-summit-raid-guide", "read": "2026-12-23"}
+  },
+  "open": [
+    "Well of Sorrow: no source gives its place on the map.",
+    "Prison order: Tavern lists Del'lynar first, wowforever.be lists Ravus and Darlissa first.",
+    "Azshara entrance to Blackmaw Hold: one guide gives 38.7, 33.4; needs a second source."
+  ]
+}

@@ -1,0 +1,266 @@
+{
+  "id": "sonya-darkhallow",
+  "art": "sonya-darkhallow",
+  "name": "Sonya Darkhallow",
+  "raid": "barrow-deeps",
+  "aliases": ["The Fallen Warden", "The Iron Raven"],
+  "initials": "SD",
+  "verified": "2026-12-23",
+  "build": 71619,
+  "encounterID": 3490,
+  "npcs": [
+    {"name": "Sonya Darkhallow", "id": 259912, "displayID": 142071},
+    {"name": "Avatar of Vengeance", "id": 261108}
+  ],
+  "summary": "Trade tanks after Shadow Strike, dodge three Barrages per darkness, then kill the Avatar.",
+  "phases": [
+    {
+      "name": "Light",
+      "when": "Pull and returns",
+      "kills": "A late taunt leaves the tank taking hits with almost no armor.",
+      "boss": {"at": [0.735, 0.435], "facing": 90},
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.864, 0.435]},
+        {"role": "tank", "tag": "OT", "at": [0.748, 0.532]},
+        {"role": "melee", "tag": "M", "at": [0.65, 0.509]},
+        {"role": "ranged", "tag": "R", "at": [0.554, 0.245]},
+        {"role": "ranged", "tag": "R", "at": [0.452, 0.474]},
+        {"role": "healer", "tag": "H", "at": [0.548, 0.66]},
+        {"role": "healer", "tag": "H", "at": [0.342, 0.311]}
+      ],
+      "zones": [
+        {"shape": "circle", "kind": "danger", "n": 1, "at": [0.554, 0.245], "r": 0.115, "labelAt": [0.554, 0.153]},
+        {"shape": "circle", "kind": "go", "n": 2, "at": [0.29, 0.563], "r": 0.079}
+      ],
+      "moves": [{"role": "all", "from": [0.505, 0.65], "to": [0.331, 0.58], "n": 2}],
+      "lines": [
+        {"role": "all", "when": "Mark of the Raven", "do": "kite the blue beam away until it fades.", "n": [2], "src": ["method", "logs", "kill", "umbral"]},
+        {"role": "all", "when": "After darkness", "do": "watch for one beam, then two after 50%.", "n": [2], "src": ["method", "logs", "kill"]},
+        {"role": "all", "when": "Before 25%", "do": "save damage cooldowns for the Avatar.", "src": ["method", "umbral", "belgium"]},
+        {"role": "tank", "when": "Forceful Kick", "do": "stand just off a clear wall, back to it.", "src": ["method", "logs", "dbm", "umbral"]},
+        {"role": "tank", "when": "Shadow Strike lands", "do": "other tank, taunt immediately.", "src": ["method", "logs"]},
+        {"role": "melee", "do": "Hit her flank and leave the wall clear for tanks.", "src": ["logs", "room", "classic"]},
+        {"role": "ranged", "when": "Before Fan of Knives", "do": "spread over 10 yards so only one gets hit.", "n": [1], "src": ["logs", "umbral", "fan", "method"]},
+        {"role": "healer", "do": "Spread over 10 yards and heal knife bleeds and Strikes.", "n": [1], "src": ["method", "logs", "fan"]},
+        {"role": "healer", "when": "Before 75%, 50% and 25%", "do": "top up everyone for darkness.", "src": ["logs", "umbral"]}
+      ]
+    },
+    {
+      "name": "Dark",
+      "when": "75%, 50%, 25%",
+      "kills": "One purple trap can root the stack inside Shadow Barrage.",
+      "boss": {"at": [0.828, 0.468], "facing": 270},
+      "spots": [
+        {"role": "tank", "tag": "T", "at": [0.39, 0.152]},
+        {"role": "melee", "tag": "M", "at": [0.48, 0.152]},
+        {"role": "ranged", "tag": "R", "at": [0.39, 0.242]},
+        {"role": "healer", "tag": "H", "at": [0.48, 0.242]}
+      ],
+      "zones": [
+        {"shape": "circle", "kind": "danger", "n": 1, "at": [0.828, 0.468], "r": 0.098, "labelAt": [0.771, 0.536]},
+        {"shape": "circle", "kind": "danger", "n": 2, "at": [0.782, 0.302], "r": 0.103, "labelAt": [0.836, 0.27]},
+        {"shape": "circle", "kind": "danger", "n": 3, "at": [0.651, 0.185], "r": 0.103, "labelAt": [0.673, 0.127]},
+        {"shape": "circle", "kind": "go", "n": 4, "at": [0.435, 0.197], "r": 0.105, "labelAt": [0.315, 0.195]}
+      ],
+      "moves": [
+        {"role": "all", "from": [0.817, 0.422], "to": [0.787, 0.309], "n": 2},
+        {"role": "all", "from": [0.765, 0.287], "to": [0.661, 0.196], "n": 3},
+        {"role": "all", "from": [0.637, 0.182], "to": [0.522, 0.188], "n": 4}
+      ],
+      "lines": [
+        {"role": "all", "when": "Enveloping Shadows", "do": "stack on a tank at a fresh stretch of wall.", "n": [1], "src": ["method", "logs", "umbral"]},
+        {"role": "all", "when": "Each of 3 blinks", "do": "run over 10 yards along the rim and restack.", "n": [1, 2, 3, 4], "src": ["method", "dbm", "room", "umbral", "classic"]},
+        {"role": "all", "when": "Purple runes", "do": "dodge the traps and break roots fast.", "src": ["method", "logs", "umbral", "kill"]},
+        {"role": "tank", "do": "Bait each Barrage on the rim and leave its pool behind.", "n": [1, 2, 3], "src": ["method", "room", "logs"]},
+        {"role": "tank", "when": "Light returns", "do": "take her at a clear wall for Kick.", "n": [4], "src": ["method", "logs", "umbral"]},
+        {"role": "melee", "when": "She appears", "do": "run immediately, even if the group hesitates.", "n": [1, 2, 3], "src": ["method", "classic"]},
+        {"role": "ranged", "do": "Restack after each dodge and spread when light returns.", "n": [4], "src": ["method", "room", "umbral"]},
+        {"role": "healer", "when": "Deepening Shadows", "do": "heal the raid on the move for 22 sec.", "n": [4], "src": ["dbm", "logs", "umbral", "method"]},
+        {"role": "healer", "do": "Keep a cooldown for the Avatar after the third darkness.", "src": ["room", "umbral"]}
+      ]
+    },
+    {
+      "name": "Avatar",
+      "when": "After 3rd dark",
+      "kills": "A slow Avatar kill lets Shadow Spheres overwhelm the healers.",
+      "boss": {"at": [0.46, 0.615], "facing": 180},
+      "others": [{"npc": 261108, "label": "Avatar", "at": [0.57, 0.615], "facing": 180}],
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.46, 0.748]},
+        {"role": "tank", "tag": "OT", "at": [0.57, 0.748]},
+        {"role": "melee", "tag": "M", "at": [0.66, 0.574]},
+        {"role": "ranged", "tag": "R", "at": [0.36, 0.392]},
+        {"role": "ranged", "tag": "R", "at": [0.719, 0.383]},
+        {"role": "healer", "tag": "H", "at": [0.537, 0.307]}
+      ],
+      "zones": [
+        {"shape": "circle", "kind": "danger", "n": 1, "at": [0.828, 0.468], "r": 0.075},
+        {"shape": "circle", "kind": "danger", "n": 1, "at": [0.475, 0.159], "r": 0.075},
+        {"shape": "circle", "kind": "danger", "n": 1, "at": [0.208, 0.307], "r": 0.075},
+        {"shape": "circle", "kind": "go", "n": 2, "at": [0.303, 0.577], "r": 0.078},
+        {"shape": "circle", "kind": "adds", "n": 3, "at": [0.57, 0.615], "r": 0.085, "labelAt": [0.641, 0.665]}
+      ],
+      "moves": [{"role": "all", "from": [0.344, 0.427], "to": [0.32, 0.532], "n": 2}],
+      "lines": [
+        {"role": "all", "when": "Raven beams", "do": "kite clear of players and old pools.", "n": [1, 2], "src": ["method", "logs", "kill"]},
+        {"role": "all", "when": "Avatar spawns", "do": "burst it now and ignore the spirits.", "n": [3], "src": ["method", "logs", "umbral", "belgium"]},
+        {"role": "all", "when": "Avatar dies", "do": "burn Sonya as Assimilate stuns her.", "n": [3], "src": ["logs", "umbral"]},
+        {"role": "tank", "do": "Hold both side by side with your backs to the rail for Kick.", "n": [3], "src": ["method", "logs", "room"]},
+        {"role": "tank", "when": "Spawn", "do": "off-tank, pick up the Avatar.", "n": [3], "src": ["method", "logs", "umbral"]},
+        {"role": "tank", "when": "Shadow Strike", "do": "swap targets on hit, then keep trading Sonya.", "n": [3], "src": ["method", "classic"]},
+        {"role": "melee", "when": "After taunt", "do": "stun the Avatar and keep hitting it.", "n": [3], "src": ["room", "logs"]},
+        {"role": "ranged", "do": "Stay over 10 yards apart for Fan of Knives to the end.", "src": ["method", "logs", "umbral", "fan"]},
+        {"role": "healer", "do": "Spread out for knives and cover bleeds and Strikes.", "src": ["method", "logs"]},
+        {"role": "healer", "when": "Shadow Spheres", "do": "use cooldowns to keep targets alive.", "n": [3], "src": ["method", "logs", "umbral"]}
+      ]
+    }
+  ],
+  "abilities": {
+    "Forceful Kick": "Tanks face Sonya away with a short, clean knockback path to the wall or rail. Kick warns of the next Strike.",
+    "Shadow Strike": "The other tank taunts on impact due to armor loss. Healers cover the hit and ticking damage. Swap targets while the Avatar lives.",
+    "Blink and Fan of Knives": "Ranged and healers stay separated before the blink to isolate the bleed. Heal the victims. This continues during the finish.",
+    "Enveloping Shadows": "Prepare at each quarter of Sonya's health. Fill health bars, then stack on fresh floor along the perimeter.",
+    "Deepening Shadows": "Raid damage and short sight for 22 seconds. Move and heal together.",
+    "Shadow Barrage": "On each of three appearances the entire stack clears the impact area immediately. Regroup after every dodge.",
+    "Shadow Pool": "Barrage sites remain hazardous. Advance along the wall and keep clear of earlier drops throughout the fight.",
+    "Trap of Night": "Glowing runes root the group. Dodge individually and use root breaks if caught.",
+    "Mark of the Raven": "One Guardian Effigy tracks a player after the first darkness, two after the second. Lead the beams away from teammates until they stop.",
+    "Avatar of Vengeance": "After the third darkness Sonya takes almost no damage. Pick up the Avatar beside her, stun it and spend saved damage cooldowns on it.",
+    "Spirits of Vengeance and Shadow Sphere": "Spirits cannot be killed directly. Cover their targets with healing cooldowns and kill the Avatar to stop the volleys.",
+    "Assimilate": "When the Avatar dies, exploit Sonya's stun. Continue swaps, beam movement and knife spacing until the kill.",
+    "Berserk": "Umbral alone gives a 6 minute 30 second limit. No separate response verified beyond the immediate final burn."
+  },
+  "sources": {
+    "dbm": {
+      "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/BarrowDeeps/SonyaDarkhallow.lua",
+      "read": "2026-12-23", "updated": null, "kind": "pull observations", "independentGroup": "dbm",
+      "locator": "Registration and comments from four failed attempts. Kick then Strike, Blink before knives, two observed transitions, darkness length and three Barrages."
+    },
+    "adventure": {
+      "url": "https://github.com/fooxytv/AdventureGuideClassic/blob/50ecf9d7aa15c14d4a6ebca8a7c67fe21d571686/data/Raids/forever/The_Barrow_Deeps.lua",
+      "read": "2026-12-23", "updated": null, "kind": "roster", "independentGroup": "adventure",
+      "locator": "Sonya entry at line 148."
+    },
+    "method": {
+      "url": "https://www.method.gg/wow-forever/raids/the-barrow-deeps/sonya-darkhallow",
+      "read": "2026-12-23", "updated": "2026-12-18", "kind": "guide", "independentGroup": "method",
+      "locator": "Celz, Quick Strats and all four phases. Wall and rail positioning, counterclockwise baits, beam progression, simultaneous tank exchange and uncertainty over spirit targets."
+    },
+    "logs": {
+      "url": "https://talentsforever.com/raids/barrow-deeps/sonya-darkhallow",
+      "read": "2026-12-23", "updated": "2026-12-19", "kind": "log analysis", "independentGroup": "shared-logs",
+      "locator": "December 17 and 18 Warcraft Logs samples. Jobs, ability list, final burn and source notes explicitly matching NPC 259912 to display 142071 via Wowhead."
+    },
+    "room": {
+      "url": "https://talentsforever.com/raids/barrow-deeps/sonya-darkhallow/video",
+      "read": "2026-12-23", "updated": "2026-12-21", "kind": "reconstruction", "independentGroup": "shared-logs",
+      "locator": "Poster and narration, 0:17 wall, 1:26 darkness, 2:41 beams, 3:22 south railing and 3:58 Assimilate."
+    },
+    "umbral": {
+      "url": "https://umbralmarket.com/forever/guides/barrow-deeps/sonya-darkhallow",
+      "read": "2026-12-23", "updated": "2026-12-23", "kind": "log analysis", "independentGroup": "shared-logs",
+      "locator": "December 22 review of 26 kills and 14 wipes. Log name, boss title, outer ring, two darkness strategies, Avatar, stun and reported enrage."
+    },
+    "classic": {
+      "url": "https://classicwowforever.com/boss-guides/sonya-darkhallow/",
+      "read": "2026-12-23", "updated": "2026-12-22", "kind": "guide", "independentGroup": "shared-logs",
+      "locator": "Role positions, Strike timing, Barrage movement and trading targets in the Avatar phase. Underlying log and guide overlap possible."
+    },
+    "belgium": {
+      "url": "https://wowforever.be/guides/raids/barrow-deeps/",
+      "read": "2026-12-23", "updated": "2026-12-22", "kind": "guide", "independentGroup": "wowhead-report",
+      "locator": "Sonya under boss tactics. Last darkness before the add and saving cooldowns."
+    },
+    "wowhead": {
+      "url": "https://www.wowhead.com/news/eighth-boss-of-barrow-deeps-nerfed-in-wow-forever-384318",
+      "read": "2026-12-23", "updated": "2026-12-21", "kind": "community report", "independentGroup": "wowhead-report",
+      "locator": "Squishei reports a 25% Shadow Sphere damage reduction and describes the final darkness, untargetable spirits and priority add."
+    },
+    "report": {
+      "url": "https://wowforever.be/news/sonya-darkhallow-hits-softer-in-her-last-phase/",
+      "read": "2026-12-23", "updated": "2026-12-22", "kind": "community report", "independentGroup": "wowhead-report",
+      "locator": "Nutri attributes the December 21 Shadow Sphere reduction to Wowhead and notes its absence in the official record."
+    },
+    "hotfix": {
+      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281",
+      "read": "2026-12-23", "updated": "2026-12-18", "kind": "official hotfixes", "independentGroup": "blizzard",
+      "locator": "December 16 Sonya and Avatar health and melee, Fan timing, damage and radius, Deepening Shadows reduction. December 17 achievement credit. December 18 combat state and loot."
+    },
+    "satellite": {
+      "url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/barrow-deeps-satellite-map-wow-forever-1024x846.webp",
+      "read": "2026-12-23", "updated": null, "kind": "map", "independentGroup": "game-map",
+      "locator": "Round platform inside the octagonal structure in the eastern cavern. Bridge enters from the south."
+    },
+    "kill": {
+      "url": "https://www.youtube.com/watch?v=aetn61vldmE&t=4991s",
+      "read": "2026-12-23", "updated": "2026-12-18", "kind": "kill footage", "independentGroup": "ahmpy",
+      "locator": "South approach and railing at 1:15:00–1:16:54. Pull at 1:23:11. Traps at 1:24:15, 1:25:20 and 1:26:20. Two beams, spirits, Avatar and persistent pools visible over 1:26:45–1:27:45."
+    },
+    "hyjal": {
+      "url": "https://hyjal.cc/dungeons/the-barrow-deeps",
+      "read": "2026-12-23", "updated": null, "kind": "database", "independentGroup": "game-map",
+      "locator": "Sonya's link points to 278397. Boss portrait path ends in 142071.webp."
+    },
+    "npc": {
+      "url": "https://nether.wowhead.com/tooltip/npc/259912?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "NPC tooltip", "independentGroup": "game-map",
+      "locator": "Sonya Darkhallow, The Iron Raven in zone 16871."
+    },
+    "avatar": {
+      "url": "https://nether.wowhead.com/tooltip/npc/261108?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "NPC tooltip", "independentGroup": "game-map",
+      "locator": "Avatar of Vengeance in zone 16871, overlapping Sonya's coordinate cluster."
+    },
+    "fan": {
+      "url": "https://www.wowhead.com/forever/spell=1292396/fan-of-knives",
+      "read": "2026-12-23", "updated": null, "kind": "spell data", "independentGroup": "game-map",
+      "locator": "Spell details, 10 yard radius and damage over time. Used by Sonya."
+    }
+  },
+  "evidence": {
+    "summary": ["method", "logs", "umbral"],
+    "art": ["satellite", "kill", "method", "room"],
+    "aliases.0": ["umbral"],
+    "aliases.1": ["npc", "umbral"],
+    "encounterID": ["dbm", "adventure"],
+    "npcs": ["dbm", "adventure", "npc", "avatar"],
+    "npcs.0.id": ["dbm", "adventure", "npc"],
+    "npcs.0.displayID": ["logs", "hyjal"],
+    "npcs.1.id": ["avatar"],
+    "phases.0.when": ["dbm", "method", "logs"],
+    "phases.0.kills": ["method", "logs", "classic"],
+    "phases.0.positions": ["method", "logs", "kill", "room"],
+    "phases.0.zones.0": ["method", "logs", "fan"],
+    "phases.0.zones.1": ["method", "logs", "kill"],
+    "phases.1.when": ["dbm", "method", "logs", "kill", "belgium"],
+    "phases.1.kills": ["method", "logs", "kill", "umbral"],
+    "phases.1.positions": ["method", "room", "umbral", "kill"],
+    "phases.2.when": ["method", "logs", "kill", "wowhead", "report"],
+    "phases.2.kills": ["method", "logs", "wowhead", "report"],
+    "phases.2.positions": ["method", "room", "logs", "kill"],
+    "phases.2.others.0": ["method", "room", "umbral"],
+    "abilities.Forceful Kick": ["dbm", "method", "room"],
+    "abilities.Shadow Strike": ["dbm", "method", "logs"],
+    "abilities.Blink and Fan of Knives": ["dbm", "fan", "hotfix", "method", "logs"],
+    "abilities.Enveloping Shadows": ["dbm", "method", "logs", "kill"],
+    "abilities.Deepening Shadows": ["dbm", "logs", "hotfix"],
+    "abilities.Shadow Barrage": ["dbm", "method", "logs", "umbral"],
+    "abilities.Shadow Pool": ["dbm", "method", "kill", "logs"],
+    "abilities.Trap of Night": ["method", "room", "kill", "umbral"],
+    "abilities.Mark of the Raven": ["method", "kill", "logs"],
+    "abilities.Avatar of Vengeance": ["method", "logs", "umbral", "belgium", "hotfix"],
+    "abilities.Spirits of Vengeance and Shadow Sphere": ["logs", "method", "wowhead", "report"],
+    "abilities.Assimilate": ["logs", "umbral"],
+    "abilities.Berserk": ["umbral"]
+  },
+  "open": [
+    "DBM and AdventureGuideClassic agree on combat NPC 259912. Hyjal links to 278397, purpose unknown. Talents Forever explicitly pairs 259912 with display 142071. Hyjal uses the same portrait number under its alternate record. Verify the head in Forever. Avatar 261108 comes from one Forever database, without a verified display.",
+    "Blizzard's Forever record ends on December 18. Wowhead reports a 25% Shadow Sphere damage cut. WoWForever.be dates it to December 21 and cites the same report. Treat this as a community report only. It does not remove the need to burst the Avatar or cover Sphere targets.",
+    "DBM recorded 75% and 50% in wipes. Later guides and kill footage establish a third darkness at 25%, followed by the Avatar. Reported delay from the start of darkness varies from 27 to 30 seconds. Watch the spawn instead of a timer or a supposed 20% trigger.",
+    "DBM describes Fan as raid-wide. Use the smaller radius after December 16 and post-change guides. Umbral advises taunting on Kick, but DBM places Strike immediately afterward and Method and Talents specify taunting just after it lands. Ready the taunt on Kick.",
+    "Umbral also allows a loose formation in darkness. Use the perimeter stack shown by Method for predictable baits. The arrows show an example on the east wall, repeated on clean floor for each darkness. Sonya marks her first landing, with no fixed facing during Barrage. Green marks the regroup after the third dodge. Traps are unpredictable.",
+    "The south approach and rail follow the map and approach footage. The central paving and flanking posts are schematic. Mark paths illustrate open space, not fixed destinations. Only sample pools are drawn in the last phase. Talents suggests the south rail or center and Ahmpy uses the interior. Choose the rail to catch Kick.",
+    "Talents allows briefly holding both targets after Strike. Use Method's two-way exchange to keep one on each tank. Wowhead and WoWForever.be describe the add's damage as purely magical, whereas Blizzard explicitly reduced its melee. No damage school assumption is needed.",
+    "Method could not consistently reproduce closest-player Sphere targeting. Heal actual targets. Reports differ about spirit persistence. Logs and Method support focusing the Avatar to end their casts. Only the pooled guide and log group supports exact stun timing, the melee flank, topping before darkness and the Assimilate stun. Umbral alone reports a 6:30 berserk and the log alias."
+  ]
+}

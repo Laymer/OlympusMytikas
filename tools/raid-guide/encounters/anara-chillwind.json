@@ -1,0 +1,249 @@
+{
+  "id": "anara-chillwind",
+  "art": "anara-chillwind",
+  "name": "Anara Chillwind",
+  "aliases": ["Priestess of the Eclipse"],
+  "raid": "hyjal-summit",
+  "encounterID": 3341,
+  "initials": "AC",
+  "npcs": [{"id": 249787, "name": "Anara Chillwind", "displayID": 136065}],
+  "verified": "2026-12-23",
+  "build": 71619,
+  "summary": "Dispel marks at the edge and Fire away from allies. Anara resets if she leaves the arena.",
+  "phases": [
+    {
+      "name": "Lunar",
+      "when": "Pull",
+      "kills": "Standing in Starfall or a Fire dispel within 10 yards of allies.",
+      "boss": {"at": [0.5, 0.294], "facing": 180},
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.5, 0.416]},
+        {"role": "tank", "tag": "OT", "at": [0.604, 0.369]},
+        {"role": "melee", "tag": "M", "at": [0.5, 0.203]},
+        {"role": "ranged", "tag": "R", "at": [0.428, 0.157]},
+        {"role": "healer", "tag": "H", "at": [0.572, 0.157]}
+      ],
+      "zones": [
+        {"n": 1, "kind": "danger", "shape": "circle", "at": [0.342, 0.181], "r": 0.044, "labelAt": [0.342, 0.181]},
+        {"n": 1, "kind": "danger", "shape": "circle", "at": [0.251, 0.238], "r": 0.044, "labelAt": [0.251, 0.238]},
+        {"n": 1, "kind": "danger", "shape": "circle", "at": [0.197, 0.323], "r": 0.044, "labelAt": [0.197, 0.323]},
+        {"n": 2, "kind": "danger", "shape": "circle", "at": [0.5, 0.609], "r": 0.093, "labelAt": [0.5, 0.609]},
+        {"n": 3, "kind": "go", "shape": "circle", "at": [0.747, 0.3], "r": 0.083, "labelAt": [0.747, 0.3]}
+      ],
+      "moves": [
+        {"role": "all", "from": [0.608, 0.208], "to": [0.707, 0.271], "n": 3},
+        {"role": "tank", "from": [0.5, 0.456], "to": [0.5, 0.563], "n": 2}
+      ],
+      "lines": [
+        {"role": "all", "when": "Lunar Mark", "do": "all 3 spread along the outer edge behind the raid.", "n": [1], "src": ["dbm", "hotfix", "pullplan", "umbral", "talents"]},
+        {"role": "all", "when": "Dispelled", "do": "leave your star and rejoin the group.", "n": [1], "src": ["dbm", "pullplan", "talents"]},
+        {"role": "all", "when": "Starfall cast ends", "do": "move clockwise together off the circles.", "n": [3], "src": ["hotfix", "talents", "umbral", "pullplan"]},
+        {"role": "tank", "do": "Pull to the north rim of the stone ring and face her in.", "src": ["talents", "room"]},
+        {"role": "tank", "when": "Lunar Fire", "do": "swap now and run Fire over 10 yards from allies.", "n": [2], "src": ["dbm", "hotfix", "umbral", "pullplan"]},
+        {"role": "tank", "when": "With Fire", "do": "head into the ring for the dispel.", "n": [2], "src": ["talents", "room"]},
+        {"role": "melee", "do": "Stay behind her and follow her clockwise on Starfall.", "n": [3], "src": ["talents", "room", "nerds"]},
+        {"role": "ranged", "do": "Spread 3 yards apart outside the ring and follow melee.", "n": [3], "src": ["talents", "pullplan"]},
+        {"role": "healer", "when": "Fire", "do": "dispel once tank is over 10 yd clear, before the 4s tick.", "n": [2], "src": ["umbral", "hotfix", "pullplan"]},
+        {"role": "healer", "do": "Heal marks on the run and dispel at the edge before Cascade.", "n": [1], "src": ["umbral", "talents"]}
+      ]
+    },
+    {
+      "name": "Cascade",
+      "when": "Bulwark",
+      "kills": "A knockback throws injured players into old stars.",
+      "boss": {"at": [0.5, 0.5], "facing": 180},
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.5, 0.626]},
+        {"role": "tank", "tag": "OT", "at": [0.403, 0.603]},
+        {"role": "melee", "tag": "M", "at": [0.597, 0.603]},
+        {"role": "ranged", "tag": "R", "at": [0.445, 0.707]},
+        {"role": "healer", "tag": "H", "at": [0.555, 0.707]}
+      ],
+      "zones": [
+        {"n": 1, "kind": "danger", "shape": "circle", "at": [0.342, 0.181], "r": 0.044, "labelAt": [0.342, 0.181]},
+        {"n": 1, "kind": "danger", "shape": "circle", "at": [0.55, 0.148], "r": 0.044, "labelAt": [0.55, 0.148]},
+        {"n": 1, "kind": "danger", "shape": "circle", "at": [0.75, 0.253], "r": 0.044, "labelAt": [0.75, 0.253]},
+        {"n": 4, "kind": "go", "shape": "circle", "at": [0.5, 0.642], "r": 0.182, "labelAt": [0.591, 0.515]}
+      ],
+      "moves": [
+        {"role": "all", "from": [0.5, 0.878], "to": [0.5, 0.731], "n": 4}
+      ],
+      "lines": [
+        {"role": "all", "when": "Astral Bulwark", "do": "stack close on her south side as she jumps in.", "n": [4], "src": ["talents", "room"]},
+        {"role": "all", "do": "Check behind you for stars before the first knockback.", "n": [1], "src": ["umbral", "nerds"]},
+        {"role": "all", "when": "Lunar Cascade", "do": "run back in after each of 3 knockbacks.", "n": [4], "src": ["dbm", "talents", "umbral", "pullplan"]},
+        {"role": "tank", "when": "Third push", "do": "take Anara to the south rim of the ring.", "n": [4], "src": ["room", "talents"]},
+        {"role": "melee", "do": "Save big cooldowns until her shield drops.", "src": ["talents", "pullplan", "umbral"]},
+        {"role": "ranged", "do": "Stay with the stack and keep casting through the shield.", "n": [4], "src": ["talents", "umbral"]},
+        {"role": "healer", "when": "Bulwark", "do": "clear the last marks at the edge and top the raid.", "n": [1], "src": ["umbral"]},
+        {"role": "healer", "do": "Heal the raid between all three hits.", "n": [4], "src": ["pullplan", "talents", "nerds"]}
+      ]
+    },
+    {
+      "name": "Umbral",
+      "when": "3rd push",
+      "kills": "Voids trap the raid or Fire explodes within 10 yards of allies.",
+      "boss": {"at": [0.5, 0.706], "facing": 0},
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.5, 0.584]},
+        {"role": "tank", "tag": "OT", "at": [0.396, 0.631]},
+        {"role": "melee", "tag": "M", "at": [0.5, 0.797]},
+        {"role": "ranged", "tag": "R", "at": [0.572, 0.843]},
+        {"role": "healer", "tag": "H", "at": [0.428, 0.843]}
+      ],
+      "zones": [
+        {"n": 1, "kind": "danger", "shape": "circle", "at": [0.673, 0.779], "r": 0.065, "labelAt": [0.673, 0.779]},
+        {"n": 1, "kind": "danger", "shape": "circle", "at": [0.788, 0.648], "r": 0.065, "labelAt": [0.788, 0.648]},
+        {"n": 1, "kind": "danger", "shape": "circle", "at": [0.829, 0.475], "r": 0.065, "labelAt": [0.829, 0.475]},
+        {"n": 2, "kind": "danger", "shape": "circle", "at": [0.5, 0.391], "r": 0.093, "labelAt": [0.5, 0.391]},
+        {"n": 3, "kind": "go", "shape": "circle", "at": [0.253, 0.7], "r": 0.083, "labelAt": [0.253, 0.7]}
+      ],
+      "moves": [
+        {"role": "all", "from": [0.392, 0.792], "to": [0.293, 0.729], "n": 3},
+        {"role": "tank", "from": [0.5, 0.544], "to": [0.5, 0.437], "n": 2}
+      ],
+      "lines": [
+        {"role": "all", "when": "Umbral Mark", "do": "all 3 spread along the outer edge behind the raid.", "n": [1], "src": ["dbm", "pullplan", "talents", "umbral"]},
+        {"role": "all", "when": "Dispelled", "do": "run from the void and fight its pull.", "n": [1], "src": ["talents", "pullplan", "nerds"]},
+        {"role": "all", "do": "Keep moving clockwise away from voids and old stars.", "n": [1, 3], "src": ["talents", "room"]},
+        {"role": "tank", "do": "Start on the south rim and walk her around the ring.", "n": [3], "src": ["talents", "room"]},
+        {"role": "tank", "when": "Umbral Fire", "do": "swap now and run Fire over 10 yards from allies.", "n": [2], "src": ["dbm", "hotfix", "umbral", "pullplan"]},
+        {"role": "tank", "when": "With Fire", "do": "head into the ring for the dispel.", "n": [2], "src": ["talents", "room"]},
+        {"role": "melee", "do": "Stay on her back and burn before Singularity.", "n": [3], "src": ["talents", "nerds", "pullplan"]},
+        {"role": "ranged", "do": "Burn from behind melee and leave the edge for marks.", "n": [1, 3], "src": ["nerds", "pullplan", "talents"]},
+        {"role": "healer", "when": "Fire", "do": "dispel once tank is over 10 yd clear, before the 4s tick.", "n": [2], "src": ["umbral", "hotfix", "pullplan"]},
+        {"role": "healer", "do": "Dispel marks only once they spread out at the edge.", "n": [1], "src": ["talents", "pullplan", "nerds"]}
+      ]
+    },
+    {
+      "name": "Flee",
+      "when": "Singularity",
+      "kills": "Getting dragged into the center or an old void.",
+      "boss": {"at": [0.327, 0.669], "facing": 225},
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.234, 0.762]},
+        {"role": "tank", "tag": "OT", "at": [0.339, 0.794]},
+        {"role": "melee", "tag": "M", "at": [0.229, 0.64]},
+        {"role": "ranged", "tag": "R", "at": [0.552, 0.838]},
+        {"role": "healer", "tag": "H", "at": [0.44, 0.837]}
+      ],
+      "zones": [
+        {"n": 1, "kind": "danger", "shape": "circle", "at": [0.673, 0.779], "r": 0.065, "labelAt": [0.673, 0.779]},
+        {"n": 1, "kind": "danger", "shape": "circle", "at": [0.788, 0.648], "r": 0.065, "labelAt": [0.788, 0.648]},
+        {"n": 1, "kind": "danger", "shape": "circle", "at": [0.829, 0.475], "r": 0.065, "labelAt": [0.829, 0.475]},
+        {"n": 5, "kind": "danger", "shape": "circle", "at": [0.5, 0.5], "r": 0.136, "labelAt": [0.5, 0.5]}
+      ],
+      "moves": [
+        {"role": "all", "from": [0.46, 0.633], "to": [0.443, 0.791], "n": 5},
+        {"role": "all", "from": [0.54, 0.633], "to": [0.554, 0.791], "n": 5},
+        {"role": "all", "from": [0.364, 0.557], "to": [0.263, 0.611], "n": 5}
+      ],
+      "lines": [
+        {"role": "all", "when": "Singularity", "do": "run away from center until the pull ends.", "n": [5], "src": ["dbm", "pullplan", "nerds", "talents"]},
+        {"role": "all", "do": "Pick a gap between voids and stay inside the arena.", "n": [1], "src": ["umbral", "pullplan", "hotfix"]},
+        {"role": "all", "when": "Pull ends", "do": "resume Lunar but avoid the center until it clears.", "n": [1, 5], "src": ["room", "talents"]},
+        {"role": "tank", "do": "Drag Anara away from the center as soon as she moves.", "n": [5], "src": ["room", "talents"]},
+        {"role": "tank", "when": "Lunar Fire", "do": "swap now, then run clear when the pull stops.", "n": [5], "src": ["room", "talents"]},
+        {"role": "melee", "do": "Leave her at once and sprint against the pull.", "n": [5], "src": ["pullplan", "nerds", "umbral"]},
+        {"role": "ranged", "do": "Keep your distance until the center clears.", "n": [5], "src": ["pullplan", "talents"]},
+        {"role": "healer", "when": "Pull starts", "do": "use raid cooldowns as you move out.", "n": [5], "src": ["talents", "room"]},
+        {"role": "healer", "when": "Fire", "do": "wait until the tank is over 10 yards clear to dispel.", "src": ["hotfix", "umbral", "pullplan"]}
+      ]
+    }
+  ],
+  "abilities": {
+    "Lunar Fire": "Swap on application. Move the affected tank away for a prompt magic dispel.",
+    "Umbral Fire": "Repeat the swap and isolated dispel during Umbral.",
+    "Lunar Expulsion": "The dispel or expiry hits within 10 yards of the tank.",
+    "Umbral Expulsion": "Use the same 10-yard clearance as Lunar.",
+    "Lunar Venting": "Aim to dispel Fire before the first pulse at four seconds.",
+    "Umbral Venting": "Prioritize the isolated tank's Fire before the first pulse.",
+    "Lunar Mark": "Three players separate at the edge for magic dispels.",
+    "Collapsing Star": "Get off the slow and damage left at each Lunar dispel.",
+    "Starfall": "Spread and step together at cast completion to dodge the delayed impacts.",
+    "Astral Bulwark": "Gather south of the boss for Cascade. Top everyone off. Save melee cooldowns.",
+    "Lunar Cascade": "Avoid being thrown into stars. Regroup and heal through three pushes.",
+    "Lunar Bombardment": "Damage change only. No separate cue or player response established.",
+    "Umbral Mark": "Spread three drops at the trailing edge before dispels.",
+    "Umbral Void": "Escape the pull from each mark's residual hazard. Leave open routes.",
+    "Singularity": "Run against the pull inside the arena. As Lunar resumes, keep away from the center through the final hit.",
+    "Gravity Well": "Avoid void cores and the center during Singularity. No distinct movement cue verified.",
+    "Umbral Bulwark": "Reported in the early Tavern guide only. No separate response verified."
+  },
+  "sources": {
+    "dbm": {"url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/HyjalSummit/PriestessoftheEclipse.lua", "kind": "pull notes", "read": "2026-12-23", "updated": null, "independentGroup": "dbm", "locator": "Encounter ID, notes from two pulls, co-tank aura cues and transition handlers"},
+    "adventure": {"url": "https://github.com/fooxytv/AdventureGuideClassic/blob/50ecf9d7aa15c14d4a6ebca8a7c67fe21d571686/data/Raids/forever/Hyjal_Summit.lua#L210-L235", "kind": "roster", "read": "2026-12-23", "updated": null, "independentGroup": "adventure"},
+    "figures": {"url": "https://umbralmarket.com/forever/explore/hyjal-summit/bosses.data?v=1796866877", "kind": "model index", "read": "2026-12-23", "updated": null, "independentGroup": "shared-guides", "locator": "Anara Chillwind, figures[0].npc"},
+    "model": {"url": "https://umbralmarket.com/forever/explore/_m/v1796866877/meta/npc/136065.json", "kind": "model metadata", "read": "2026-12-23", "updated": null, "independentGroup": "shared-guides", "locator": "_umbral.display and _umbral.build"},
+    "npc": {"url": "https://nether.wowhead.com/tooltip/npc/249787?dataEnv=16&locale=0", "kind": "Forever NPC tooltip", "read": "2026-12-23", "updated": null, "independentGroup": "wowhead"},
+    "hotfix": {"url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281", "kind": "official hotfixes", "read": "2026-12-23", "updated": "2026-12-18", "independentGroup": "blizzard", "locator": "Hyjal Summit, Anara Chillwind on December 10, 11, 15, 16 and 17"},
+    "talents": {"url": "https://talentsforever.com/raids/hyjal-summit/anara-chillwind", "kind": "guide and logs", "read": "2026-12-23", "updated": "2026-12-19", "independentGroup": "shared-guides", "locator": "Role guidance and post-hotfix damage review"},
+    "room": {"url": "https://talentsforever.com/raids/hyjal-summit/anara-chillwind/video", "kind": "reconstruction", "read": "2026-12-23", "updated": "2026-12-21", "independentGroup": "shared-guides", "locator": "Poster, setup at 0:38, Cascade at 2:21, Umbral at 2:54, Singularity at 3:30, final hit at 3:44, Fire overlap at 3:49 and tank swap at 4:01"},
+    "umbral": {"url": "https://umbralmarket.com/forever/guides/hyjal-summit/anara-chillwind", "kind": "guide and logs", "read": "2026-12-23", "updated": "2026-12-23", "independentGroup": "shared-guides", "locator": "December 22 review of 26 kills and 14 wipes, Fire correction and timeline"},
+    "tavern": {"url": "https://www.warcrafttavern.com/forever/guides/anara-chillwind/", "kind": "early guide", "read": "2026-12-23", "updated": null, "independentGroup": "shared-guides", "locator": "Abilities and Strategy, older values for Marks and Fire"},
+    "nerds": {"url": "https://mmonerds.com/guides/hyjal-summit-raid-guide-wow-forever/", "kind": "raid guide", "read": "2026-12-23", "updated": "2026-12-10", "independentGroup": "mmonerds", "locator": "Southern Peaks, Anara Chillwind"},
+    "pullplan": {"url": "https://pullplan.net/hyjal-summit/anara-chillwind.html", "kind": "fight analysis", "read": "2026-12-23", "updated": "2026-12-18", "independentGroup": "progress-dinosaurs", "locator": "December 18 guide, Progress positioning, ranged spacing, Dinosaurs casts and dispels. December 22 killing blows from 93 wipes in 50 logs."},
+    "map": {"url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/hyjal-summit-satellite-map-wow-forever-1024x732.webp", "kind": "satellite map", "read": "2026-12-23", "updated": null, "independentGroup": "satellite", "locator": "First snowy ring below the central crossroads, north approach and west ramp"},
+    "kill": {"url": "https://www.youtube.com/watch?v=L1VzfUB7zlY&t=1434s", "kind": "kill footage", "read": "2026-12-23", "updated": "2026-12-19", "independentGroup": "kreizo", "locator": "23:54 to 26:27. Snow, ring and arch at pull, stars around 24:49, voids around 25:39."}
+  },
+  "evidence": {
+    "encounterID": ["dbm"],
+    "aliases": ["npc", "dbm"],
+    "npcs": ["adventure", "npc"],
+    "npcs.0.displayID": ["figures", "model"],
+    "art": ["map", "kill", "room"],
+    "summary": ["hotfix", "dbm", "pullplan", "talents"],
+    "phases.0.when": ["dbm", "pullplan", "talents"],
+    "phases.0.kills": ["dbm", "hotfix", "pullplan", "umbral"],
+    "phases.0.positions": ["room", "talents", "pullplan", "nerds"],
+    "phases.0.boss": ["room"],
+    "phases.0.moves.0": ["room"],
+    "phases.0.moves.1": ["room"],
+    "phases.0.zones.3": ["room"],
+    "phases.0.zones.4": ["room"],
+    "phases.1.when": ["dbm", "pullplan", "talents"],
+    "phases.1.kills": ["umbral", "nerds"],
+    "phases.1.positions": ["room", "talents"],
+    "phases.2.when": ["dbm", "room", "nerds"],
+    "phases.2.kills": ["hotfix", "dbm", "nerds", "umbral"],
+    "phases.2.positions": ["room", "talents", "nerds", "pullplan"],
+    "phases.2.boss": ["room"],
+    "phases.2.moves.0": ["room"],
+    "phases.2.moves.1": ["room"],
+    "phases.2.zones.3": ["room"],
+    "phases.2.zones.4": ["room"],
+    "phases.3.when": ["dbm", "pullplan", "talents"],
+    "phases.3.kills": ["dbm", "nerds", "umbral", "pullplan"],
+    "phases.3.positions": ["room", "talents", "umbral", "pullplan"],
+    "phases.3.boss": ["room"],
+    "abilities.Lunar Fire": ["dbm", "pullplan", "talents", "nerds"],
+    "abilities.Umbral Fire": ["dbm", "pullplan", "umbral"],
+    "abilities.Lunar Expulsion": ["hotfix", "dbm", "umbral", "pullplan"],
+    "abilities.Umbral Expulsion": ["hotfix", "dbm", "umbral", "pullplan"],
+    "abilities.Lunar Venting": ["talents", "umbral", "pullplan"],
+    "abilities.Umbral Venting": ["talents", "umbral", "pullplan"],
+    "abilities.Lunar Mark": ["hotfix", "dbm", "talents", "pullplan"],
+    "abilities.Collapsing Star": ["dbm", "talents", "pullplan", "kill"],
+    "abilities.Starfall": ["hotfix", "dbm", "pullplan", "umbral"],
+    "abilities.Astral Bulwark": ["dbm", "talents", "pullplan"],
+    "abilities.Lunar Cascade": ["dbm", "umbral", "talents", "pullplan"],
+    "abilities.Lunar Bombardment": ["hotfix", "pullplan"],
+    "abilities.Umbral Mark": ["dbm", "talents", "pullplan"],
+    "abilities.Umbral Void": ["kill", "nerds", "pullplan", "umbral"],
+    "abilities.Singularity": ["dbm", "hotfix", "room", "talents", "pullplan"],
+    "abilities.Gravity Well": ["pullplan"],
+    "abilities.Umbral Bulwark": ["tavern"]
+  },
+  "open": [
+    "DBM identifies the encounter but leaves its NPC blank. AdventureGuideClassic and the Forever tooltip agree on 249787. Umbral Market alone links her figure to display 136065 for build 71346. Confirm the portrait in the client on 71619.",
+    "Talents cites Umbral Market, Warcraft Tavern and the Ctrl Alt Flex kill. Count those together. Pullplan also links that kill, so use its separate Progress and Dinosaurs observations. Do not count mirrored hotfixes as independent observations.",
+    "The December 16 hotfix and DBM agree on three Lunar Marks. Blizzard's previous counts were five on December 11 and four on December 15 despite the December 16 parenthesis saying six. Tavern's six and 20-yard bursts are stale.",
+    "Both Expulsions now reach 10 yards. Talents asks for 20 yards to avoid Venting near the tank. Umbral's December 22 review puts the pulses at Anara instead. DBM could not identify the trigger. The first pulse comes four seconds from Fire application. Dispel as soon as the tank is over 10 yards clear. During Singularity, Talents calls for the immediate swap but delays the run until the pull ends.",
+    "DBM saw Starfall hits near Anara. Blizzard confirms targeting at cast completion. Use the logged group dodge then, before impact. MMONerds suggests moving on landing, too late to avoid that hit.",
+    "The stone rim is inside the arena. No exact leash coordinates were found after the December 17 reset fix. The north approach, west ramp and southern paths are approximate. No recommendation to hide under the ramp.",
+    "North pull, clockwise rotation, inward Fire run and south stack are the Talents route. Pullplan describes Progress rotating the other way. Numbered marks, Fire drops and the post-teleport tank position illustrate relative spacing on clear ground, never fixed destinations. The Cascade facing is illustrative.",
+    "Tavern recommends stopping attacks during shields. More recent guides favor keeping casts going and holding melee cooldowns. DBM confirms Astral Bulwark but leaves its effect open. Umbral Bulwark and any separate Lunar Bombardment response remain unverified.",
+    "Void pull estimates differ between 10 and 20 yards. Avoid the whole area. Gravity Well's exact source is uncertain. DBM saw eight seconds of pull while guides give a 15-second Singularity. Talents warns of a final hit at expiry. Keep clear of the center even if the pull stops and Lunar resumes earlier. Cast cues avoid assuming fixed health or time triggers.",
+    "The reviewed kill shows the room and residual hazards but does not establish a safe Singularity escape route. The last view illustrates movement toward the clear side after Anara jumps to center."
+  ]
+}

@@ -1,0 +1,796 @@
+{
+  "id": "hyjal-summit",
+  "name": "Hyjal Summit",
+  "short": "Hyjal Summit",
+  "size": 20,
+  "instanceID": 2981,
+  "sort": 20,
+  "art": "hyjal-summit",
+  "verified": "2026-12-23",
+  "build": 71619,
+  "entrances": [
+    {
+      "name": "Summit gate",
+      "zone": "Mount Hyjal",
+      "at": [
+        89.8,
+        32.7
+      ],
+      "mapID": 2482,
+      "on": [
+        0.084,
+        0.352
+      ],
+      "leads": "Bandalar",
+      "way": "Walk Winterspring’s Darkwhisper Gorge › Fayran Elthas FP 68.6, 44 › road east",
+      "src": [
+        "icy",
+        "stacks",
+        "nerds",
+        "gorge",
+        "travel",
+        "tavern"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "name": "1 · Bandalar",
+      "order": "First",
+      "bosses": [
+        "bandalar"
+      ],
+      "note": "After each wing, ride a Summit Hippogryph back."
+    },
+    {
+      "name": "A · Verdant Labyrinth",
+      "order": "East",
+      "bosses": [
+        "ancient-of-decay",
+        "time-lost-battalion",
+        "sylvestris-and-stormwraith"
+      ],
+      "note": "Ancient of Decay › Time-Lost Battalion › Sylvestris and Stormwraith",
+      "gate": "Clear all three wings in any order. Follow 1–3 within each."
+    },
+    {
+      "name": "B · Undergrove",
+      "order": "North",
+      "bosses": [
+        "old-gloomlurker",
+        "gharalis-the-abyssal",
+        "kathris-the-haunted"
+      ],
+      "note": "Old Gloomlurker › Gharalis › Kathris"
+    },
+    {
+      "name": "C · Southern Peaks",
+      "order": "South",
+      "bosses": [
+        "anara-chillwind",
+        "elder-minderel",
+        "tracker-stillwind"
+      ],
+      "note": "Anara Chillwind › Elder Minderel › Tracker Stillwind"
+    },
+    {
+      "name": "11–13 · Rootspire",
+      "order": "Last",
+      "bosses": [
+        "council-of-thorns",
+        "nythus-the-dreambound",
+        "the-wild-king"
+      ],
+      "gate": "After all three wings, go down through Bandalar’s circle.",
+      "note": "Council of Thorns › Nythus at the broken edge › The Wild King"
+    }
+  ],
+  "bring": [
+    "No key or attunement required.",
+    "Start with 2 tanks. Plan for up to 4 at Council.",
+    "Assign dispels and an interrupt rotation before pulling.",
+    "Before Council, have a Hunter use Stillwind’s Tome of Tranquilizing Shot."
+  ],
+  "doors": [
+    {
+      "id": "north",
+      "at": [
+        0.29,
+        0.257
+      ],
+      "name": "B · North"
+    },
+    {
+      "id": "east",
+      "at": [
+        0.3818,
+        0.4247
+      ],
+      "name": "A · East"
+    },
+    {
+      "id": "south",
+      "at": [
+        0.303,
+        0.56
+      ],
+      "name": "C · South"
+    },
+    {
+      "id": "rootspire",
+      "at": [
+        0.501,
+        0.5959
+      ],
+      "name": "Rootspire · below Bandalar"
+    },
+    {
+      "id": "portal",
+      "at": [
+        0.64,
+        0.705
+      ],
+      "name": "Portal ?"
+    }
+  ],
+  "badges": {
+    "bandalar": "1",
+    "ancient-of-decay": "A1",
+    "time-lost-battalion": "A2",
+    "sylvestris-and-stormwraith": "A3",
+    "old-gloomlurker": "B1",
+    "gharalis-the-abyssal": "B2",
+    "kathris-the-haunted": "B3",
+    "anara-chillwind": "C1",
+    "elder-minderel": "C2",
+    "tracker-stillwind": "C3",
+    "council-of-thorns": "11",
+    "nythus-the-dreambound": "12",
+    "the-wild-king": "13"
+  },
+  "heads": {
+    "bandalar": [
+      0.2812,
+      0.4247
+    ],
+    "ancient-of-decay": [
+      0.4824,
+      0.4247
+    ],
+    "time-lost-battalion": [
+      0.6885,
+      0.4247
+    ],
+    "sylvestris-and-stormwraith": [
+      0.8994,
+      0.4247
+    ],
+    "old-gloomlurker": [
+      0.4092,
+      0.1356
+    ],
+    "gharalis-the-abyssal": [
+      0.6348,
+      0.1356
+    ],
+    "kathris-the-haunted": [
+      0.876,
+      0.1356
+    ],
+    "anara-chillwind": [
+      0.2617,
+      0.6671
+    ],
+    "elder-minderel": [
+      0.1963,
+      0.8699
+    ],
+    "tracker-stillwind": [
+      0.0781,
+      0.763
+    ],
+    "council-of-thorns": [
+      0.8408,
+      0.7904
+    ],
+    "nythus-the-dreambound": [
+      0.7158,
+      0.7904
+    ],
+    "the-wild-king": [
+      0.4805,
+      0.7904
+    ]
+  },
+  "shortNames": {
+    "bandalar": "Bandalar",
+    "ancient-of-decay": "Ancient of Decay",
+    "time-lost-battalion": "Time-Lost Battalion",
+    "sylvestris-and-stormwraith": "Sylvestris",
+    "old-gloomlurker": "Old Gloomlurker",
+    "gharalis-the-abyssal": "Gharalis",
+    "kathris-the-haunted": "Kathris",
+    "anara-chillwind": "Anara",
+    "elder-minderel": "Elder Minderel",
+    "tracker-stillwind": "Stillwind",
+    "council-of-thorns": "Council of Thorns",
+    "nythus-the-dreambound": "Nythus",
+    "the-wild-king": "The Wild King"
+  },
+  "labels": {
+    "bandalar": [
+      0.2812,
+      0.4836
+    ],
+    "ancient-of-decay": [
+      0.4824,
+      0.4836
+    ],
+    "time-lost-battalion": [
+      0.6885,
+      0.4836
+    ],
+    "sylvestris-and-stormwraith": [
+      0.8994,
+      0.4836
+    ],
+    "old-gloomlurker": [
+      0.4092,
+      0.1945
+    ],
+    "gharalis-the-abyssal": [
+      0.6348,
+      0.1945
+    ],
+    "kathris-the-haunted": [
+      0.876,
+      0.1945
+    ],
+    "anara-chillwind": [
+      0.2617,
+      0.726
+    ],
+    "elder-minderel": [
+      0.1963,
+      0.9288
+    ],
+    "tracker-stillwind": [
+      0.091,
+      0.822
+    ],
+    "council-of-thorns": [
+      0.8408,
+      0.8493
+    ],
+    "nythus-the-dreambound": [
+      0.7158,
+      0.8493
+    ],
+    "the-wild-king": [
+      0.4805,
+      0.8493
+    ]
+  },
+  "sources": {
+    "blizzard": {
+      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24303009",
+      "kind": "official overview",
+      "independentGroup": "blizzard",
+      "read": "2026-12-23",
+      "updated": "2026-10-20",
+      "locator": "Raid Quick Facts and Climb to the Peak of Hyjal Summit"
+    },
+    "patch": {
+      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281",
+      "kind": "official hotfixes",
+      "independentGroup": "blizzard",
+      "read": "2026-12-23",
+      "updated": "2026-12-18",
+      "locator": "Through December 18. Council resets outside the Emerald Antechamber. Jereman despawn fixed December 15."
+    },
+    "dungeon": {
+      "url": "https://raw.githubusercontent.com/KullThran/DungeonMaps/main/DungeonMaps/Data/Entrances.lua",
+      "kind": "game data",
+      "independentGroup": "db2",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Map.db2 and UiMapAssignment, build 71427, entry 2981. File header describes an outdoor point near the entrance."
+    },
+    "openmap": {
+      "url": "https://raw.githubusercontent.com/openmap-world/openmap/main/OpenMap/Data/Forever/Places.lua",
+      "kind": "map data",
+      "independentGroup": "icy-veins",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Forever instances, 2981 on map 2482. The entrance coordinates come from Icy Veins."
+    },
+    "dbm": {
+      "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/HyjalSummit/HyjalSummitTrash.lua",
+      "kind": "combat observations",
+      "independentGroup": "dbm",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "SetZone and recorded hippogryph return flights"
+    },
+    "possession": {
+      "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/HyjalSummit/GharalistheAbyssal.lua",
+      "kind": "combat observations",
+      "independentGroup": "dbm",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Opening notes identify 254472 during Gharalis"
+    },
+    "nerds": {
+      "url": "https://mmonerds.com/guides/hyjal-summit-raid-guide-wow-forever/",
+      "kind": "raid guide",
+      "independentGroup": "mmonerds",
+      "read": "2026-12-23",
+      "updated": "2026-12-10",
+      "locator": "Entrance and Boss Order, then Council and Kathris preparations"
+    },
+    "outpost": {
+      "url": "https://www.wofwforever.com/en/guides/wow-forever-hyjal-summit-boss-guide/",
+      "kind": "travel guide",
+      "independentGroup": "wowhead",
+      "read": "2026-12-23",
+      "updated": "2026-12-20",
+      "locator": "Where to meet. Uses Wowhead for the outdoor route and access."
+    },
+    "travel": {
+      "url": "https://talentsforever.com/raids/hyjal-summit",
+      "kind": "travel guide",
+      "independentGroup": "wowhead",
+      "read": "2026-12-23",
+      "updated": "2026-12-10",
+      "locator": "How do you get to Mount Hyjal? Cites Wowhead for flight paths and Tavern for the rounded portal."
+    },
+    "tavern": {
+      "url": "https://www.warcrafttavern.com/forever/guides/hyjal-summit/",
+      "kind": "raid guide",
+      "independentGroup": "tavern",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Attunement, Location & Entrance, Layout & Map, Bosses"
+    },
+    "map": {
+      "url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/hyjal-summit-satellite-map-wow-forever-1024x732.webp",
+      "kind": "overhead map",
+      "independentGroup": "tavern",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Western approach, crossroads, lake, eastern ruins and roads, snowfields and bridges"
+    },
+    "clear": {
+      "url": "https://www.youtube.com/watch?v=L1VzfUB7zlY",
+      "kind": "kill footage",
+      "independentGroup": "kreizo",
+      "read": "2026-12-23",
+      "updated": "2026-12-19",
+      "locator": "Kreizo. Plaza 0:10. East 3:03, 5:38, 9:15. North 12:55, 16:27, 20:24. South 24:04, 26:37, 32:09. Council 35:27, broken edge 40:59–41:14, final platform 45:23."
+    },
+    "stairs": {
+      "url": "https://www.method.gg/wow-forever/how-to-get-the-big-bauble-bag-in-wow-forever",
+      "kind": "quest guide",
+      "independentGroup": "method",
+      "read": "2026-12-23",
+      "updated": "2026-12-21",
+      "locator": "The Gods of the Summit turn-in at the winding stairs by Council. After the Wild King, a return portal leads to Jereman in front of Nythus."
+    },
+    "sylvestris": {
+      "url": "https://www.warcrafttavern.com/forever/guides/sylvestris-dusksong/",
+      "kind": "boss guide",
+      "independentGroup": "tavern",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Continuing On. Eastern wing return"
+    },
+    "kathris": {
+      "url": "https://www.warcrafttavern.com/forever/guides/kathris-the-haunted/",
+      "kind": "boss guide",
+      "independentGroup": "tavern",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Continuing On. Northern wing return"
+    },
+    "tracker": {
+      "url": "https://www.warcrafttavern.com/forever/guides/tracker-stillwind/",
+      "kind": "boss guide",
+      "independentGroup": "tavern",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Loot lists the Tome of Tranquilizing Shot. Continuing On covers the southern wing return."
+    },
+    "council": {
+      "url": "https://www.warcrafttavern.com/forever/guides/council-of-thorns/",
+      "kind": "boss guide",
+      "independentGroup": "tavern",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Group Composition and Tiger’s Fury. A Hunter uses the shot learned from Tracker Stillwind’s book. Continuing On places Nythus at the collapsed edge of this chamber."
+    },
+    "nythus": {
+      "url": "https://www.warcrafttavern.com/forever/guides/nythus-the-dreambound/",
+      "kind": "boss guide",
+      "independentGroup": "tavern",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Continuing On. The forward portal from Nythus to the Wild King."
+    },
+    "npc249790": {
+      "url": "https://nether.wowhead.com/forever/tooltip/npc/249790",
+      "kind": "NPC location",
+      "independentGroup": "wowhead",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Zone 16597, floor 0. Bandalar"
+    },
+    "npc250076": {
+      "url": "https://nether.wowhead.com/forever/tooltip/npc/250076",
+      "kind": "NPC location",
+      "independentGroup": "wowhead",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Zone 16597, floor 0. Ancient of Decay"
+    },
+    "npc250081": {
+      "url": "https://nether.wowhead.com/forever/tooltip/npc/250081",
+      "kind": "NPC location",
+      "independentGroup": "wowhead",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Zone 16597, floor 0. Time-Lost Battalion"
+    },
+    "npc257638": {
+      "url": "https://nether.wowhead.com/forever/tooltip/npc/257638",
+      "kind": "NPC location",
+      "independentGroup": "wowhead",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Zone 16597, floor 0. Sylvestris"
+    },
+    "npc250070": {
+      "url": "https://nether.wowhead.com/forever/tooltip/npc/250070",
+      "kind": "NPC location",
+      "independentGroup": "wowhead",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Zone 16597, floor 0. Old Gloomlurker"
+    },
+    "npc254472": {
+      "url": "https://nether.wowhead.com/forever/tooltip/npc/254472",
+      "kind": "NPC location",
+      "independentGroup": "wowhead",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Zone 16597, floor 0. Gharalis via Kathris during possession"
+    },
+    "npc250077": {
+      "url": "https://nether.wowhead.com/forever/tooltip/npc/250077",
+      "kind": "NPC location",
+      "independentGroup": "wowhead",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Zone 16597, floor 0. Kathris"
+    },
+    "npc249787": {
+      "url": "https://nether.wowhead.com/forever/tooltip/npc/249787",
+      "kind": "NPC location",
+      "independentGroup": "wowhead",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Zone 16597, floor 0. Anara"
+    },
+    "npc253861": {
+      "url": "https://nether.wowhead.com/forever/tooltip/npc/253861",
+      "kind": "NPC location",
+      "independentGroup": "wowhead",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Zone 16597, floor 0. Elder Minderel"
+    },
+    "npc250074": {
+      "url": "https://nether.wowhead.com/forever/tooltip/npc/250074",
+      "kind": "NPC location",
+      "independentGroup": "wowhead",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Zone 16597, floor 0. Tracker Stillwind"
+    },
+    "npc250082": {
+      "url": "https://nether.wowhead.com/forever/tooltip/npc/250082",
+      "kind": "NPC location",
+      "independentGroup": "wowhead",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Zone 16597, floor 0. Council of Thorns"
+    },
+    "npc250078": {
+      "url": "https://nether.wowhead.com/forever/tooltip/npc/250078",
+      "kind": "NPC location",
+      "independentGroup": "wowhead",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Zone 16597, floor 0. Nythus"
+    },
+    "cave": {
+      "url": "https://forever-tavern.com/guides/hyjal-summit-raid-guide/",
+      "kind": "raid guide",
+      "read": "2026-12-23",
+      "updated": "2026-12-17",
+      "independentGroup": "forever-tavern",
+      "locator": "Bandalar setup and Gharalis the Abyssal, descent into a flooded cave and round platform"
+    },
+    "icy": {
+      "url": "https://www.icy-veins.com/wow-forever/hyjal-summit-overview",
+      "kind": "raid guide",
+      "independentGroup": "icy-veins",
+      "read": "2026-12-23",
+      "updated": "2026-12-18",
+      "locator": "Hyjal Summit Attunement and Entrance. Gate waypoint on zone map 2482 at 89.81, 32.68."
+    },
+    "openmapBuild": {
+      "url": "https://raw.githubusercontent.com/openmap-world/openmap/main/tools/map-data/build.py",
+      "kind": "map generator",
+      "independentGroup": "icy-veins",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Forever raid entrance overrides, lines 190–196. Source for the Hyjal pin is Icy Veins."
+    },
+    "stacks": {
+      "url": "https://foreverstacks.com/raids/hyjal-summit/",
+      "kind": "raid guide",
+      "independentGroup": "foreverstacks",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Entrances. Hyjal Summit gate at 89.8, 32.7 marked checked on the Forever map. Summit road east from the shared flight point. First visit through Darkwhisper Gorge."
+    },
+    "gorge": {
+      "url": "https://mmonerds.com/guides/mount-hyjal-guide-wow-forever/",
+      "kind": "travel guide",
+      "independentGroup": "mmonerds",
+      "read": "2026-12-23",
+      "updated": "2026-12-08",
+      "locator": "Getting from Everlook to the Tainted Foothills on foot through Darkwhisper Gorge. Used only for zone access."
+    },
+    "keys": {
+      "url": "https://www.azebott.com/raid/hyjal-summit",
+      "kind": "raid database",
+      "independentGroup": "azebott",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Keys & Attunements explicitly states no key is needed. No entrance pin."
+    },
+    "flight": {
+      "url": "https://nether.wowhead.com/forever/tooltip/npc/260729",
+      "kind": "NPC identity",
+      "independentGroup": "wowhead",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "The return vehicle recorded in HyjalSummitTrash is a Summit Hippogryph."
+    },
+    "tome": {
+      "url": "https://forevertome.com/raids/hyjal-summit",
+      "kind": "raid guide",
+      "independentGroup": "forevertome",
+      "read": "2026-12-23",
+      "updated": "2026-12-21",
+      "locator": "Wing order. Clearing all three wings opens the path beneath Bandalar’s circle. Group setup, Tracker Stillwind and Council of Thorns cover the Hunter tome and its use against Baelin."
+    },
+    "revenant": {
+      "url": "https://www.revenantwow.com/raid-strats.html",
+      "kind": "raid strategy",
+      "independentGroup": "tavern",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Hyjal Summit, Comp by Boss. The return flight is listed for each wing. Boss notes cite Warcraft Tavern, so this is grouped conservatively with Tavern."
+    }
+  },
+  "evidence": {
+    "instanceID": [
+      "dbm",
+      "dungeon",
+      "openmap"
+    ],
+    "size": [
+      "blizzard",
+      "tavern"
+    ],
+    "art": [
+      "map",
+      "clear",
+      "tavern",
+      "stairs",
+      "council",
+      "nythus",
+      "cave"
+    ],
+    "heads": [
+      "map",
+      "clear",
+      "nerds",
+      "council",
+      "nythus"
+    ],
+    "sections": [
+      "blizzard",
+      "tavern",
+      "nerds",
+      "clear",
+      "dbm",
+      "sylvestris",
+      "kathris",
+      "tracker",
+      "flight"
+    ],
+    "doors": [
+      "tavern",
+      "nerds",
+      "stairs",
+      "nythus"
+    ],
+    "bring": [
+      "tavern",
+      "nerds",
+      "outpost",
+      "council",
+      "cave",
+      "icy",
+      "keys",
+      "tracker",
+      "tome"
+    ],
+    "entrances.0.at": [
+      "icy",
+      "openmap",
+      "openmapBuild",
+      "stacks"
+    ],
+    "entrances.0.mapID": [
+      "icy",
+      "dungeon",
+      "openmap"
+    ],
+    "entrances.0.on": [
+      "map",
+      "tavern"
+    ],
+    "entrances.0.way": [
+      "nerds",
+      "outpost",
+      "travel",
+      "gorge",
+      "stacks"
+    ],
+    "sections.4.gate": [
+      "tavern",
+      "stairs",
+      "nerds",
+      "tome"
+    ],
+    "sections.4.note": [
+      "council",
+      "clear",
+      "nythus",
+      "patch"
+    ],
+    "doors.3": [
+      "stairs",
+      "tavern",
+      "sylvestris",
+      "tracker",
+      "kathris",
+      "tome"
+    ],
+    "doors.4": [
+      "nythus"
+    ],
+    "bring.0": [
+      "tavern",
+      "nerds",
+      "outpost",
+      "icy",
+      "keys"
+    ],
+    "bring.1": [
+      "nerds",
+      "cave",
+      "council"
+    ],
+    "heads.bandalar": [
+      "npc249790",
+      "clear",
+      "map"
+    ],
+    "heads.ancient-of-decay": [
+      "npc250076",
+      "clear",
+      "map"
+    ],
+    "heads.time-lost-battalion": [
+      "npc250081",
+      "clear",
+      "map"
+    ],
+    "heads.sylvestris-and-stormwraith": [
+      "npc257638",
+      "clear",
+      "map"
+    ],
+    "heads.old-gloomlurker": [
+      "npc250070",
+      "clear",
+      "map"
+    ],
+    "heads.gharalis-the-abyssal": [
+      "npc254472",
+      "clear",
+      "possession",
+      "cave"
+    ],
+    "heads.kathris-the-haunted": [
+      "npc250077",
+      "clear",
+      "map"
+    ],
+    "heads.anara-chillwind": [
+      "npc249787",
+      "clear",
+      "map"
+    ],
+    "heads.elder-minderel": [
+      "npc253861",
+      "clear",
+      "map"
+    ],
+    "heads.tracker-stillwind": [
+      "npc250074",
+      "clear",
+      "map"
+    ],
+    "heads.council-of-thorns": [
+      "npc250082",
+      "clear",
+      "council"
+    ],
+    "heads.nythus-the-dreambound": [
+      "npc250078",
+      "clear",
+      "council"
+    ],
+    "heads.the-wild-king": [
+      "clear",
+      "nythus"
+    ],
+    "sections.0.note": [
+      "sylvestris",
+      "kathris",
+      "tracker",
+      "revenant"
+    ],
+    "sections.1.gate": [
+      "tavern",
+      "nerds",
+      "clear"
+    ],
+    "bring.2": [
+      "nerds",
+      "outpost",
+      "council"
+    ],
+    "bring.3": [
+      "tracker",
+      "council",
+      "tome"
+    ]
+  },
+  "open": [
+    "The pin is for the summit gate. Icy Veins gives 89.81, 32.68 and Forever Stacks marks 89.8, 32.7 as checked on the map. OpenMap explicitly uses Icy Veins and counts with it. Dungeon Maps gives 89, 32 as a nearby exterior point, consistent with the approximate approach in Tavern, MMONerds and Outpost. The exact instance crossing and live waypoint remain untested.",
+    "Talents and Outpost use Wowhead for travel. The initial approach is on foot from Winterspring. Subsequent trips can use the Summit of Eternity flight point. MMONerds gives Fayran at 68.6, 44.0, versus 68.6, 44.1 on Forever Stacks.",
+    "Tavern also states no reputation is needed. Other sources address keys and attunement without naming reputation explicitly.",
+    "The satellite image crops the western plateau and hides underground routes. NPC samples confirm the plateau west of Minderel. Lines show connections, not individual turns or tunnel lengths.",
+    "Gharalis has no tooltip coordinates. His platform is placed using the possession form of Kathris, not her separate fight. The flooded cave and burial room are shown alongside the lake to keep the surface readable.",
+    "The lower level is offset from the crossroads. Council and Nythus occupy one chamber. The Wild King has a separate platform in the footage, with no confirmed world coordinates. Method documents a return portal from the Wild King to Jereman by Nythus. Only Warcraft Tavern explicitly describes travel from Nythus to the Wild King, so the forward route carries a question mark.",
+    "The Tavern composition totals 21. Its Council guide allows two to four tanks after the nerfs. MMONerds suggests four to five. Outpost credits Method for four, so it is excluded from the tank count evidence. Four is a preparation target.",
+    "DBM and the NPC tooltip corroborate the Summit Hippogryph return flight. Only the Tavern group explicitly covers all three wing endpoints, so the timing carries a question mark."
+  ]
+}
