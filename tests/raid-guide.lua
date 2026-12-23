@@ -257,6 +257,11 @@ local function heads(env, game)
     model.fileID = 43
     callback(model)
     assert(target.initials:IsShown() and target.initials:GetText() == "ZZ" and not model:IsShown(), "stale model callback")
+    model.GetModelFileID = false -- mask the stub fallback for missing getters
+    model.SetCreature = function() end
+    assert(game.Head(target, npc, "ON") == "initials" and target.initials:IsShown(), "letters until load event")
+    model:GetScript("OnModelLoaded")(model)
+    assert(not target.initials:IsShown() and model:IsShown(), "loaded portrait replaces letters")
     target.model = nil
     assert(game.Head(target, {}, "XX") == "initials" and target.initials:GetText() == "XX", "initials fallback without model")
 end

@@ -69,7 +69,8 @@ function Game.Head(target, npc, fallback)
     ns.Try(model.SetAlpha, model, 0)
     ns.Try(model.SetScript, model, "OnModelLoaded", Loaded)
     model:Show()
-    Loaded()
+    -- Without a file query only the actual load event proves readiness.
+    if model.GetModelFileID then Loaded() end
     if not target.pending then return "model" end
   end
   return "initials"

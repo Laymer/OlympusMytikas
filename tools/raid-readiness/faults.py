@@ -135,6 +135,7 @@ F += [(message, "raid-guide", file, old, new, message) for file, old, new, messa
     (ADAPTER, 'if portrait and ID(npc.displayID)', 'if false and ID(npc.displayID)', "display portrait"),
     (ADAPTER, 'if model and ID(npc.id)', 'if false and ID(npc.id)', "model fallback"),
     (ADAPTER, 'initials:SetText(fallback)', 'initials:SetText("")', "initials fallback"),
+    (ADAPTER, 'if model.GetModelFileID then Loaded() end', 'Loaded()', "letters until load event"),
     (ADAPTER, 'if target.pending ~= Loaded then return end', '', "stale model callback"),
     (GUIDE, ' .. id .. ".tga"', ' .. id .. "-missing.tga"', "guide asset path"),
     (VIEW, 'if missing then Message', 'if false then Message', "missing guide art"),
