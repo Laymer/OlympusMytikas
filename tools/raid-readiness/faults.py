@@ -162,6 +162,7 @@ F += [(message, "raid-guide", file, old, new, message) for file, old, new, messa
     (GUIDE, 'line.unknown and L.RG_UNKNOWN or line.text', 'line.unknown and "OK" or line.text', "unknown role"),
     (GUIDE, 'math.min(height-72, width-694)', 'math.min(height-73, width-694)', "room geometry"),
     (VIEW, '4 * cmd.layer + (cmd.canvas and 1 or 0)', '4 * cmd.layer', "raid map above card"),
+    (VIEW, 'if cmd.canvas and cmd.layer == 1 then', 'if false then', "clipped map behind card"),
     (VIEW, 'local bound = widget:GetTexture()', 'if result == nil then return false end\n  local bound = widget:GetTexture()', "raid map binding without a return value"),
     (VIEW, '== path:lower()', '~= ""', "raid map rejected stale path"),
     (VIEW, 'if result ~= nil then return result == true end', 'if result == true then return true end', "raid map rejected false"),
@@ -236,7 +237,7 @@ def one(src, fault):
 
 def main(src):
     names = {fault[0] for fault in F}
-    if len(names) != len(F) or len(names) < 147:
+    if len(names) != len(F) or len(names) < 148:
         sys.exit("Duplicate or missing fault cases")
     for suite in sorted({fault[1] for fault in F}):
         run_lua(suite, src)

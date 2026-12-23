@@ -22,6 +22,7 @@ local function fixture(interface)
     end
     function Widget:SetAllPoints(target) self.fill = target or self.parent end
     function Widget:SetPoint(...) self.anchor = { ... } end
+    function Widget:SetClipsChildren(value) self.clipsChildren = value end
     function Widget:GetWidth()
         if UI.frame and self == UI.frame.Content then return UI.frame.width - 22 end
         return self.fill and self.fill:GetWidth() or self.width
@@ -417,6 +418,26 @@ local function painter(view)
     assert(checked > 10, "painter coordinates missing")
 end
 
+-- Clipping composites the entire subtree at the canvas's frame level.
+-- A high level on a child alone cannot lift it above a sibling of the canvas.
+local function mapLayers(view, raid)
+    local card, art, marker
+    for i, c in ipairs(view.commands) do
+        if c.layer == 1 and c.kind == "rect" and c.x == 0 then card = view.widgets[i] end
+        if c.asset == raid then art = view.widgets[i] end
+        if c.canvas and c.kind == "head" then marker = view.widgets[i] end
+    end
+    assert(card and art and art:GetParent():GetFrameLevel() == card:GetParent():GetFrameLevel() + 1,
+        "raid map above card " .. raid)
+    local canvas = art:GetParent()
+    while canvas and not canvas.clipsChildren do canvas = canvas:GetParent() end
+    assert(canvas and canvas:GetFrameLevel() > card:GetParent():GetFrameLevel(),
+        "clipped map behind card " .. raid)
+    assert(marker and marker:IsVisible() and marker:GetParent():GetParent() == canvas
+        and marker:GetParent():GetFrameLevel() > art:GetParent():GetFrameLevel(), "map marker above art " .. raid)
+    return art
+end
+
 local function mapArt(env, ns, Widget, view)
     -- Some clients bind the texture without returning a success flag.
     local setter = Widget.SetTexture
@@ -427,14 +448,7 @@ local function mapArt(env, ns, Widget, view)
         assert(path == "Mytikas/Media/raidmaps/" .. raid .. ".tga" and io.open(path, "rb"):close(),
             "uncompressed map path")
         view:Act({ raid = raid })
-        local card
-        art = nil
-        for i, c in ipairs(view.commands) do
-            if c.layer == 1 and c.kind == "rect" and c.x == 0 then card = view.widgets[i] end
-            if c.asset == raid then art = view.widgets[i] end
-        end
-        assert(card and art and art:GetParent():GetFrameLevel() == card:GetParent():GetFrameLevel() + 1,
-            "raid map above card " .. raid)
+        art = mapLayers(view, raid)
         assert(art:IsVisible() and art:GetTexture() == ns.RaidGuide.AssetPath(raid) and not view.message:IsShown(),
             "raid map binding without a return value " .. raid)
     end
@@ -625,10 +639,7 @@ local function transitions(ns, Widget)
         target = ns.RaidGuide.AssetPath(raid.id)
         mode = (math.floor(seed / 3) + i) % 3
         assert(view:Act({map = true}) and not view.state.boss, "return to map")
-        local art
-        for j, cmd in ipairs(view.commands) do
-            if cmd.asset == raid.id then art = view.widgets[j] end
-        end
+        local art = mapLayers(view, raid.id)
         assert(art and art:IsVisible() == (mode ~= 2) and not view.message:IsShown(), "map visibility")
         local backup
         for _, widget in ipairs(art:GetParent().children) do

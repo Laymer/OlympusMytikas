@@ -1,3 +1,11 @@
+Mytikas 2.5.2 for WoW Forever 1.60.1
+
+- Fixed a blank Raid Guide panel that could hide the entire map,
+  including boss markers and labels, in The Barrow Deeps, Hyjal
+  Summit and Onyxia's Lair. Open the guide with /mytikas raid.
+
+Tested in simulation. Live rendering still needs verification.
+
 Mytikas 2.5.1 for WoW Forever 1.60.1
 
 - Open /mytikas raid to see the overview of The Barrow Deeps,

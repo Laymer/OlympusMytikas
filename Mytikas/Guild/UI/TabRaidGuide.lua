@@ -158,9 +158,14 @@ local function Build(panel)
     local key = (cmd.canvas and "art" or "panel") .. cmd.layer
     local parent = layers[key]
     if not parent then
-      parent = ns.CreateFrame("Frame", nil, cmd.canvas and canvas or panel)
-      parent:SetAllPoints()
-      -- The overview map and its opaque card share a logical layer.
+      -- Clipping composites the whole canvas at its own level. Use it as
+      -- the base art layer so both the map and its markers clear the card.
+      if cmd.canvas and cmd.layer == 1 then
+        parent = canvas
+      else
+        parent = ns.CreateFrame("Frame", nil, cmd.canvas and canvas or panel)
+        parent:SetAllPoints()
+      end
       parent:SetFrameLevel(panel:GetFrameLevel() + 4 * cmd.layer + (cmd.canvas and 1 or 0))
       layers[key] = parent
     end
