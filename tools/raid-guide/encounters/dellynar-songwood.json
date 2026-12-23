@@ -1,0 +1,210 @@
+{
+  "id": "dellynar-songwood",
+  "raid": "barrow-deeps",
+  "name": "Del'lynar Songwood",
+  "aliases": [],
+  "initials": "DS",
+  "encounterID": 3487,
+  "npcs": [{"id": 259911, "name": "Del'lynar Songwood", "displayID": 142070}],
+  "art": "dellynar-songwood",
+  "verified": "2026-12-23",
+  "build": 71619,
+  "summary": "Two teams of five alternate Orbs. Run to the opposite wall. Time Stop near 10% wins it.",
+  "phases": [
+    {
+      "name": "Orbs",
+      "when": "Pull or after sweep",
+      "kills": "Fewer than 3 blockers before the tank or soaking twice in 30 sec.",
+      "boss": {"at": [0.49, 0.49], "facing": 270},
+      "spots": [
+        {"role": "tank", "tag": "T1", "group": 1, "at": [0.1, 0.49]},
+        {"role": "tank", "tag": "T2", "group": 2, "at": [0.88, 0.49]},
+        {"role": "melee", "tag": "M", "group": 1, "at": [0.19, 0.49]},
+        {"role": "melee", "tag": "M", "group": 1, "at": [0.28, 0.49]},
+        {"role": "melee", "tag": "M", "group": 1, "at": [0.37, 0.49]},
+        {"role": "ranged", "tag": "R", "group": 2, "at": [0.61, 0.49]},
+        {"role": "ranged", "tag": "R", "group": 2, "at": [0.7, 0.49]},
+        {"role": "ranged", "tag": "R", "group": 2, "at": [0.79, 0.49]},
+        {"role": "healer", "tag": "H1", "group": 1, "at": [0.28, 0.605]},
+        {"role": "healer", "tag": "H2", "group": 2, "at": [0.7, 0.605]}
+      ],
+      "zones": [
+        {"n": 1, "shape": "lane", "kind": "go", "at": [0.28, 0.49], "w": 0.27, "r": 0.123, "facing": 0, "labelAt": [0.28, 0.392]},
+        {"n": 2, "shape": "lane", "kind": "go", "at": [0.7, 0.49], "w": 0.27, "r": 0.123, "facing": 0, "labelAt": [0.7, 0.392]},
+        {"n": 3, "shape": "circle", "kind": "danger", "at": [0.55, 0.22], "r": 0.097, "labelAt": [0.55, 0.22]},
+        {"n": 3, "shape": "circle", "kind": "danger", "at": [0.76, 0.255], "r": 0.097, "labelAt": [0.76, 0.255]},
+        {"n": 3, "shape": "circle", "kind": "danger", "at": [0.39, 0.75], "r": 0.097, "labelAt": [0.39, 0.75]},
+        {"n": 3, "shape": "circle", "kind": "danger", "at": [0.57, 0.795], "r": 0.097, "labelAt": [0.57, 0.795]}
+      ],
+      "lines": [
+        {"role": "all", "when": "Arcane Orb", "do": "put 3 DPS between boss and tank before launch.", "n": [1, 2], "src": ["orb", "method", "logs", "umbral"]},
+        {"role": "all", "when": "When images land", "do": "move together over 8 yards from all four.", "n": [3], "src": ["dbm", "cascade", "logs", "umbral"]},
+        {"role": "all", "when": "After two Orbs", "do": "regroup mid and watch for his teleport.", "n": [1, 2], "src": ["method", "logs", "umbral", "dbm"]},
+        {"role": "tank", "when": "Orb on you", "do": "run through your team and past all three DPS.", "n": [1, 2], "src": ["method", "logs", "umbral"]},
+        {"role": "tank", "when": "Orb lands", "do": "other tank taunts and keeps him near center.", "n": [1, 2], "src": ["method", "logs", "umbral"]},
+        {"role": "melee", "when": "Odd Orbs", "do": "line up west of him in front of T1.", "n": [1], "src": ["dbm", "room", "logs"]},
+        {"role": "ranged", "when": "Even Orbs", "do": "line up close on his east side in front of T2.", "n": [2], "src": ["dbm", "room", "logs"]},
+        {"role": "healer", "do": "Stay by your lane and fill in for a missing soaker.", "n": [1, 2], "src": ["umbral"]},
+        {"role": "healer", "when": "Orb lands", "do": "top the raid, especially the three blockers.", "n": [1, 2], "src": ["logs", "umbral", "pullplan", "orb"]},
+        {"role": "healer", "when": "Runic Tempest", "do": "heal through the delayed splash on the group.", "src": ["logs", "umbral"]}
+      ]
+    },
+    {
+      "name": "Advance",
+      "when": "Wall teleport",
+      "kills": "Leaving the far wall early puts you in the blasts and mana pools.",
+      "boss": {"at": [0.49, 0.16], "facing": 180},
+      "spots": [
+        {"role": "tank", "tag": "T", "at": [0.44, 0.88]},
+        {"role": "melee", "tag": "M", "at": [0.54, 0.88]},
+        {"role": "ranged", "tag": "R", "at": [0.64, 0.88]},
+        {"role": "healer", "tag": "H", "at": [0.34, 0.88]}
+      ],
+      "zones": [
+        {"n": 1, "shape": "lane", "kind": "danger", "at": [0.49, 0.428], "w": 0.86, "r": 0.716, "facing": 0, "labelAt": [0.365, 0.39]},
+        {"n": 1, "shape": "circle", "kind": "danger", "at": [0.155, 0.16], "r": 0.083, "labelAt": [0.155, 0.16]},
+        {"n": 1, "shape": "circle", "kind": "danger", "at": [0.322, 0.16], "r": 0.083, "labelAt": [0.322, 0.16]},
+        {"n": 1, "shape": "circle", "kind": "danger", "at": [0.658, 0.16], "r": 0.083, "labelAt": [0.658, 0.16]},
+        {"n": 1, "shape": "circle", "kind": "danger", "at": [0.825, 0.16], "r": 0.083, "labelAt": [0.825, 0.16]},
+        {"n": 2, "shape": "lane", "kind": "go", "at": [0.49, 0.873], "w": 0.59, "r": 0.106, "facing": 0, "labelAt": [0.245, 0.88]}
+      ],
+      "moves": [{"role": "all", "from": [0.49, 0.47], "to": [0.49, 0.82], "n": 2}],
+      "lines": [
+        {"role": "all", "when": "He teleports to any wall", "do": "run right up to the opposite wall.", "n": [1, 2], "src": ["method", "logs", "umbral", "kill"]},
+        {"role": "all", "do": "Wait at the wall through four blasts and the purple pools.", "n": [1, 2], "src": ["dbm", "logs", "umbral", "kill"]},
+        {"role": "all", "when": "Images jump to you", "do": "return to center together for Orbs.", "n": [2], "src": ["method", "umbral", "kill"]},
+        {"role": "tank", "when": "Pools clear", "do": "pick him up and pull him clear of the images.", "n": [1], "src": ["logs", "dbm", "method"]},
+        {"role": "melee", "do": "Stay at the wall until the last pool under him fades.", "n": [1, 2], "src": ["logs", "room", "method", "mana"]},
+        {"role": "ranged", "do": "At the wall, ignore images and hit him when in range.", "n": [2], "src": ["logs", "umbral", "room"]},
+        {"role": "healer", "do": "Stack at the far wall and top up the raid for the next Orb.", "n": [2], "src": ["method", "umbral", "logs"]}
+      ]
+    }
+  ],
+  "abilities": {
+    "Arcane Orb": "At the cast the targeted tank moves beyond three assigned blockers. Taunt on impact and heal all ten, especially the blockers.",
+    "Arcane Vulnerability": "Alternate tanks and groups on odd and even Orbs. Both the blockers and the targeted tank need 30 seconds clear.",
+    "Astral Presence": "The four images cannot be hurt. Focus on the boss.",
+    "Arcane Cascade": "On pull and whenever the images land, move boss and raid together beyond their 8-yard pulses.",
+    "Runic Tempest": "Heal the delayed splash near the rune carrier. Post-hotfix log analyses no longer advise running out.",
+    "Inexorable Advance": "After two Orbs, stay near center until he chooses a wall. Move immediately to the opposite wall for all four blasts.",
+    "Overflowing Mana": "Skip the trail of pools. Wait until the last pool clears before returning to melee.",
+    "Time Stop": "At roughly 10% the stun signals victory. There is no extra burn phase.",
+    "Open Portal": "Scripted exit during Time Stop. No interrupt or new positioning needed."
+  },
+  "sources": {
+    "dbm": {
+      "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/BarrowDeeps/DellynarSongwood.lua",
+      "read": "2026-12-23", "updated": null, "kind": "pull observations", "independentGroup": "dbm",
+      "locator": "Registration and notes on three pulls, paired Orb casts, image channels, variable delay to Advance and Time Stop."
+    },
+    "adventure": {
+      "url": "https://github.com/fooxytv/AdventureGuideClassic/blob/50ecf9d7aa15c14d4a6ebca8a7c67fe21d571686/data/Raids/forever/The_Barrow_Deeps.lua",
+      "read": "2026-12-23", "updated": null, "kind": "roster", "independentGroup": "adventure",
+      "locator": "Del'lynar Songwood, encounter 3487 and creature 259911."
+    },
+    "hotfix": {
+      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281",
+      "read": "2026-12-23", "updated": "2026-12-18", "kind": "hotfixes", "independentGroup": "blizzard",
+      "locator": "Barrow Deeps, December 15 encounter end fix, December 16 tuning and delays, December 17 achievement credit."
+    },
+    "npc": {
+      "url": "https://nether.wowhead.com/tooltip/npc/259911?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "NPC tooltip", "independentGroup": "game-map",
+      "locator": "Name and Forever zone 16871 coordinate cluster around 54,33."
+    },
+    "orb": {
+      "url": "https://nether.wowhead.com/tooltip/spell/1295752?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "spell tooltip", "independentGroup": "game-spells",
+      "locator": "Four initial charges, minimum one, vulnerability applies to blockers and target."
+    },
+    "cascade": {
+      "url": "https://nether.wowhead.com/tooltip/spell/1295636?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "spell tooltip", "independentGroup": "game-spells",
+      "locator": "Arcane Cascade pulses within 8 yards."
+    },
+    "tempest": {
+      "url": "https://nether.wowhead.com/tooltip/spell/1295651?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "spell tooltip", "independentGroup": "game-spells",
+      "locator": "Runic Tempest aura still says 12 seconds and 5 yards."
+    },
+    "advance": {
+      "url": "https://nether.wowhead.com/tooltip/spell/1296945?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "spell tooltip", "independentGroup": "game-spells",
+      "locator": "Images flank Del'lynar for repeated blasts with pools."
+    },
+    "mana": {
+      "url": "https://nether.wowhead.com/tooltip/spell/1297904?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "spell tooltip", "independentGroup": "game-spells",
+      "locator": "Overflowing Mana persists for six seconds."
+    },
+    "method": {
+      "url": "https://www.method.gg/wow-forever/raids/the-barrow-deeps/dellynar-songwood",
+      "read": "2026-12-23", "updated": "2026-12-17", "kind": "guide", "independentGroup": "method",
+      "locator": "Group makeup, Orb run and swap, wall markers and return to center after the images move. Overhead diagram has entrance at the bottom."
+    },
+    "logs": {
+      "url": "https://talentsforever.com/raids/barrow-deeps/dellynar-songwood",
+      "read": "2026-12-23", "updated": "2026-12-19", "kind": "guide", "independentGroup": "shared-logs",
+      "locator": "December 17–18 log review, roles, three blockers, shortened Tempest behavior and wall pulses. Source list gives display 142070 via Wowhead."
+    },
+    "room": {
+      "url": "https://talentsforever.com/raids/barrow-deeps/dellynar-songwood/video",
+      "read": "2026-12-23", "updated": "2026-12-21", "kind": "reconstruction", "independentGroup": "shared-logs",
+      "locator": "Poster, setup at 0:22, alternating tanks at 1:22 and far wall at 2:59."
+    },
+    "umbral": {
+      "url": "https://umbralmarket.com/forever/guides/barrow-deeps/dellynar-songwood",
+      "read": "2026-12-23", "updated": "2026-12-23", "kind": "guide", "independentGroup": "shared-logs",
+      "locator": "December 22 review of 26 kills and 14 wipes. Reserve healer, single pulse, four possible walls and return to middle."
+    },
+    "pullplan": {
+      "url": "https://pullplan.net/barrow-deeps/dellynar-songwood.html",
+      "read": "2026-12-23", "updated": "2026-12-19", "kind": "guide", "independentGroup": "shared-logs",
+      "locator": "Post-hotfix kills, healer priorities, repeat soaks and early deaths. Also draws positioning and Tempest advice from Method."
+    },
+    "satellite": {
+      "url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/barrow-deeps-satellite-map-wow-forever-1024x846.webp",
+      "read": "2026-12-23", "updated": null, "kind": "map", "independentGroup": "game-map",
+      "locator": "Square blue-gray prison chamber northwest of the crossroads, east doorway and semicircular paving."
+    },
+    "kill": {
+      "url": "https://www.youtube.com/watch?v=aetn61vldmE&t=3976s",
+      "read": "2026-12-23", "updated": "2026-12-18", "kind": "kill footage", "independentGroup": "ahmpy",
+      "locator": "Ahmpy 1:06:19 minimap and room, 1:06:55 image pulses, 1:07:09–1:07:26 sweep and regroup, 1:09:11–1:09:22 pools and images, 1:09:26–1:09:34 departure."
+    }
+  },
+  "evidence": {
+    "npcs": ["dbm", "adventure", "npc"],
+    "npcs.0.displayID": ["logs"],
+    "encounterID": ["dbm", "adventure"],
+    "art": ["satellite", "kill", "method"],
+    "summary": ["method", "umbral", "dbm", "logs", "kill"],
+    "phases.0.when": ["dbm", "method", "logs"],
+    "phases.0.kills": ["dbm", "orb", "method", "logs", "pullplan"],
+    "phases.0.positions": ["method", "logs", "room", "umbral", "kill"],
+    "phases.0.zones.0": ["dbm", "orb", "room", "logs"],
+    "phases.0.zones.1": ["dbm", "orb", "room", "logs"],
+    "phases.1.when": ["dbm", "hotfix", "method", "kill"],
+    "phases.1.kills": ["advance", "mana", "method", "logs", "kill"],
+    "phases.1.positions": ["method", "logs", "umbral", "kill", "advance"],
+    "phases.1.moves.0": ["method", "logs", "umbral", "kill"],
+    "abilities.Arcane Orb": ["orb", "dbm", "logs", "method", "umbral", "hotfix"],
+    "abilities.Arcane Vulnerability": ["orb", "dbm", "method", "pullplan"],
+    "abilities.Astral Presence": ["logs", "umbral"],
+    "abilities.Arcane Cascade": ["cascade", "dbm", "logs", "method", "kill"],
+    "abilities.Runic Tempest": ["logs", "umbral", "hotfix", "tempest", "dbm", "method", "pullplan"],
+    "abilities.Inexorable Advance": ["advance", "hotfix", "dbm", "method", "kill", "logs"],
+    "abilities.Overflowing Mana": ["advance", "mana", "dbm", "kill", "logs"],
+    "abilities.Time Stop": ["dbm", "method", "logs", "kill"],
+    "abilities.Open Portal": ["dbm", "method", "kill"]
+  },
+  "open": [
+    "Talents Forever reports display 142070 from Wowhead. The Forever NPC tooltip confirms the name and position only. The model still needs client verification.",
+    "Talents, Umbral and PullPlan cite different example reports but their larger Warcraft Logs samples may overlap. Count those analyses together. PullPlan also cites Method, and Talents uses Umbral for the initial spell list.",
+    "The map and kill minimap agree on an east entrance. Rotate Method's entrance-down view to match. The floor discs and wall trim are schematic. Positions show both casts overlaid, with T1 as the first target. West and east are assignments, not required compass directions. Talents supplies the melee and ranged split. Method also allows mixed teams. Image circles illustrate one possible landing pattern.",
+    "PullPlan observed three or four blockers. The Orb tooltip caps useful interceptions at three before the targeted tank. Only Umbral explicitly recommends a reserve healer per team. Use two tanks despite Umbral's optional solo strategy. Swap on impact per Method and Talents, slightly later than Umbral's launch call.",
+    "Blizzard delayed Tempest damage by an additional 1.5 seconds on December 16 and reduced both Tempest and Orb impact damage. The tooltip, DBM, Method and PullPlan still describe 12 seconds of Tempest. Talents and Umbral report a single small splash in post-change logs. Heal through it without prescribing a pulse count, timer or long run out.",
+    "Blizzard also lengthened the pause after wall selection without specifying a new interval. DBM saw Advance sometimes delayed by another Tempest. Use the actual teleport after Orb two. North to south is one example. The exact endpoint and any gaps between blasts are disputed, so go all the way to the opposite wall and wait out the pools.",
+    "Time Stop is reported at 10% by DBM and Method, sometimes lower in kill logs. Use the stun to identify the ending. Blizzard fixed the encounter ending on December 15 and achievement credit on December 17."
+  ]
+}
