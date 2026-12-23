@@ -373,7 +373,7 @@
       "independentGroup": "method",
       "read": "2026-12-23",
       "updated": "2026-12-21",
-      "locator": "The Gods of the Summit turn-in at the winding stairs by Council"
+      "locator": "The Gods of the Summit turn-in at the winding stairs by Council. After the Wild King, a return portal leads to Jereman in front of Nythus."
     },
     "sylvestris": {
       "url": "https://www.warcrafttavern.com/forever/guides/sylvestris-dusksong/",
@@ -413,7 +413,7 @@
       "independentGroup": "tavern",
       "read": "2026-12-23",
       "updated": null,
-      "locator": "Continuing On. Portal to the final boss"
+      "locator": "Continuing On. The forward portal from Nythus to the Wild King."
     },
     "npc249790": {
       "url": "https://nether.wowhead.com/forever/tooltip/npc/249790",
@@ -566,6 +566,14 @@
       "read": "2026-12-23",
       "updated": null,
       "locator": "The return vehicle recorded in HyjalSummitTrash is a Summit Hippogryph."
+    },
+    "tome": {
+      "url": "https://forevertome.com/raids/hyjal-summit",
+      "kind": "raid guide",
+      "independentGroup": "forevertome",
+      "read": "2026-12-23",
+      "updated": "2026-12-21",
+      "locator": "Wing order. Clearing all three wings opens the path beneath Bandalar’s circle."
     }
   },
   "evidence": {
@@ -644,7 +652,8 @@
     "sections.4.gate": [
       "tavern",
       "stairs",
-      "nerds"
+      "nerds",
+      "tome"
     ],
     "sections.4.note": [
       "council",
@@ -657,7 +666,8 @@
       "tavern",
       "sylvestris",
       "tracker",
-      "kathris"
+      "kathris",
+      "tome"
     ],
     "doors.4": [
       "nythus"
@@ -764,7 +774,7 @@
     "Tavern also states no reputation is needed. Other sources address keys and attunement without naming reputation explicitly.",
     "The satellite image crops the western plateau and hides underground routes. NPC samples confirm the plateau west of Minderel. Lines show connections, not individual turns or tunnel lengths.",
     "Gharalis has no tooltip coordinates. His platform is placed using the possession form of Kathris, not her separate fight. The flooded cave and burial room are shown alongside the lake to keep the surface readable.",
-    "The lower level is offset from the crossroads. Council and Nythus occupy one chamber. The Wild King has a separate platform in the footage, with no confirmed world coordinates. Only the Tavern Nythus guide documents the intervening portal. Its label carries a question mark.",
+    "The lower level is offset from the crossroads. Council and Nythus occupy one chamber. The Wild King has a separate platform in the footage, with no confirmed world coordinates. Method documents a return portal from the Wild King to Jereman by Nythus. Only Warcraft Tavern explicitly describes travel from Nythus to the Wild King, so the forward route carries a question mark.",
     "The Tavern composition totals 21. Its Council guide allows two to four tanks after the nerfs. MMONerds suggests four to five, Outpost four. Four is a preparation target. DBM confirms a return flight but does not independently identify every wing endpoint."
   ]
 }
