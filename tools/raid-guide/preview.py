@@ -12,7 +12,7 @@ import re
 import subprocess
 import sys
 import tempfile
-from functools import cache
+from functools import cache, lru_cache
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -64,6 +64,13 @@ def texture(path):
         return image.convert("RGBA")
 
 
+@lru_cache(maxsize=64)
+def small_mask(path, size):
+    # Reuse the same downsized masks for dozens of discs on every page.
+    # Tinting below creates a new image and leaves the cached alpha intact.
+    return texture(path).resize(size, Image.Resampling.LANCZOS)
+
+
 def paint(root, size, commands):
     panel = Image.new("RGB", size, "#11141A")
     draw = ImageDraw.Draw(panel, "RGBA")
@@ -88,12 +95,17 @@ def paint(root, size, commands):
             if right > left and bottom > top:
                 painter.rectangle((left-ox, top-oy, right-ox-1, bottom-oy-1), fill=(*color, alpha))
         elif kind == "texture":
-            image = texture(root/build.MEDIA/(cmd["asset"] + ".tga"))
+            path = root/build.MEDIA/(cmd["asset"] + ".tga")
+            image = texture(path)
             if "uv" in cmd:
                 u, v, t, b = cmd["uv"]
                 image = image.crop((round(u*image.width), round(t*image.height),
                                     round(v*image.width), round(b*image.height)))
-            image = image.resize((max(1, right-left), max(1, bottom-top)), Image.Resampling.LANCZOS)
+            dims = (max(1, right-left), max(1, bottom-top))
+            if "uv" not in cmd and max(dims) <= 128 and cmd["color"] != "FFFFFF":
+                image = small_mask(path, dims)
+            else:
+                image = image.resize(dims, Image.Resampling.LANCZOS)
             if cmd["color"] != "FFFFFF":
                 tinted = Image.new("RGBA", image.size, tuple(color))
                 tinted.putalpha(image.getchannel("A"))

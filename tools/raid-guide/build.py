@@ -219,7 +219,7 @@ class Canvas:
 def validate_tga(data):
     require(len(data) >= 18, "truncated TGA")
     width, height = struct.unpack_from("<HH", data, 12)
-    require(width == height and width in (256, 1024) and
+    require(width == height == 1024 and
             data[:18] == struct.pack("<BBB9xHHBB", 0, 0, 10, width, height, 32, 40),
             "invalid TGA header")
     offset = 18
@@ -345,28 +345,28 @@ def shapes():
     assets = {}
     for name in ("disc", "ring", "dashed-ring", "circle", "cone60", "cone90", "cone120", "cone180",
                  "lane", "arrow"):
-        c = Canvas(256)
+        c = Canvas(1024)
         white, tint = c.color("ffffff"), c.color("ffffff", 78)
         if name == "arrow":
-            c.polygon([(128,64), (192,116), (144,116), (144,192), (112,192), (112,116), (64,116)], white)
+            c.polygon([(512,256), (768,464), (576,464), (576,768), (448,768), (448,464), (256,464)], white)
         elif name == "lane":
-            c.polygon([(64,64), (192,64), (192,192), (64,192)], white)
-            c.polygon([(69,66), (187,66), (187,190), (69,190)], tint)
+            c.polygon([(256,256), (768,256), (768,768), (256,768)], white)
+            c.polygon([(276,264), (748,264), (748,760), (276,760)], tint)
         elif name.startswith("cone"):
             half = int(name[4:]) // 2
-            arc = [(128 + 64 * math.sin(math.radians(i)), 128 - 64 * math.cos(math.radians(i)))
+            arc = [(512 + 256 * math.sin(math.radians(i)), 512 - 256 * math.cos(math.radians(i)))
                    for i in range(-half, half+1)]
-            points = [(128,128)] + arc + [(128,128)]
+            points = [(512,512)] + arc + [(512,512)]
             c.polygon(points, tint)
-            c.stroke(points, 3, white)
+            c.stroke(points, 12, white)
         else:
-            c.ellipse(128, 128, 128, 128, white, 0 if name == "disc" else 13)
+            c.ellipse(512, 512, 512, 512, white, 0 if name == "disc" else 52)
             if name == "circle":
-                c.ellipse(128, 128, 115, 115, tint)
+                c.ellipse(512, 512, 460, 460, tint)
             if name == "dashed-ring":
                 for y, row in enumerate(c.rows):
                     for x, value in enumerate(row):
-                        if value and math.floor(math.atan2(y-127.5, x-127.5) * 12 / math.pi) % 2:
+                        if value and math.floor(math.atan2(y-511.5, x-511.5) * 12 / math.pi) % 2:
                             row[x] = 0
         assets[name] = c.tga()
     return assets

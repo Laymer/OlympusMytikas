@@ -214,7 +214,7 @@ for id in io.lines() do print(ns.RaidGuide.AssetPath(id)) end
         for path in (ROOT / build.MEDIA).glob("*.tga"):
             raw = path.read_bytes()
             shape = path.stem in SHAPES
-            side = 256 if shape else 1024
+            side = 1024
             self.assertEqual(raw[:18], struct.pack("<BBB9xHHBB", 0, 0, 10, side, side, 32, 40))
             pos, pixels = 18, 0
             for _ in range(side):
