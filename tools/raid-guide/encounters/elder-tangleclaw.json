@@ -1,0 +1,151 @@
+{
+  "id": "elder-tangleclaw",
+  "raid": "barrow-deeps",
+  "name": "Elder Tangleclaw",
+  "aliases": [],
+  "initials": "ET",
+  "encounterID": 3486,
+  "npcs": [{"id": 259904, "name": "Elder Tangleclaw"}],
+  "art": "elder-tangleclaw",
+  "verified": "2026-12-23",
+  "build": 71619,
+  "summary": "Clear each totem pair before pushing to 30%, when all four return at full health.",
+  "phases": [
+    {
+      "name": "Whole fight",
+      "when": "",
+      "kills": "Each Flame Nova hits harder while the Fire Totem stands.",
+      "boss": {"at": [0.515, 0.456], "facing": 82},
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.626, 0.441]},
+        {"role": "melee", "tag": "M", "at": [0.429, 0.4]},
+        {"role": "melee", "tag": "M", "at": [0.429, 0.5]},
+        {"role": "melee", "tag": "M", "at": [0.511, 0.553]},
+        {"role": "ranged", "tag": "R", "at": [0.397, 0.215]},
+        {"role": "healer", "tag": "H", "at": [0.269, 0.338]},
+        {"role": "ranged", "tag": "R", "at": [0.224, 0.504]},
+        {"role": "ranged", "tag": "R", "at": [0.306, 0.674]},
+        {"role": "healer", "tag": "H", "at": [0.48, 0.769]},
+        {"role": "ranged", "tag": "R", "at": [0.661, 0.722]}
+      ],
+      "zones": [
+        {"n": 1, "shape": "ring", "kind": "adds", "at": [0.515, 0.456], "r": 0.203, "labelAt": [0.511, 0.353]}
+      ],
+      "lines": [
+        {"role": "all", "when": "Chain Lightning", "do": "ranged and healers stay 12 yards from others.", "src": ["umbral"]},
+        {"role": "all", "when": "Totems appear", "do": "single-target Fire, Water, Wind, then Earth.", "n": [1], "src": ["umbral", "talents"]},
+        {"role": "all", "when": "Totemic Resurgence at 30%", "do": "use saved cooldowns on all four.", "n": [1], "src": ["method", "talents", "pullplan"]},
+        {"role": "tank", "do": "Face him toward the hut and pick up Earth's Rumblers.", "n": [1], "src": ["talents"]},
+        {"role": "tank", "when": "Wind", "do": "use a defensive and call Wind second if low.", "n": [1], "src": ["umbral"]},
+        {"role": "melee", "do": "Fight behind him and swap to totems, ignoring Rumblers.", "n": [1], "src": ["talents", "kill", "pullplan"]},
+        {"role": "ranged", "when": "Crushing Waters", "do": "break bubbles now, even if Water died.", "src": ["dbm", "umbral", "talents", "pullplan"]},
+        {"role": "ranged", "do": "Free healers first, then anyone else caught.", "src": ["method", "talents", "umbral"]},
+        {"role": "healer", "do": "Heal trapped players and top up the raid during Fire.", "src": ["talents", "umbral", "room"]},
+        {"role": "healer", "when": "Wind", "do": "focus on the tank as the boss swings faster.", "n": [1], "src": ["method", "talents"]}
+      ]
+    }
+  ],
+  "abilities": {
+    "Chain Lightning": "Keep the back line spread throughout the fight so each cast has fewer nearby targets.",
+    "Summon Totem": "Damage dealers swap to the same totem beside the boss and use direct attacks.",
+    "Totemic Resurgence": "Clear the previous wave before crossing 30%. Save cooldowns for all four active at once. The formation stays the same.",
+    "Flame Nova": "Healers top the raid and damage dealers focus Fire first.",
+    "Kindling Flame": "Each pulse increases the next Nova, making Fire the urgent totem.",
+    "Crushing Waters": "Ranged kill the bubble itself even after Water dies, prioritizing trapped healers. Healers cover victims until freed.",
+    "Furious Assault": "Wind speeds up boss swings. The tank mitigates and can ask for Wind ahead of Water. Healers concentrate on the tank.",
+    "Call of the Earth": "The tank collects Raging Rumblers. Killing Earth clears them, so melee stay on totems.",
+    "Berserk": "Listed on Warcraft Wiki with no actionable timer. Neither DBM nor the post-launch guides establish a trigger."
+  },
+  "sources": {
+    "dbm": {
+      "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/BarrowDeeps/ElderTangleclaw.lua",
+      "read": "2026-12-23", "updated": null, "kind": "pull observations", "independentGroup": "dbm",
+      "locator": "Encounter registration and six wipes. Summon windows, rising Nova pulses, independent bubble lifetime, Wind channel and add waves."
+    },
+    "adventure": {
+      "url": "https://github.com/fooxytv/AdventureGuideClassic/blob/50ecf9d7aa15c14d4a6ebca8a7c67fe21d571686/data/Raids/forever/The_Barrow_Deeps.lua",
+      "read": "2026-12-23", "updated": null, "kind": "roster", "independentGroup": "adventure",
+      "locator": "Elder Tangleclaw entry at lines 37–58."
+    },
+    "hotfix": {
+      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281",
+      "read": "2026-12-23", "updated": "2026-12-18", "kind": "hotfixes", "independentGroup": "blizzard",
+      "locator": "Barrow Deeps changes on December 10, 15 and 16. Reduced health and damage and corrected an unintended reset."
+    },
+    "method": {
+      "url": "https://www.method.gg/wow-forever/raids/the-barrow-deeps/elder-tangleclaw",
+      "read": "2026-12-23", "updated": "2026-12-10", "kind": "guide", "independentGroup": "method",
+      "locator": "Quick Strats, Totems and Totemic Resurgence. Priorities differ by the role of the trapped player."
+    },
+    "talents": {
+      "url": "https://talentsforever.com/raids/barrow-deeps/elder-tangleclaw",
+      "read": "2026-12-23", "updated": "2026-12-19", "kind": "guide", "independentGroup": "shared-logs",
+      "locator": "Role instructions, ability breakdown and Resurgence FAQ. Uses Kesslive, Method and post-hotfix logs."
+    },
+    "room": {
+      "url": "https://talentsforever.com/raids/barrow-deeps/elder-tangleclaw/video",
+      "read": "2026-12-23", "updated": "2026-12-21", "kind": "reconstruction", "independentGroup": "shared-logs",
+      "locator": "Lair of the Seer poster and 0:26–0:38 setup by the hut. Bubble and Wind assignments at 1:26–2:13 and cooldowns at 2:17–2:43."
+    },
+    "umbral": {
+      "url": "https://umbralmarket.com/forever/guides/barrow-deeps/elder-tangleclaw",
+      "read": "2026-12-23", "updated": "2026-12-23", "kind": "guide", "independentGroup": "shared-logs",
+      "locator": "December 22 corrections to spacing and kill order, step-by-step plan and tank call for earlier Wind. Cites Kesslive and Rhapsody."
+    },
+    "pullplan": {
+      "url": "https://pullplan.net/barrow-deeps/elder-tangleclaw.html",
+      "read": "2026-12-23", "updated": "2026-12-18", "kind": "guide", "independentGroup": "shared-logs",
+      "locator": "Totem order, debuffs, timing and role assignments. Rhapsody logs and tank walkthrough."
+    },
+    "belgium": {
+      "url": "https://wowforever.be/guides/raids/barrow-deeps/",
+      "read": "2026-12-23", "updated": "2026-12-22", "kind": "guide", "independentGroup": "wowforever",
+      "locator": "Layout and Elder Tangleclaw. Finish Fire and Air before 30% and break bubbles immediately."
+    },
+    "wiki": {
+      "url": "https://warcraft.wiki.gg/wiki/Elder_Tangleclaw",
+      "read": "2026-12-23", "updated": "2026-12-20", "kind": "spell descriptions", "independentGroup": "game-spells",
+      "locator": "Abilities. Wind reset and Resurgence healing. Resurgence health value contradicted by observed kills."
+    },
+    "satellite": {
+      "url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/barrow-deeps-satellite-map-wow-forever.webp",
+      "read": "2026-12-23", "updated": null, "kind": "map", "independentGroup": "game-map",
+      "locator": "Stone chamber east of the southern root tunnels, with approach from the west and a recess on the opposite wall."
+    },
+    "kill": {
+      "url": "https://www.youtube.com/watch?v=aetn61vldmE&t=2463s",
+      "read": "2026-12-23", "updated": "2026-12-18", "kind": "kill footage", "independentGroup": "ahmpy",
+      "locator": "41:03–43:55. Approach, minimap and hut at 41:05, totems at 41:35–41:54, bubble at 42:10, late switches at 43:00–43:30."
+    }
+  },
+  "evidence": {
+    "npcs": ["dbm", "adventure"],
+    "encounterID": ["dbm", "adventure"],
+    "summary": ["umbral", "belgium", "method"],
+    "art": ["satellite", "kill", "room"],
+    "phases.0.when": ["dbm", "method", "kill"],
+    "phases.0.kills": ["dbm", "method", "talents"],
+    "phases.0.positions": ["satellite", "room", "kill", "talents", "umbral"],
+    "phases.0.boss": ["talents", "room"],
+    "phases.0.zones.0": ["kill", "room", "umbral"],
+    "abilities.Chain Lightning": ["dbm", "hotfix", "umbral"],
+    "abilities.Summon Totem": ["dbm", "method", "kill"],
+    "abilities.Totemic Resurgence": ["method", "umbral", "pullplan", "belgium"],
+    "abilities.Flame Nova": ["dbm", "method", "hotfix"],
+    "abilities.Kindling Flame": ["dbm", "method"],
+    "abilities.Crushing Waters": ["dbm", "umbral", "method", "hotfix"],
+    "abilities.Furious Assault": ["dbm", "method", "wiki", "umbral"],
+    "abilities.Call of the Earth": ["dbm", "talents", "method", "hotfix"],
+    "abilities.Berserk": ["wiki"]
+  },
+  "open": [
+    "No display ID confirmed for NPC 259904 in the roster, Hyjal or Wowhead tooltip. Fall back to the NPC model or ET.",
+    "The satellite map and Ahmpy's minimap anchor the west approach. Talents supplies the hut-facing setup. The ring marks the vicinity of the summons, with no fixed element slots or measured radius. Role discs illustrate one spread.",
+    "Method, PullPlan and WoWForever.be recommend Wind before Water. Umbral's December 22 revision and Talents put Water second to prevent repeat traps. Use this order unless the tank needs Wind earlier. Talents, Umbral and PullPlan share footage or logs, so count them together.",
+    "Method and PullPlan allow melee to break close bubbles and delay some rescues. Follow the newer ranged assignment on every bubble so melee can keep killing Fire. DBM confirms a bubble survives its totem.",
+    "Method, WoWForever.be and Talents advise five yards. Umbral explicitly revised the back line to twelve on December 22. Use the wider spread as a precaution. The exact jump range and interruptibility are unconfirmed.",
+    "DBM counted two or three plates and occasional rapid late waves. The guides describe ordinary pairs. Use the visible summons as the cue. PullPlan reports Multi-Shot hits, so direct damage is recommended without claiming blanket immunity.",
+    "Warcraft Wiki gives 0% for Resurgence. PullPlan kill logs and the guides put it near 30%. Talents suggests pushing through a new wave, while Umbral clears it and WoWForever.be warns about a refreshed Fire retaining its stacks. Finish the pair first, then clear all four in the existing formation to avoid a risky burn.",
+    "No reliable Berserk time. PullPlan reports no enrage through a long kill. The official hotfixes through December 18 change tuning and reset behavior without revising these actions."
+  ]
+}
