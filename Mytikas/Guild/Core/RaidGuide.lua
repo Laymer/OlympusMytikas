@@ -393,7 +393,7 @@ local function Map(p, raid, width, height, L)
   for _, entry in ipairs(raid.entrances) do
     if entry.on then
       local cx, cy = position(entry.on)
-      caption(Mark("› " .. entry.name, entry.single), cx, cy, areas.go)
+      caption(Mark("› " .. entry.name, entry.single or entry.onSingle), cx, cy, areas.go)
     end
   end
   local function head(slug, cx, cy, placed)

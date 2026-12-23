@@ -84,6 +84,11 @@ def runtime(data):
         if keys and not single(keys):
             continue
         parts = path.split(".")
+        # Flag the schematic even when only one placement is uncertain.
+        # Marking each disc would obscure short role tags at minimum size.
+        if (keys and len(parts) >= 3 and parts[0] == "phases" and
+                parts[2] in {"boss", "others", "spots", "moves", "zones"}):
+            result["phases"][int(parts[1])]["positionsSingle"] = True
         if parts[0] == "abilities":
             continue  # review-only inventory, omitted from the shipped tree
         if parts[0] in ("heads", "bring") and len(parts) == 2:

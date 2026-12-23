@@ -111,6 +111,7 @@ class Inputs(unittest.TestCase):
         other = dict(original, url="https://example.org/reprint")
         data["sources"]["reprint"] = other
         data["phases"][0]["lines"][0] = {"role": "all", "do": "Move.", "src": [source, "reprint"]}
+        data["evidence"]["phases.0.spots.0"] = [source, "reprint"]
         data["evidence"]["phases.0.kills"] = [source, "reprint"]
         for independent in (False, True):
             if independent:
@@ -120,6 +121,7 @@ class Inputs(unittest.TestCase):
             line = phase["lines"][0]
             self.assertEqual(line.get("single", False), not independent)
             self.assertEqual(phase.get("killsSingle", False), not independent)
+            self.assertEqual(phase.get("positionsSingle", False), not independent)
             self.assertEqual(line["text"], "Move.")
             self.assertFalse({"src", "do"} & line.keys())
             self.assertFalse({"sources", "evidence", "abilities", "open"} & result.keys())
