@@ -43,7 +43,7 @@
         0.763
       ],
       "leads": "Chillhowl",
-      "way": "Everlook › SW to ruins south of Lake Kel'Theril. Ghosts › Fallen Warden to Hyjal ?",
+      "way": "Everlook › SW to Kel'Theril ruins. Fallen Warden teleports ghosts to Hyjal ?",
       "src": [
         "ice",
         "travel",
@@ -86,7 +86,8 @@
         "khalith",
         "amethrax",
         "well-of-sorrow"
-      ]
+      ],
+      "note": "Amethrax is outside. Open the gate at the icy end of the dashed path."
     },
     {
       "name": "Ravus and Darlissa + Del'lynar",
@@ -124,8 +125,8 @@
       "id": "prison",
       "name": "Prison gate",
       "at": [
-        0.402,
-        0.477
+        0.573,
+        0.486
       ]
     },
     {
@@ -295,18 +296,18 @@
     "order": {
       "url": "https://umbralmarket.com/forever/guides/barrow-deeps/dellynar-songwood",
       "read": "2026-12-23",
-      "updated": null,
+      "updated": "2026-12-22",
       "kind": "logs",
       "independentGroup": "progress",
-      "locator": "POLAR killed Del'lynar first, then Ravus and Darlissa on December 15"
+      "locator": "Opening summary on Del'lynar Songwood, either order behind the prison door"
     },
     "hidden": {
       "url": "https://spawnwise.net/umbrinoth-boss-guide-wow-forever/",
       "read": "2026-12-23",
       "updated": "2026-12-22",
       "kind": "guide",
-      "independentGroup": "spawnwise",
-      "locator": "Brooch holder, prison, Sonya, hidden passage and the three entry points"
+      "independentGroup": "wowhead",
+      "locator": "Brooch steps draw on the same Wowhead records. Prison, Sonya, hidden passage and the three entry points."
     },
     "route": {
       "url": "https://wowforeverraid.com/barrow-deeps",
@@ -451,6 +452,22 @@
       "kind": "tooltip",
       "independentGroup": "wowhead",
       "locator": "Zone 16871, Cluster at 68,10 north of Sonya"
+    },
+    "method": {
+      "url": "https://www.method.gg/wow-forever/how-to-unlock-the-final-three-bosses-for-the-barrow-deeps-raid-in-wow-forever",
+      "read": "2026-12-23",
+      "updated": "2026-12-12",
+      "kind": "guide",
+      "independentGroup": "method",
+      "locator": "Shard collection, combining, Thera, Nelanna, standing and turn-in counts. Written before the final unlock was confirmed."
+    },
+    "holder": {
+      "url": "https://www.zockify.com/forever/raids/barrow-deeps/",
+      "read": "2026-12-23",
+      "updated": "2026-12-23",
+      "kind": "guide",
+      "independentGroup": "zockify",
+      "locator": "Prison unlock, one Brooch for the group, assigning all shards to one player and handing in the quest"
     }
   },
   "evidence": {
@@ -503,7 +520,7 @@
     "sections.1.gate": [
       "key",
       "brooch",
-      "hidden"
+      "holder"
     ],
     "sections.2": [
       "overview",
@@ -517,32 +534,33 @@
       "clear"
     ],
     "bring": [
-      "hidden",
       "brooch",
       "turnin",
       "mats",
       "filigree",
       "gem",
-      "runs"
+      "runs",
+      "method"
     ],
     "bring.0": [
       "brooch",
-      "hidden",
-      "runs"
+      "runs",
+      "method",
+      "holder"
     ],
     "bring.1": [
       "turnin",
       "gem",
-      "hidden"
+      "method"
     ],
     "bring.2": [
       "camp",
       "filigree",
-      "hidden"
+      "method"
     ],
     "bring.3": [
       "mats",
-      "hidden"
+      "method"
     ],
     "entrances.0.way": [
       "ice",
@@ -629,13 +647,18 @@
       "clear",
       "overview",
       "hidden"
+    ],
+    "sections.0.note": [
+      "runs",
+      "sketch",
+      "clear"
     ]
   },
   "open": [
     "Outdoor pins are approximate. Used Icy Veins and OpenMap agreement over 70,62 and 51,47 from Nutri. Dungeon Maps instead gives 71.1,62.8. The 52.8,40.4 Winterspring point in Outpost is the quartermaster, not the door.",
     "Summit of Eternity is close in a straight line. The zone map shows a ridge. Follow Icy Veins and Ratchet Reserve from Tainted Foothills instead. Blackmaw coordinates identify the outdoor tunnel only.",
     "Different guides favor Khalith or Well from Hyjal. Label the area. The single Well point aligns with the western pool relative to Khalith and Chillhowl and with the minimap during the pull. The early sketch omitted Well.",
-    "Entry labels indicate approach tunnels. Exact spawn tiles, minor forks and vertical separation are approximate. The complete satellite is the main source for tunnel outlines. The gate corridor crosses the crystal area in projection, shown dashed to distinguish it from the cavern floor.",
+    "Entry labels indicate approach tunnels. Exact spawn tiles, minor forks and vertical separation are approximate. The complete satellite is the main source for tunnel outlines. The tunnel starts between ice and crystals. Its dashed line runs to the prison. The gate symbol marks the access boundary at the prison end to keep Amethrax visibly outside. The actual door is at the ice end, as seen at 46:28 in Ahmpy's run.",
     "Umbrinoth has an isolated tooltip point at 49.6,94.5. Used the dense cluster due north of Sonya confirmed by the passage and fight minimaps. Eight refers to the main clear only.",
     "Nutri reports the December 17 ghost transfer from Blizzard. These are one source. The transfer alone carries a manual question mark because the rest of the route is corroborated."
   ]

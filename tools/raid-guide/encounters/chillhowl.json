@@ -14,7 +14,7 @@
     {
       "name": "Whole fight",
       "when": "",
-      "kills": "Furious Smash hits everyone within 20 yards as Squall ends.",
+      "kills": "Furious Smash hits everyone within 20 yards just after Squall ends.",
       "boss": {"at": [0.585, 0.59], "facing": 90},
       "spots": [
         {"role": "tank", "tag": "MT", "at": [0.725, 0.59]},
@@ -67,7 +67,7 @@
     "dbm": {
       "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/BarrowDeeps/Chillhowl.lua",
       "read": "2026-12-23", "updated": null, "kind": "pull observations", "independentGroup": "dbm",
-      "locator": "Encounter registration, seven pulls for channel timing, cast duration and target change on Toss."
+      "locator": "Encounter registration, seven pulls for channel timing, cast duration and target change on Toss. Smash hits 11 seconds after Squall starts, one second after the 10-second channel ends."
     },
     "adventure": {
       "url": "https://github.com/fooxytv/AdventureGuideClassic/blob/50ecf9d7aa15c14d4a6ebca8a7c67fe21d571686/data/Raids/forever/The_Barrow_Deeps.lua",
@@ -117,7 +117,7 @@
     "kill": {
       "url": "https://www.youtube.com/watch?v=aetn61vldmE&t=1860s",
       "read": "2026-12-23", "updated": "2026-12-18", "kind": "kill footage", "independentGroup": "ahmpy",
-      "locator": "31:00–33:08. Snowfield and minimap at pull, escape and patch at 31:48–31:56, reposition at 32:00–32:10 and second escape around 32:40."
+      "locator": "31:00–33:08. Snowfield and minimap at pull, escape and patch at 31:48–31:58, reposition at 32:00–32:10 and second escape around 32:40."
     }
   },
   "evidence": {
