@@ -1,0 +1,148 @@
+{
+  "id": "bandalar",
+  "art": "bandalar",
+  "name": "Bandalar, Summit Guardian",
+  "aliases": ["Bandalar"],
+  "raid": "hyjal-summit",
+  "encounterID": 3337,
+  "initials": "BA",
+  "npcs": [{"id": 249790, "name": "Bandalar, Summit Guardian"}],
+  "verified": "2026-12-23",
+  "build": 71619,
+  "summary": "Only the MT stands in front. Kill Treants, clear roots and split the three Wrath marks.",
+  "phases": [
+    {
+      "name": "Whole fight",
+      "when": "",
+      "kills": "Wrath explodes in the group or two marked players run together.",
+      "boss": {"at": [0.655, 0.5], "facing": 90},
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.795, 0.5]},
+        {"role": "tank", "tag": "OT", "at": [0.547, 0.448]},
+        {"role": "melee", "tag": "M", "at": [0.547, 0.552]},
+        {"role": "ranged", "tag": "R", "at": [0.31, 0.43]},
+        {"role": "healer", "tag": "H", "at": [0.37, 0.57]}
+      ],
+      "zones": [
+        {"n": 1, "kind": "danger", "shape": "cone", "at": [0.655, 0.5], "facing": 90, "arc": 90, "r": 0.248, "labelAt": [0.827, 0.402]},
+        {"n": 2, "kind": "adds", "shape": "circle", "at": [0.528, 0.5], "r": 0.105, "labelAt": [0.471, 0.5]},
+        {"n": 3, "kind": "go", "shape": "circle", "at": [0.47, 0.17], "r": 0.062, "labelAt": [0.47, 0.17]},
+        {"n": 3, "kind": "go", "shape": "circle", "at": [0.17, 0.5], "r": 0.062, "labelAt": [0.17, 0.5]},
+        {"n": 3, "kind": "go", "shape": "circle", "at": [0.47, 0.83], "r": 0.062, "labelAt": [0.47, 0.83]}
+      ],
+      "moves": [
+        {"role": "all", "from": [0.48, 0.37], "to": [0.47, 0.235], "n": 3},
+        {"role": "all", "from": [0.37, 0.5], "to": [0.235, 0.5], "n": 3},
+        {"role": "all", "from": [0.48, 0.63], "to": [0.47, 0.765], "n": 3}
+      ],
+      "lines": [
+        {"role": "all", "when": "Treant on you", "do": "lead it to the OT behind Bandalar.", "n": [2], "src": ["umbral", "room"]},
+        {"role": "all", "when": "Heaven's Wrath", "do": "marked players except MT split to empty edges.", "n": [3], "src": ["umbral", "talents", "nerds", "kill"]},
+        {"role": "all", "do": "Stay 10+ yards from everyone until you explode, then return.", "n": [3], "src": ["umbral", "room", "nerds", "kill"]},
+        {"role": "tank", "when": "Pull", "do": "MT turns him east and takes Wild Slash alone.", "n": [1], "src": ["talents", "room", "umbral", "nerds"]},
+        {"role": "tank", "when": "Wrath on MT", "do": "back up to 8 yards from him without turning him.", "n": [1], "src": ["umbral"]},
+        {"role": "tank", "when": "Force of Nature", "do": "OT gathers all 7 Treants behind him.", "n": [2], "src": ["dbm", "umbral", "talents", "nerds"]},
+        {"role": "melee", "do": "Stay behind him and cleave Treants first.", "n": [2], "src": ["talents", "nerds", "kill"]},
+        {"role": "ranged", "do": "Stand back and AoE Treants once the OT has them.", "n": [2], "src": ["umbral", "talents", "kill"]},
+        {"role": "healer", "when": "Entangling Roots", "do": "dispel all five now, Wrath targets first.", "n": [3], "src": ["dbm", "umbral", "talents", "nerds"]},
+        {"role": "healer", "do": "Heal MT for Slash, melee for Thorns and marks before the blast.", "n": [1, 3], "src": ["umbral"]}
+      ]
+    }
+  ],
+  "abilities": {
+    "Wild Slash": "The MT keeps the frontal cone facing the far side of the plaza, alone.",
+    "Force of Nature": "OT collects seven Treants at the boss's back. Bring any loose add there and kill each pack first.",
+    "Thorns Aura": "Every melee hit costs health. Keep group heals on the attackers.",
+    "Entangling Roots": "Immediately dispel the five magic roots. Give priority to anyone still rooted when Wrath lands.",
+    "Heaven's Wrath": "Three undispellable marks. Split to empty edges and return after the blast. The MT backs up in front if marked.",
+    "Barkskin and Tranquility": "Omitted. The kill analyses did not find these casts.",
+    "Savage Guidance and Lunar Guidance": "Omitted. Neither guide gives the raid an active response to these druid buffs."
+  },
+  "sources": {
+    "dbm": {
+      "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/HyjalSummit/Bandalar.lua",
+      "read": "2026-12-23", "updated": null, "kind": "pull observations", "independentGroup": "dbm",
+      "locator": "Encounter and creature registration, two pulls, channel and cast observations, target counts and magic dispel warning."
+    },
+    "adventure": {
+      "url": "https://github.com/fooxytv/AdventureGuideClassic/blob/50ecf9d7aa15c14d4a6ebca8a7c67fe21d571686/data/Raids/forever/Hyjal_Summit.lua",
+      "read": "2026-12-23", "updated": null, "kind": "roster", "independentGroup": "adventure",
+      "locator": "First boss, NPC list."
+    },
+    "hotfix": {
+      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281",
+      "read": "2026-12-23", "updated": "2026-12-18", "kind": "official hotfixes", "independentGroup": "blizzard",
+      "locator": "Dec 10, 15 and 16 Hyjal Summit entries adjust Bandalar, Treants, Thorns, Wrath and Slash. No later Bandalar change through Dec 18."
+    },
+    "talents": {
+      "url": "https://talentsforever.com/raids/hyjal-summit/bandalar",
+      "read": "2026-12-23", "updated": "2026-12-19", "kind": "kill analysis", "independentGroup": "forever-logs",
+      "locator": "By role, abilities and Wrath FAQ. Includes Warcraft Logs and references Umbral Market, counted together."
+    },
+    "room": {
+      "url": "https://talentsforever.com/raids/hyjal-summit/bandalar/video",
+      "read": "2026-12-23", "updated": "2026-12-21", "kind": "reconstruction", "independentGroup": "forever-logs",
+      "locator": "Poster, 0:19-0:48 pull and positions, 1:07-1:56 Thorns and Treants, 2:02-2:56 roots and separate exits."
+    },
+    "umbral": {
+      "url": "https://umbralmarket.com/forever/guides/hyjal-summit/bandalar",
+      "read": "2026-12-23", "updated": "2026-12-23", "kind": "kill analysis", "independentGroup": "forever-logs",
+      "locator": "Dec 22 recheck of 26 kills. By role, especially the marked tank, dispel priority and healing before detonation."
+    },
+    "nerds": {
+      "url": "https://mmonerds.com/guides/hyjal-summit-raid-guide-wow-forever/",
+      "read": "2026-12-23", "updated": "2026-12-10", "kind": "raid guide", "independentGroup": "mmonerds",
+      "locator": "Start, Bandalar role card. Frontal, Treant cleave, mark spacing, wipe causes and root priority."
+    },
+    "map": {
+      "url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/hyjal-summit-satellite-map-wow-forever-1024x732.webp",
+      "read": "2026-12-23", "updated": null, "kind": "satellite map", "independentGroup": "warcraft-tavern",
+      "locator": "Circular crossroads just east of the western steps."
+    },
+    "kill": {
+      "url": "https://www.youtube.com/watch?v=L1VzfUB7zlY",
+      "read": "2026-12-23", "updated": "2026-12-19", "kind": "kill footage", "independentGroup": "kreizo",
+      "locator": "00:00-00:30 plaza and turn, 00:45-00:56 adds, 01:00-01:12 Roots, Wrath and rim strike, 01:51-02:11 second wave and split, 02:35-02:47 final channel and kill."
+    },
+    "wrath": {
+      "url": "https://nether.wowhead.com/tooltip/spell/1250387?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "spell tooltip", "independentGroup": "wowhead",
+      "locator": "Forever spell text and buff disagree on exact duration."
+    },
+    "npc": {
+      "url": "https://nether.wowhead.com/tooltip/npc/249790?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "NPC tooltip", "independentGroup": "wowhead",
+      "locator": "Full name and two map points, no display ID."
+    },
+    "hyjal": {
+      "url": "https://hyjal.cc/dungeons/hyjal-summit",
+      "read": "2026-12-23", "updated": null, "kind": "roster", "independentGroup": "hyjal",
+      "locator": "Bandalar bossDetails names NPC 249790 and shows portrait file 136071.webp."
+    }
+  },
+  "evidence": {
+    "summary": ["dbm", "umbral", "nerds"],
+    "art": ["map", "kill", "room"],
+    "encounterID": ["dbm"],
+    "npcs": ["dbm", "adventure", "npc", "hyjal"],
+    "phases.0.when": ["dbm", "umbral", "kill"],
+    "phases.0.kills": ["nerds", "talents", "umbral"],
+    "phases.0.positions": ["room", "umbral", "nerds", "kill"],
+    "abilities.Wild Slash": ["dbm", "nerds", "room", "hotfix"],
+    "abilities.Force of Nature": ["dbm", "umbral", "nerds", "kill", "hotfix"],
+    "abilities.Thorns Aura": ["talents", "umbral", "nerds", "hotfix"],
+    "abilities.Entangling Roots": ["dbm", "nerds", "umbral", "talents"],
+    "abilities.Heaven's Wrath": ["dbm", "wrath", "umbral", "nerds", "hotfix", "kill"],
+    "abilities.Barkskin and Tranquility": ["talents", "umbral"],
+    "abilities.Savage Guidance and Lunar Guidance": ["talents", "umbral"]
+  },
+  "open": [
+    "Hyjal links the right creature to a matching portrait numbered 136071, but does not identify it as a client display ID. Verify in Forever before replacing the NPC model fallback.",
+    "Talents specifies east, Umbral the far edge and MMONerds the top of the room. East is the far side from the western stairs. The cone angle and three clear rim spots illustrate the strategy, not measured boundaries or fixed targets.",
+    "Only Umbral specifies how far the marked MT backs away. The 8 yards are from the boss. Everyone still needs to keep at least 10 yards from each marked player.",
+    "MMONerds estimates five seconds for Wrath. Wowhead shows 5.2 seconds in spell text and six on the aura. DBM and both later guides report six. Move immediately and return on detonation.",
+    "Umbral calls for immediate removal of all roots. Talents and MMONerds prioritize marked players. Start at once and prioritize any remaining rooted marks as Wrath lands.",
+    "Talents suggests pausing melee attacks at low health. Umbral finds sustained attacks viable after the damage cuts. Both call for group healing through Thorns.",
+    "Talents leaves the Guidance recipients unclear. Umbral reports only the bystanders benefit. No raid action is established."
+  ]
+}
