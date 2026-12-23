@@ -40,7 +40,7 @@
       "bosses": [
         "bandalar"
       ],
-      "note": "Look for a Summit Hippogryph for the return flight."
+      "note": "After each wing, ride a Summit Hippogryph back."
     },
     {
       "name": "A · Verdant Labyrinth",
@@ -88,7 +88,8 @@
   "bring": [
     "No key or attunement required.",
     "Start with 2 tanks. Plan for up to 4 at Council.",
-    "Assign dispels and an interrupt rotation before pulling."
+    "Assign dispels and an interrupt rotation before pulling.",
+    "Before Council, have a Hunter use Stillwind’s Tome of Tranquilizing Shot."
   ],
   "doors": [
     {
@@ -397,7 +398,7 @@
       "independentGroup": "tavern",
       "read": "2026-12-23",
       "updated": null,
-      "locator": "Continuing On. Southern wing return"
+      "locator": "Loot lists the Tome of Tranquilizing Shot. Continuing On covers the southern wing return."
     },
     "council": {
       "url": "https://www.warcrafttavern.com/forever/guides/council-of-thorns/",
@@ -405,7 +406,7 @@
       "independentGroup": "tavern",
       "read": "2026-12-23",
       "updated": null,
-      "locator": "Continuing On. Nythus at the collapsed edge of this chamber"
+      "locator": "Group Composition and Tiger’s Fury. A Hunter uses the shot learned from Tracker Stillwind’s book. Continuing On places Nythus at the collapsed edge of this chamber."
     },
     "nythus": {
       "url": "https://www.warcrafttavern.com/forever/guides/nythus-the-dreambound/",
@@ -573,7 +574,15 @@
       "independentGroup": "forevertome",
       "read": "2026-12-23",
       "updated": "2026-12-21",
-      "locator": "Wing order. Clearing all three wings opens the path beneath Bandalar’s circle."
+      "locator": "Wing order. Clearing all three wings opens the path beneath Bandalar’s circle. Group setup, Tracker Stillwind and Council of Thorns cover the Hunter tome and its use against Baelin."
+    },
+    "revenant": {
+      "url": "https://www.revenantwow.com/raid-strats.html",
+      "kind": "raid strategy",
+      "independentGroup": "tavern",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Hyjal Summit, Comp by Boss. The return flight is listed for each wing. Boss notes cite Warcraft Tavern, so this is grouped conservatively with Tavern."
     }
   },
   "evidence": {
@@ -610,7 +619,8 @@
       "dbm",
       "sylvestris",
       "kathris",
-      "tracker"
+      "tracker",
+      "flight"
     ],
     "doors": [
       "tavern",
@@ -625,7 +635,9 @@
       "council",
       "cave",
       "icy",
-      "keys"
+      "keys",
+      "tracker",
+      "tome"
     ],
     "entrances.0.at": [
       "icy",
@@ -682,7 +694,6 @@
     "bring.1": [
       "nerds",
       "cave",
-      "outpost",
       "council"
     ],
     "heads.bandalar": [
@@ -751,11 +762,10 @@
       "nythus"
     ],
     "sections.0.note": [
-      "dbm",
       "sylvestris",
       "kathris",
       "tracker",
-      "flight"
+      "revenant"
     ],
     "sections.1.gate": [
       "tavern",
@@ -766,6 +776,11 @@
       "nerds",
       "outpost",
       "council"
+    ],
+    "bring.3": [
+      "tracker",
+      "council",
+      "tome"
     ]
   },
   "open": [
@@ -775,6 +790,7 @@
     "The satellite image crops the western plateau and hides underground routes. NPC samples confirm the plateau west of Minderel. Lines show connections, not individual turns or tunnel lengths.",
     "Gharalis has no tooltip coordinates. His platform is placed using the possession form of Kathris, not her separate fight. The flooded cave and burial room are shown alongside the lake to keep the surface readable.",
     "The lower level is offset from the crossroads. Council and Nythus occupy one chamber. The Wild King has a separate platform in the footage, with no confirmed world coordinates. Method documents a return portal from the Wild King to Jereman by Nythus. Only Warcraft Tavern explicitly describes travel from Nythus to the Wild King, so the forward route carries a question mark.",
-    "The Tavern composition totals 21. Its Council guide allows two to four tanks after the nerfs. MMONerds suggests four to five, Outpost four. Four is a preparation target. DBM confirms a return flight but does not independently identify every wing endpoint."
+    "The Tavern composition totals 21. Its Council guide allows two to four tanks after the nerfs. MMONerds suggests four to five. Outpost credits Method for four, so it is excluded from the tank count evidence. Four is a preparation target.",
+    "DBM and the NPC tooltip corroborate the Summit Hippogryph return flight. Only the Tavern group explicitly covers all three wing endpoints, so the timing carries a question mark."
   ]
 }
