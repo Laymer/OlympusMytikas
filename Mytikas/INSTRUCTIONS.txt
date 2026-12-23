@@ -99,7 +99,11 @@ GUILD TABS
 - Raid Guide (/mytikas raid) opens the current Forever raid or your
   last selection. Pick a boss on the map, then select phases yourself.
   Highlight your role or point at a line to find its numbered area.
-  A ? means one source. English tactics, translated controls.
+  Gold numbers beside a call match places on the map. A call with
+  two numbers applies to both places. Red marks danger even when the
+  effect looks different in the game. Amber marks adds. Cyan shows
+  where to go. A ? means one source group supports the advice.
+  Tactics are in English. Controls use your chosen language.
   /mytikas guide still opens Start here.
   With the window open, /guildy shots raids captures the maps and
   every phase. Use /guildy shots stop to cancel.
