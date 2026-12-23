@@ -38,7 +38,7 @@
     {
       "name": "Pull",
       "when": "Wrath",
-      "kills": "Cosmic Wrath kills the tank if heals start late.",
+      "kills": "Repeated Cosmic Wraths can kill an unhealed tank.",
       "boss": {
         "at": [
           0.5,
@@ -222,7 +222,7 @@
         },
         {
           "role": "healer",
-          "do": "keep direct heals on the main tank.",
+          "do": "keep direct heals on the active tank.",
           "when": "Cosmic Wrath",
           "src": [
             "talents",
@@ -778,7 +778,7 @@
         },
         {
           "role": "all",
-          "do": "run 15 yards from his landing before Slam.",
+          "do": "get over 15 yards from his landing before Slam.",
           "when": "On any leap",
           "n": [
             3
@@ -1107,7 +1107,7 @@
         },
         {
           "role": "healer",
-          "do": "top the raid and drop Tremor before Screech.",
+          "do": "top raid as shamans drop Tremor before Screech.",
           "when": "Wild Form cast",
           "src": [
             "method",
