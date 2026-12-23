@@ -17,7 +17,7 @@
     {
       "name": "Sylvestris",
       "when": "Pull",
-      "kills": "Ricochet chains through groups caught in Rain of Arrows.",
+      "kills": "Ricochet chains through stacks. Staying in Rain of Arrows kills.",
       "boss": {"npc": 257638, "label": "Archer", "at": [0.55,0.49], "facing": 90},
       "spots": [
         {"role": "tank", "tag": "MT", "at": [0.68,0.49]},
