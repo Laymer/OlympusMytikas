@@ -1,0 +1,81 @@
+{
+  "id": "onyxia", "raid": "onyxias-lair", "name": "Onyxia", "aliases": [], "encounterID": 1084,
+  "npcs": [{"id": 10184, "name": "Onyxia", "displayID": 8570}], "art": "onyxia",
+  "summary": "Keep her nose to the wall. The air phase is where raids die.",
+  "phases": [
+    { "name": "Ground", "when": "100-65%", "kills": "Standing in front of her or behind her tail.",
+      "boss": {"at": [0.5, 0.3], "facing": 0},
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.5, 0.13]}, {"role": "tank", "tag": "OT", "at": [0.36, 0.24]},
+        {"role": "melee", "tag": "M", "at": [0.36, 0.35]}, {"role": "melee", "tag": "M", "at": [0.64, 0.35]},
+        {"role": "ranged", "tag": "R", "at": [0.23, 0.47]}, {"role": "healer", "tag": "H", "at": [0.3, 0.58]}
+      ],
+      "zones": [
+        {"n": 1, "shape": "cone", "at": [0.5, 0.24], "facing": 0, "arc": 90, "r": 0.2, "kind": "danger"},
+        {"n": 2, "shape": "cone", "at": [0.5, 0.38], "facing": 180, "arc": 90, "r": 0.24, "kind": "danger"}
+      ],
+      "lines": [
+        {"role": "all", "do": "Stay at her sides, never in front or behind.", "n": [1, 2], "src": ["method", "tavern", "raiddex"]},
+        {"role": "tank", "do": "Back to the north wall, her head facing it.", "n": [1], "src": ["method", "tavern", "lepre"]},
+        {"role": "tank", "when": "Knock Away", "do": "it cuts your threat, off tank stays second.", "src": ["method", "tavern"]},
+        {"role": "melee", "do": "Her flanks, between front and back legs.", "src": ["method", "raiddex"]},
+        {"role": "ranged", "do": "Her left side, clear of her head and tail.", "src": ["method", "lepre"]},
+        {"role": "healer", "do": "Her left side. Hardest healing is while she is being turned.", "src": ["method"]}
+      ]
+    },
+    { "name": "Air", "when": "65-40%", "kills": "Deep Breath: everyone on the line she faces.",
+      "boss": {"at": [0.5, 0.2], "facing": 180, "air": true},
+      "spots": [
+        {"role": "tank", "tag": "T1", "at": [0.17, 0.5]}, {"role": "tank", "tag": "T2", "at": [0.83, 0.5]},
+        {"role": "melee", "tag": "M", "at": [0.24, 0.6]}, {"role": "melee", "tag": "M", "at": [0.76, 0.6]},
+        {"role": "ranged", "tag": "R", "at": [0.31, 0.42]}, {"role": "ranged", "tag": "R", "at": [0.69, 0.42]},
+        {"role": "healer", "tag": "H", "at": [0.32, 0.72]}, {"role": "healer", "tag": "H", "at": [0.68, 0.72]}
+      ],
+      "zones": [
+        {"n": 1, "shape": "lane", "at": [0.5, 0.57], "facing": 180, "w": 0.22, "r": 0.66, "kind": "danger"},
+        {"n": 2, "shape": "circle", "at": [0.08, 0.52], "r": 0.08, "kind": "adds"},
+        {"n": 2, "shape": "circle", "at": [0.92, 0.52], "r": 0.08, "kind": "adds"}
+      ],
+      "lines": [
+        {"role": "all", "when": "Deep Breath", "do": "leave the line she faces, do not cross the fire.", "n": [1], "src": ["method", "tavern", "dbm"]},
+        {"role": "all", "do": "Spread 8-10 yards, Fireball splashes.", "src": ["method", "tavern", "lepre"]},
+        {"role": "tank", "do": "One or two per side: catch whelps and Lair Guards.", "n": [2], "src": ["method", "tavern"]},
+        {"role": "melee", "do": "Kill whelps once the tank has them.", "n": [2], "src": ["method", "raiddex"]},
+        {"role": "ranged", "do": "First whelp wave, then Onyxia without a break.", "src": ["method", "tavern"]},
+        {"role": "healer", "do": "Spread out. No early heals on tanks, whelps will come to you.", "src": ["method"]}
+      ]
+    },
+    { "name": "Fear", "when": "40-0%", "kills": "Feared into lava, or damage before the tank has her.",
+      "boss": {"at": [0.5, 0.3], "facing": 0},
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.5, 0.13]}, {"role": "tank", "tag": "OT", "at": [0.36, 0.24]},
+        {"role": "melee", "tag": "M", "at": [0.36, 0.35]}, {"role": "melee", "tag": "M", "at": [0.64, 0.35]},
+        {"role": "ranged", "tag": "R", "at": [0.23, 0.47]}, {"role": "healer", "tag": "H", "at": [0.3, 0.58]}
+      ],
+      "zones": [
+        {"n": 1, "shape": "cone", "at": [0.5, 0.24], "facing": 0, "arc": 90, "r": 0.2, "kind": "danger"},
+        {"n": 1, "shape": "cone", "at": [0.5, 0.38], "facing": 180, "arc": 90, "r": 0.24, "kind": "danger"}
+      ],
+      "lines": [
+        {"role": "all", "do": "Same spots as Ground, but stand between the lava cracks.", "n": [1], "src": ["method", "tavern"]},
+        {"role": "all", "when": "Bellowing Roar", "do": "raid-wide fear, Tremor Totems down.", "src": ["method", "tavern", "dbm"]},
+        {"role": "tank", "do": "Pick her up at once, back to the north wall.", "src": ["method", "tavern", "raiddex"]},
+        {"role": "melee", "do": "Wait for the tank to turn her, then her sides.", "src": ["method"]},
+        {"role": "ranged", "do": "Stop damage until the tank has top threat.", "src": ["method"]},
+        {"role": "healer", "do": "Fear Ward on the main tank, in rotation.", "src": ["method", "tavern"]}
+      ]
+    }
+  ],
+  "sources": {
+    "method": {"url": "https://www.method.gg/wow-forever/raids/onyxias-lair/onyxia", "read": "2026-12-23", "updated": "2026-12-10"},
+    "tavern": {"url": "https://www.warcrafttavern.com/forever/guides/onyxias-lair/", "read": "2026-12-23", "updated": null},
+    "dbm": {"url": "https://github.com/DeadlyBossMods/DBM-Vanilla", "read": "2026-12-23", "updated": "2026-12-23"},
+    "raiddex": {"url": "https://raiddex.com/en/wow-forever/guides/onyxia-raid-guide", "read": "2026-12-23", "updated": "2026-12-11"},
+    "lepre": {"url": "https://leprestore.com/guides/world-of-warcraft-forever/wow-forever-onyxia-raid-guide/", "read": "2026-12-23", "updated": "2026-12-21"}
+  },
+  "open": [
+    "Ranged and healers: Method and Leprestore put them on her left, Raiddex on both sides. Left chosen (two of three).",
+    "Enrage timer: only Raiddex mentions one, without a time. Not shown.",
+    "Raiddex and Leprestore were read as search excerpts only. Open them in full."
+  ]
+}
