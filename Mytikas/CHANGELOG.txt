@@ -1,3 +1,21 @@
+Mytikas 2.5.0 for WoW Forever 1.60.1
+
+- Open Raid Guide in the guild window or type /mytikas raid. Choose
+  The Barrow Deeps, Onyxia's Lair or Hyjal Summit to see entrances,
+  routes and boss order. Inside a raid, the guide opens that raid.
+- Click any of the 23 encounters for a room diagram, instructions for
+  each role and a wipe warning. Switch phases by hand as the fight
+  changes. Select your role to highlight your part.
+- Controls are available in eight languages. Tactics are in English.
+  A ? marks advice supported by a single source group. Positions
+  are approximate. Sources checked December 23, 2026 for build 71619.
+- The Members tab translates the join date and version hints. The
+  old Kill on Sight minimap command uses the shared button.
+
+Restart the game fully to load the new pictures. /reload is not enough.
+Automated tests and visual reviews ran outside the game. This version
+has not been tested in the game client.
+
 Mytikas 2.4.1 for WoW Forever 1.60.1
 
 - Turning off character sharing in Professions cancels queued updates,
