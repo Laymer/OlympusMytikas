@@ -12,7 +12,7 @@
   ],
   "verified": "2026-12-23",
   "build": 71619,
-  "summary": "Send 3 swimmers for lake pearls together. Break the body, then burn Kathris to 40%.",
+  "summary": "1 of 4 stands has a pearl. Send 3 swimmers together. Break the body, burn Kathris to 40%.",
   "phases": [
     {
       "name": "Body",
@@ -83,9 +83,9 @@
         {"n": 5, "kind": "go", "shape": "ring", "at": [0.48, 0.27], "r": 0.072, "labelAt": [0.48, 0.27]}
       ],
       "lines": [
-        {"role": "all", "when": "Kathris appears", "do": "focus her in the center for up to 30 sec.", "n": [4], "src": ["umbral", "room", "kill"]},
+        {"role": "all", "when": "Kathris appears", "do": "burn her in the center to 40% within 30 sec.", "n": [4], "src": ["umbral", "room", "kill", "method"]},
         {"role": "all", "when": "Miasma still on you", "do": "split, dip in calm water and return.", "n": [3], "src": ["umbral", "dbm", "method"]},
-        {"role": "all", "when": "Unstable Possession", "do": "burn the body again, then finish her.", "n": [5], "src": ["dbm", "method", "kill", "umbral"]},
+        {"role": "all", "when": "Unstable Possession", "do": "burn the body again, then target her.", "n": [5], "src": ["dbm", "method", "kill", "umbral"]},
         {"role": "tank", "when": "Ghost rises", "do": "taunt her at once in the center.", "n": [4], "src": ["umbral", "room", "kill"]},
         {"role": "tank", "when": "Gharalis revives", "do": "grab him by the water and brace for hits.", "n": [5], "src": ["method", "room", "kill", "possession"]},
         {"role": "melee", "do": "Skirt old Spit pools and use cooldowns on Kathris.", "n": [2, 4], "src": ["kill", "method", "talents"]},

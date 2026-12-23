@@ -38,7 +38,7 @@
         {"role": "tank", "do": "Hold him near the middle and face him away from the raid.", "n": [2], "src": ["method", "talents", "umbral"]},
         {"role": "melee", "do": "Dodge behind him to stay clear of the tank.", "n": [1, 2], "src": ["method", "talents"]},
         {"role": "ranged", "do": "Spread loosely near the middle for a short sidestep.", "n": [1], "src": ["method", "umbral", "kill"]},
-        {"role": "healer", "when": "Serrated Barb", "do": "split the 5 bleeds and heal them at once.", "src": ["blizzard", "umbral", "talents"]},
+        {"role": "healer", "when": "Serrated Barb", "do": "split the 5 bleeds and heal them at once.", "src": ["umbral", "talents"]},
         {"role": "healer", "when": "Burning Blade", "do": "top up the tank after each hit.", "n": [2], "src": ["method", "talents"]}
       ]
     },
@@ -65,7 +65,7 @@
       ],
       "lines": [
         {"role": "all", "when": "Freezing Arrow", "do": "clear rings within 3 sec and avoid armed traps.", "n": [1], "src": ["arrow", "talents", "method"]},
-        {"role": "all", "when": "Before wind", "do": "one healthy volunteer springs a center trap.", "n": [2], "src": ["method", "room", "umbral"]},
+        {"role": "all", "when": "Before wind", "do": "one healthy volunteer springs a center trap.", "n": [2], "src": ["room", "umbral"]},
         {"role": "all", "when": "Howling Wind", "do": "stay on ice and walk toward the bird until calm.", "n": [2], "src": ["method", "talents", "umbral"]},
         {"role": "tank", "when": "Pierce Armor lands", "do": "taunt immediately.", "src": ["method", "talents", "dbm"]},
         {"role": "tank", "when": "No Pierce Armor", "do": "swap at 2 Chilling Blade stacks.", "src": ["talents", "tankGuide"]},
@@ -180,6 +180,16 @@
       "read": "2026-12-23", "updated": null, "kind": "spell tooltip", "independentGroup": "wowhead",
       "locator": "Multi-Shot. Aimed cone and four-second channel."
     },
+    "shotAngle": {
+      "url": "https://wago.tools/db2/SpellTargetRestrictions/csv?build=1.60.1.71619&filter%5BSpellID%5D=1288961",
+      "read": "2026-12-23", "updated": null, "kind": "client data", "independentGroup": "client-db2",
+      "locator": "Build 71619, SpellTargetRestrictions row 350892. Multi-Shot (1288961) has ConeDegrees 40."
+    },
+    "display": {
+      "url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=1.60.1.71619&filter%5BID%5D=136167",
+      "read": "2026-12-23", "updated": null, "kind": "client data", "independentGroup": "client-db2",
+      "locator": "Build 71619, CreatureDisplayInfo row 136167 has ExtendedDisplayInfoID 161564, matching the model metadata."
+    },
     "blade": {
       "url": "https://nether.wowhead.com/tooltip/spell/1294273?dataEnv=16&locale=0",
       "read": "2026-12-23", "updated": null, "kind": "spell tooltip", "independentGroup": "wowhead",
@@ -189,12 +199,14 @@
   "evidence": {
     "encounterID": ["dbm"],
     "npcs": ["adventure", "npc"],
-    "npcs.0.displayID": ["figures", "model"],
+    "npcs.0.displayID": ["figures", "model", "display"],
     "art": ["kill", "room", "route", "map"],
     "summary": ["method", "talents", "umbral", "tavern"],
     "phases.0.when": ["method", "umbral", "kill"],
     "phases.0.kills": ["method", "talents", "umbral"],
     "phases.0.positions": ["method", "room", "kill"],
+    "phases.0.zones.0.arc": ["shotAngle"],
+    "abilities.Multi-Shot": ["shotAngle", "shot", "method", "talents"],
     "phases.1.when": ["method", "umbral", "kill"],
     "phases.1.kills": ["method", "talents", "arrow"],
     "phases.1.positions": ["room", "umbral", "method", "kill"],
@@ -207,13 +219,13 @@
     "abilities.Serrated Barb": ["blizzard", "talents", "umbral"]
   },
   "open": [
-    "DBM has no pull notes or creature ID. Only the encounter registration and Pierce Armor warning are usable. The model comes from one older build and needs a live portrait check.",
+    "DBM has no pull notes or creature ID. Only the encounter registration and Pierce Armor warning are usable. The model index supplies the name match. The display and extra IDs agree with build 71619, pending a live portrait check.",
     "No Stillwind reset boundary verified. Blizzard's December 17 reset changes apply to Anara and Council. The danger here is falling. The raid map crops the west edge, so the northeast approach relies on the Born To Tank map. Snow and open drops are visible in the clear. Rim contours are approximate.",
-    "The recommended tank facing and the sample shot direction are separate. Multi-Shot can turn toward any target. Its angle, all marker distances and the example trap locations are schematic.",
-    "Blizzard takes precedence over Tavern's six Barb targets and Method's four to six. Both still list Biting Chill. The December 16 delay changes invalidate older cast schedules.",
+    "The recommended tank facing and the sample shot direction are separate. Multi-Shot can turn toward any target. SpellTargetRestrictions row 350892 gives a 40-degree cone in build 71619. The diagram uses the smallest supported arc, 60 degrees, so the entire danger area is covered. Marker distances and trap locations are examples.",
+    "Blizzard takes precedence over Tavern's six Barb targets and Method's four to six. Both still list Biting Chill. The December 16 delay changes invalidate older cast schedules. The count is confirmed. Splitting the five targets between healers comes from one group.",
     "Tavern recommends stacking for Multi-Shot. Method, Umbral and the spread in the clear support loose spacing instead. Only the shared log guides specify five yards for Burning Blade.",
     "Method and Talents agree on swapping when Pierce Armor lands. Umbral allows a shield and a later trade near three stacks. Use the more conservative two stacks when clear of Pierce Armor per Talents and Born To Tank. The clear does not establish a stack threshold.",
-    "Trap counts differ from two to about five. The Freezing Arrow tooltip gives three seconds to arm, earlier than Umbral's five. Ignore counts, leave every ring immediately. The green circle represents a sprung trap's ice during wind only. The ice can still hurt.",
+    "Trap counts differ from two to about five. The Freezing Arrow tooltip gives three seconds to arm, earlier than Umbral's five. Ignore counts, leave every ring immediately. Method suggests an off-tank to trigger traps. Only the shared log guides specify one healthy volunteer in the center. The inner circle represents a sprung trap's ice during wind only. The ice can still hurt.",
     "The wind side can change. Method describes a direction change within the push, while Talents describes the change between winds. Follow the bird and stay on ice for the hard push. Only Umbral explicitly places the second hard push just into fire.",
     "The shared log guides give a berserk at about 270 seconds. The reviewed kill finishes earlier. No independently verified timing or separate response to Gusting Wind."
   ]
