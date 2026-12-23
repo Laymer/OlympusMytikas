@@ -45,7 +45,7 @@
         0.763
       ],
       "leads": "Chillhowl",
-      "way": "Everlook › SW to Kel'Theril ruins. Fallen Warden teleports ghosts to Hyjal ?",
+      "way": "Everlook › SW to Kel'Theril ruins. Fallen Warden teleports raid ghosts to Hyjal ?",
       "src": [
         "ice",
         "travel",
@@ -91,7 +91,7 @@
         "amethrax",
         "well-of-sorrow"
       ],
-      "note": "Amethrax is outside. Open the gate at the icy end of the dashed path."
+      "note": "Amethrax is outside. Open the gate beside Chillhowl."
     },
     {
       "name": "Ravus and Darlissa + Del'lynar",
