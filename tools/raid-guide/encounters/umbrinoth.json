@@ -11,7 +11,7 @@
   "npcs": [
     {"name": "Umbrinoth", "id": 259913, "displayID": 144614}
   ],
-  "summary": "Resurrect Sonya and speak to her. Save cooldowns for 20% when all three portals reopen.",
+  "summary": "Resurrect Sonya after her defeat. Save cooldowns for 20% when all three portals reopen.",
   "phases": [
     {
       "name": "Imps",
@@ -34,7 +34,7 @@
       "lines": [
         {"role": "all", "when": "Infernal Slash", "do": "all share in front, 5 yards apart.", "n": [1], "src": ["method", "tf", "um"]},
         {"role": "all", "when": "Doom", "do": "get 5 yards clear, then decurse before 10 sec.", "src": ["method", "tf", "um"]},
-        {"role": "all", "when": "Non-tank Chaos", "do": "use any clear wall for dispel, then run 10 yd.", "n": [2], "src": ["method", "tf", "um", "classic"]},
+        {"role": "all", "when": "Non-tank Chaos", "do": "use clear south wall for dispel, then run 10 yd.", "n": [2], "src": ["method"]},
         {"role": "tank", "do": "Hold north, face the raid and grab both imp waves at 80%.", "n": [1, 3], "src": ["method", "um"]},
         {"role": "tank", "when": "Marks", "do": "stay closest and walk fire away from the raid.", "n": [1], "src": ["method", "um"]},
         {"role": "melee", "when": "80%", "do": "stun and cleave both imp packs on the boss.", "n": [3], "src": ["method", "tf", "um"]},
@@ -65,7 +65,7 @@
       "lines": [
         {"role": "all", "when": "Infernal Slash", "do": "all share in front, 5 yards apart.", "n": [1], "src": ["method", "tf", "um"]},
         {"role": "all", "when": "Doom", "do": "get 5 yards clear, then decurse before 10 sec.", "src": ["method", "tf", "um"]},
-        {"role": "all", "when": "Non-tank Chaos", "do": "use any clear wall for dispel, then run 10 yd.", "n": [2], "src": ["method", "tf", "um", "classic"]},
+        {"role": "all", "when": "Non-tank Chaos", "do": "use clear south wall for dispel, then run 10 yd.", "n": [2], "src": ["method"]},
         {"role": "tank", "do": "Move east before 60% and aim Slash at the raid.", "n": [1, 4], "src": ["method"]},
         {"role": "tank", "when": "Marks", "do": "stay closest and walk fire away from the raid.", "n": [1], "src": ["method", "um"]},
         {"role": "melee", "when": "Felguard", "do": "chain stuns and kill it without taking threat.", "n": [4], "src": ["method", "um"]},
@@ -96,7 +96,7 @@
       "lines": [
         {"role": "all", "when": "Infernal Slash", "do": "all share in front, 5 yards apart.", "n": [1], "src": ["method", "tf", "um"]},
         {"role": "all", "when": "Doom", "do": "get 5 yards clear, then decurse before 10 sec.", "src": ["method", "tf", "um"]},
-        {"role": "all", "when": "Non-tank Chaos", "do": "use any clear wall for dispel, then run 10 yd.", "n": [2], "src": ["method", "tf", "um", "classic"]},
+        {"role": "all", "when": "Non-tank Chaos", "do": "use clear south wall for dispel, then run 10 yd.", "n": [2], "src": ["method"]},
         {"role": "tank", "do": "Move west by 40%, face the raid and grab stunned hounds.", "n": [1, 5], "src": ["method", "um"]},
         {"role": "tank", "when": "Marks", "do": "stay closest and walk fire away from the raid.", "n": [1], "src": ["method", "um"]},
         {"role": "melee", "when": "Fel Infusion", "do": "stun all four hounds as the beams appear.", "n": [5], "src": ["method", "tf", "um"]},
@@ -130,7 +130,7 @@
       "lines": [
         {"role": "all", "when": "Infernal Slash", "do": "all share in front, 5 yards apart.", "n": [1], "src": ["method", "tf", "um"]},
         {"role": "all", "when": "Doom", "do": "get 5 yards clear, then decurse before 10 sec.", "src": ["method", "tf", "um"]},
-        {"role": "all", "when": "Non-tank Chaos", "do": "use any clear wall for dispel, then run 10 yd.", "n": [2], "src": ["method", "tf", "um", "classic"]},
+        {"role": "all", "when": "Non-tank Chaos", "do": "use clear south wall for dispel, then run 10 yd.", "n": [2], "src": ["method"]},
         {"role": "tank", "do": "Stay west facing the raid, use defensives before Cave In.", "n": [1, 5], "src": ["method"]},
         {"role": "tank", "when": "Marks", "do": "stay closest and walk fire away from the raid.", "n": [1], "src": ["method", "um"]},
         {"role": "melee", "when": "Fel Infusion", "do": "stun four hounds, then burn only the boss.", "n": [5], "src": ["method", "um"]},
@@ -146,7 +146,7 @@
     "Rain of Chaos": "Heal the raid through this unavoidable damage, including during the burn.",
     "Marks of the Legion": "Handle Doom, the tank trail and the other Chaos mark concurrently.",
     "Mark of Doom": "Stay nearest as tank. The target needs 5 yards of room and a curse removal before ten seconds.",
-    "Mark of Chaos": "Tank keeps walking on clean floor. Other target goes to a clear stretch of wall for the dispel, away from earlier Infernals.",
+    "Mark of Chaos": "Tank keeps walking on clean floor. Other target goes to a clear spot by the south wall for the dispel, away from portals and earlier Infernals.",
     "Legion Flame": "Walk the tank trail away from the rest of the raid.",
     "Hellfire": "After dropping an Infernal, leave its 10-yard area clear.",
     "Nether Tear": "North imps at 80%, east Felguard at 60%, west Felhunters at 40%, then all three again at 20%.",
@@ -195,7 +195,7 @@
     "hyjal": {"url": "https://hyjal.cc/npc/259913/umbrinoth", "read": "2026-12-23", "updated": null, "kind": "npc database", "independentGroup": "hyjal", "locator": "Details, NPC ID and The Barrow Deeps."}
   },
   "evidence": {
-    "summary": ["spawn", "classic", "method", "um"],
+    "summary": ["method", "um", "tf"],
     "art": ["map", "kill", "method", "video"],
     "npcs": ["wh", "hyjal", "tf"],
     "encounterID": ["dbm", "tf"],
@@ -203,20 +203,20 @@
     "phases.0.when": ["method", "tf", "um"],
     "phases.0.kills": ["method", "tf", "um"],
     "phases.0.positions": ["method", "tf", "um"],
-    "phases.0.zones.1": ["method", "tf", "um"],
+    "phases.0.zones.1": ["method"],
     "phases.1.when": ["method", "tf", "um"],
     "phases.1.kills": ["method", "tf", "um"],
     "phases.1.positions": ["method", "tf", "um"],
-    "phases.1.zones.1": ["method", "tf", "um"],
+    "phases.1.zones.1": ["method"],
     "phases.1.boss": ["method"],
     "phases.2.when": ["method", "tf", "um"],
     "phases.2.kills": ["method", "tf", "um"],
     "phases.2.positions": ["method", "tf", "um"],
-    "phases.2.zones.1": ["method", "tf", "um"],
+    "phases.2.zones.1": ["method"],
     "phases.3.when": ["method", "tf", "um"],
     "phases.3.kills": ["method", "tf", "um"],
     "phases.3.positions": ["method", "tf", "um"],
-    "phases.3.zones.1": ["method", "tf", "um"],
+    "phases.3.zones.1": ["method"],
     "phases.3.boss": ["method"],
     "phases.3.zones.5": ["classic", "tf"]
   },
@@ -226,7 +226,7 @@
     "Spawnwise and Classic rotate Slash groups. Method and the revised Umbral plan favor everyone sharing each hit. Talents turns the boss just for Slash. Diagrams show the shared frontal at impact, with a schematic angle. The exact debuff scaling is disputed.",
     "Spawnwise advises dodging Rain. The December 22 Umbral correction and both other main guides say it hits everyone.",
     "Some accounts describe only two marks. Method distinguishes tank fire from the random Infernal mark and Umbral also reports flames under the tank. Keep moving even when the tank also takes Doom.",
-    "Portal sides match the raid plan. The exact pre-60% move east comes from Method. West at 20% is one of its options. The southeast corner illustrates a free south edge for Chaos. Shift along the wall as Infernals accumulate. No floor measurements are established.",
+    "Portal sides match the raid plan. The exact pre-60% move east comes from Method. West at 20% is one of its options. Only Method specifies the south edge for Chaos and cautions against blocking future portals. The southeast marker shows one example. Shift along the south wall as Infernals accumulate. Umbral and Classic support the 10-yard clearance. No floor measurements are established.",
     "The burn and western hounds use the same end of the room. Three portals reopen and one ranged player resumes kiting across the room. Disregard advice to ignore all adds literally because Fel Infusion still needs a stun.",
     "Berserk is reported at 8:30 to 8:34. DBM cites Wowhead, without a pull. Use the earlier target. Cave In follows the final wave, often near 15%, so use the cast.",
     "Fiery Remains on the corpse comes from a single evidence group. Spawnwise places the effect at leftover tears instead. Classic specifically advises melee to step out and tells the tank to take every Slash. No source establishes a safe early tank exit. Verify the origin and timing of the burst on a future clear."

@@ -71,8 +71,8 @@
         {"role": "all", "when": "Fireball", "do": "spread 8–10 yards to avoid splash.", "src": ["method", "umbral"]},
         {"role": "all", "when": "Blast Nova", "do": "all but the guard's tank move over 12 yards away.", "n": [3], "src": ["umbral"]},
         {"role": "tank", "do": "Post one tank outside each egg cave to gather whelps.", "n": [2], "src": ["method", "umbral", "dex"]},
-        {"role": "tank", "do": "Off tanks take one Lair Guard each and split them south.", "n": [3], "src": ["umbral", "hub", "infinity"]},
-        {"role": "melee", "do": "AoE gathered whelps, then focus one guard at a time.", "n": [2, 3], "src": ["umbral", "tavern"]},
+        {"role": "tank", "do": "Off tanks take one Lair Guard each and split them south.", "n": [3], "src": ["umbral", "infinity"]},
+        {"role": "melee", "do": "AoE gathered whelps, then focus one guard at a time.", "n": [2, 3], "src": ["umbral"]},
         {"role": "melee", "when": "Ignite Weapon", "do": "hit from behind, away from the guard's tank.", "n": [3], "src": ["umbral"]},
         {"role": "ranged", "do": "AoE tanked whelps, kill guards, then burn Onyxia to 40%.", "n": [2, 3], "src": ["umbral"]},
         {"role": "healer", "do": "Cover both sides and top up Fireball targets.", "src": ["method", "dex", "air"]},
@@ -158,11 +158,16 @@
     "phases.1.when": ["method", "tavern", "umbral"],
     "phases.1.kills": ["method", "tavern", "umbral", "breath"],
     "phases.1.positions": ["breath", "air", "umbral", "hub", "map"],
+    "phases.1.spots.2": ["umbral", "infinity"],
+    "phases.1.spots.3": ["umbral", "infinity"],
+    "phases.1.zones.3": ["umbral", "hub"],
     "phases.1.moves": ["breath", "umbral", "hub"],
     "phases.2.when": ["method", "tavern", "umbral"],
     "phases.2.kills": ["method", "tavern", "umbral"],
     "phases.2.positions": ["fear", "method", "umbral", "map"],
-    "abilities.Summon Lair Guard": ["blizzard", "tavern", "umbral", "hub"],
+    "phases.2.spots.2": ["umbral"],
+    "abilities.Summon Lair Guard": ["umbral"],
+    "abilities.Enrage": ["dex", "infinity", "umbral"],
     "abilities.Summon Onyxian Whelp": ["blizzard", "umbral", "tavern"],
     "abilities.Deep Breath": ["dbm", "umbral", "tavern"],
     "abilities.Ignite Weapon": ["umbral", "infinity"]
@@ -174,8 +179,9 @@
     "Method and Tavern describe a threat leader hit and threat loss for Fireball. RaidDex and Umbral report random selection. Spread regardless and verify threat on landing. Umbral gives 8 yards and Method suggests 8–10, not a measured safe radius.",
     "Umbral's post-hotfix review puts Wing Buffet before flight and Knock Away after landing, unlike older guides. Retain the wall and backup tank in both phases. Hub disputes taunt, which Umbral and Tavern say works. No step depends on it.",
     "Infinity cites an older Umbral version. The December 22 correction rejects stopping at 41–44%, guaranteed Breath, special safety in the center and fear changing targets. Use landing as the pause signal and her hover point to read the variable Breath lane.",
-    "Guard counts vary. The southern pair is the common case. Umbral alone supports the exact Nova exit distance and Ignite positioning. Its kill review prioritizes whelps then guards over rushing the boss, unlike Method's ranged plan after the first wave or Infinity's guards first.",
+    "Guard counts vary. Hub confirms the southern pickup. Only the Umbral group assigns one tank per guard and keeps the pair apart there. The exact Nova exit distance and Ignite positioning also rest on that group.",
+    "Tavern recommends killing both kinds of adds without specifying an order. Umbral prioritizes whelps, then one guard at a time, then Onyxia. Method sends ranged back to Onyxia after the first wave and Infinity puts guards first for melee. The guide follows Umbral's post-hotfix review.",
     "Raids can get more whelps after landing. The west pickup and continued ranged priority follow Umbral's post-hotfix observations, not a guarantee of which cave spawns them.",
-    "RaidDex and Infinity disagree about enrage. Umbral reports a kill beyond 12 minutes. No fixed timer shown. The official December 16 health changes supersede launch estimates."
+    "RaidDex reports an enrage of unconfirmed duration. Infinity claims 12 minutes, while Umbral reports a kill at 12:09. No verified timer is shown. The official December 16 health changes supersede launch estimates."
   ]
 }
