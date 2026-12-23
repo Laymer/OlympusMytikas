@@ -42,10 +42,10 @@
     <polygon points="429,246 435,230 445,239"/>
   </g>
   <g fill="none" stroke="#C1A876" stroke-width="6">
-    <path d="M587 329 V381 M575 329 H599 M575 381 H599 M840 133 H878"/>
+    <path d="M416 333 V377 M405 333 H427 M405 377 H427 M840 133 H878"/>
   </g>
   <g fill="none" stroke="#B6A183" stroke-width="4">
-    <path d="M416 355 H437 M446 355 H467 M476 355 H497 M506 355 H527 M536 355 H557 M566 355 H582"/>
+    <path d="M426 355 H441 M452 355 H467 M478 355 H493 M504 355 H519 M530 355 H545 M556 355 H584 M574 348 L584 355 574 362"/>
   </g>
   <g fill="none" stroke="#94B774" stroke-width="5">
     <path d="M814 43 L831 62 821 72 M873 111 L884 89 904 84"/>

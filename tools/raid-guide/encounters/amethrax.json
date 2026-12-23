@@ -35,12 +35,12 @@
         {"role": "all", "when": "Attunement or Expulsion", "do": "follow him clear of the new crystal.", "n": [1, 2], "src": ["dbm", "method", "umbral", "belgium"]},
         {"role": "all", "when": "Big crystals", "do": "get 25 yards clear before they burn in 4 sec.", "n": [1], "src": ["umbral"]},
         {"role": "all", "when": "Crystal Breaker", "do": "hold damage until the new tank has him.", "n": [3], "src": ["umbral"]},
-        {"role": "tank", "when": "Knockback", "do": "back to wall, defensive up, take the cone alone.", "n": [3], "src": ["dbm", "method", "belgium", "breaker"]},
+        {"role": "tank", "when": "Crystal Breaker cast", "do": "back to wall, defensive up, solo the cone.", "n": [3], "src": ["dbm", "method", "belgium", "breaker"]},
         {"role": "tank", "when": "After each Breaker", "do": "off-tank, taunt as threat resets.", "n": [3], "src": ["dbm", "method", "umbral"]},
         {"role": "tank", "when": "Jagged Wounds", "do": "alternate hits to let the 15 sec debuff drop.", "n": [3], "src": ["hotfix", "wounds", "method", "umbral"]},
         {"role": "melee", "do": "Stay behind him and dodge small crystals as they fly in.", "n": [2, 3], "src": ["belgium", "tavern"]},
         {"role": "ranged", "do": "Stand 25–30 yards behind him, clear of small crystals.", "src": ["logs", "room", "umbral"]},
-        {"role": "healer", "when": "Geode Pulse", "do": "top the raid before both hits and heal the ticks.", "src": ["dbm", "method", "logs", "umbral"]},
+        {"role": "healer", "when": "Geode Pulse", "do": "top the raid before each hit and heal the ticks.", "src": ["dbm", "method", "logs", "umbral"]},
         {"role": "healer", "when": "Each Breaker", "do": "top the active tank before the hit.", "n": [3], "src": ["method", "room", "umbral"]}
       ]
     }
@@ -48,7 +48,7 @@
   "abilities": {
     "Geode Pulse": "Healers cover the party for each blast and the five seconds of follow-up damage. Recover in the gap between casts.",
     "Amethyst Attunement": "Dodge inward-moving shards and lead the boss along the wall to clear a new Unstable Amethyst before the next Breaker.",
-    "Crystal Breaker": "The active tank takes the frontal knockback against a wall. Hold damage while the other tank taunts immediately on impact.",
+    "Crystal Breaker": "At cast start the active tank uses a defensive and takes the frontal knockback alone against a wall. Hold damage while the other tank taunts immediately on impact.",
     "Jagged Wounds": "Take turns so the vulnerability expires before taking another Breaker. Allow for a third cast.",
     "Amethyst Expulsion": "Small crystals scatter. Move the boss and raid along the same wall again as another large crystal forms.",
     "Unstable Amethyst": "Leave each old boss position promptly and keep out of the persistent burn for the rest of the fight.",
@@ -87,7 +87,7 @@
     "breaker": {
       "url": "https://nether.wowhead.com/tooltip/spell/1322304?dataEnv=16&locale=0",
       "read": "2026-12-23", "updated": null, "kind": "spell tooltip", "independentGroup": "game-spells",
-      "locator": "Forever Crystal Breaker knockback and frontal shape."
+      "locator": "Forever Crystal Breaker one-second cast, knockback and frontal shape."
     },
     "method": {
       "url": "https://www.method.gg/wow-forever/raids/the-barrow-deeps/amethrax",
@@ -155,7 +155,7 @@
     "Check portrait rendering in the live client.",
     "The satellite map supplies the detailed north-up wall outline. The two outcrops and east-to-south route agree with kill footage. The numbered areas illustrate a previous drop, a next clear stretch and a frontal with unmeasured angle. They are not fixed spawns or exact distances.",
     "Warcraft Tavern and WoWForever.be say to wait for stacks to expire before swapping. That risks losing threat. Taunt on every hit so the same tank takes alternate hits about 19 seconds apart. The December 16 change from 20 to 15 seconds supersedes early advice. Umbral reports a smaller vulnerability than the Forever aura and Method. Omit damage amounts.",
-    "Method gives three Breakers. DBM and Talents allow two. Umbral also reports occasional extra Pulses. React to actual casts instead of counting. Umbral alone explicitly advises pausing damage during taunts.",
+    "Method gives three Breakers. DBM and Talents allow two. DBM saw two Geode Pulses on its pull. Umbral also reports a possible third Pulse. React to actual casts instead of counting. Umbral alone explicitly advises pausing damage during taunts.",
     "DBM observed the first burn roughly four seconds after either long cast ends. Umbral alone gives a 25-yard radius. Leave on the cast and avoid old drops. The schematic circle is illustrative. Clockwise is one consistent route, not a required direction.",
     "Only the shared Tavern account clearly describes damage in the path of incoming shards. Talents reports bursts at Pulse. Keep clear without relying on a particular shard damage trigger.",
     "Ahmpy encounters adds late in the fight. Talents mentions possible immune Revenants, while Blizzard specifies crowd control immunity only. The footage does not establish a scripted spawn or immunity to damage."

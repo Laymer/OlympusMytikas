@@ -125,7 +125,7 @@
       "id": "prison",
       "name": "Prison gate",
       "at": [
-        0.573,
+        0.406,
         0.486
       ]
     },
@@ -178,7 +178,7 @@
   },
   "labels": {
     "amethrax": [
-      0.504,
+      0.478,
       0.356
     ],
     "khalith": [
@@ -190,7 +190,8 @@
     "khalith": "Khalith",
     "dellynar-songwood": "Del'lynar",
     "sonya-darkhallow": "Sonya",
-    "umbrinoth": "Umbrinoth"
+    "umbrinoth": "Umbrinoth",
+    "amethrax": "Amethrax · Open"
   },
   "badges": {
     "sonya-darkhallow": "8",
@@ -652,13 +653,18 @@
       "runs",
       "sketch",
       "clear"
+    ],
+    "shortNames.amethrax": [
+      "runs",
+      "clear",
+      "ice"
     ]
   },
   "open": [
     "Outdoor pins are approximate. Used Icy Veins and OpenMap agreement over 70,62 and 51,47 from Nutri. Dungeon Maps instead gives 71.1,62.8. The 52.8,40.4 Winterspring point in Outpost is the quartermaster, not the door.",
     "Summit of Eternity is close in a straight line. The zone map shows a ridge. Follow Icy Veins and Ratchet Reserve from Tainted Foothills instead. Blackmaw coordinates identify the outdoor tunnel only.",
     "Different guides favor Khalith or Well from Hyjal. Label the area. The single Well point aligns with the western pool relative to Khalith and Chillhowl and with the minimap during the pull. The early sketch omitted Well.",
-    "Entry labels indicate approach tunnels. Exact spawn tiles, minor forks and vertical separation are approximate. The complete satellite is the main source for tunnel outlines. The tunnel starts between ice and crystals. Its dashed line runs to the prison. The gate symbol marks the access boundary at the prison end to keep Amethrax visibly outside. The actual door is at the ice end, as seen at 46:28 in Ahmpy's run.",
+    "Entry labels indicate approach tunnels. Exact spawn tiles, minor forks and vertical separation are approximate. The complete satellite is the main source for tunnel outlines. The gate is at the ice end between Chillhowl and Amethrax, as seen at 46:28 in Ahmpy's run. The dashed route crosses the crystal area in projection. Amethrax is accessible before opening the gate.",
     "Umbrinoth has an isolated tooltip point at 49.6,94.5. Used the dense cluster due north of Sonya confirmed by the passage and fight minimaps. Eight refers to the main clear only.",
     "Nutri reports the December 17 ghost transfer from Blizzard. These are one source. The transfer alone carries a manual question mark because the rest of the route is corroborated."
   ]
