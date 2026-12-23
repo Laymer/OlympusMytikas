@@ -85,7 +85,7 @@
     "Arcane Vulnerability": "Alternate tanks and groups on odd and even Orbs. Both the blockers and the targeted tank need 30 seconds clear.",
     "Astral Presence": "The four images cannot be hurt. Focus on the boss.",
     "Arcane Cascade": "On pull and whenever the images land, move boss and raid together beyond their 8-yard pulses.",
-    "Runic Tempest": "Heal the delayed splash near the rune carrier. Post-hotfix log analyses no longer advise running out.",
+    "Runic Tempest": "Heal the delayed splash near the rune carrier.",
     "Inexorable Advance": "After two Orbs, stay near center until he chooses a wall. Move immediately to the opposite wall for all four blasts.",
     "Overflowing Mana": "Skip the trail of pools. Wait until the last pool clears before returning to melee.",
     "Time Stop": "At roughly 10% the stun signals victory. There is no extra burn phase.",
@@ -203,7 +203,7 @@
     "Talents, Umbral and PullPlan cite different example reports but their larger Warcraft Logs samples may overlap. Count those analyses together. PullPlan also cites Method, and Talents uses Umbral for the initial spell list.",
     "The map and kill minimap agree on an east entrance. Rotate Method's entrance-down view to match. The floor discs and wall trim are schematic. Positions show both casts overlaid, with T1 as the first target. West and east are assignments, not required compass directions. Talents supplies the melee and ranged split. Method also allows mixed teams. Image circles illustrate one possible landing pattern.",
     "PullPlan observed three or four blockers. The Orb tooltip caps useful interceptions at three before the targeted tank. Only Umbral explicitly recommends a reserve healer per team. Use two tanks despite Umbral's optional solo strategy. Swap on impact per Method and Talents, slightly later than Umbral's launch call.",
-    "Blizzard delayed Tempest damage by an additional 1.5 seconds on December 16 and reduced both Tempest and Orb impact damage. The tooltip, DBM, Method and PullPlan still describe 12 seconds of Tempest. Talents and Umbral report a single small splash in post-change logs. Heal through it without prescribing a pulse count, timer or long run out.",
+    "Blizzard delayed Tempest damage by an additional 1.5 seconds on December 16 and reduced both Tempest and Orb impact damage. The tooltip, DBM, Method and PullPlan still describe 12 seconds of Tempest. PullPlan still advises leaving the group after the hotfix. Talents and Umbral report a single small splash in post-change logs and advise staying put. Heal through it without prescribing a pulse count, timer or long run out.",
     "Blizzard also lengthened the pause after wall selection without specifying a new interval. DBM saw Advance sometimes delayed by another Tempest. Use the actual teleport after Orb two. North to south is one example. The exact endpoint and any gaps between blasts are disputed, so go all the way to the opposite wall and wait out the pools.",
     "Time Stop is reported at 10% by DBM and Method, sometimes lower in kill logs. Use the stun to identify the ending. Blizzard fixed the encounter ending on December 15 and achievement credit on December 17."
   ]

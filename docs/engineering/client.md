@@ -28,4 +28,4 @@ Unrun on all three interfaces. Record build, language, settings history and resu
 7. Use `/mytikas raid` inside each raid. Verify raid selection and Escape.
 8. Open and navigate during combat and death. Check for protected-action errors and unwanted messages.
 9. Try outdoor waypoints. Confirm directions stay readable when the client lacks waypoint support.
-10. Run `/guildy shots raids`, review the pages, cancel with `/guildy shots stop` and check restoration. Verify the explanation on 11509 and 20506.
+10. With the guild window open on Forever, run `/guildy shots raids`, review the pages, cancel with `/guildy shots stop` and check restoration. Verify the explanation on 11509 and 20506.
