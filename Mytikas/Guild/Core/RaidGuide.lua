@@ -325,6 +325,8 @@ local function Tactics(p, state, boss, x, w, height, L)
     ["Whole fight"] = L.RG_WHOLE, Ground = L.RG_GROUND, Air = L.RG_AIR, Fear = L.RG_FEAR,
     Body = L.RG_BODY, Ghost = L.RG_GHOST, Mounted = L.RG_MOUNTED, Flee = L.RG_FLEE, Burn = L.RG_BURN,
     Light = L.RG_LIGHT, Dark = L.RG_DARK, Orbs = L.RG_ORBS, Advance = L.RG_ADVANCE,
+    Human = L.RG_HUMAN, Raven = L.RG_RAVEN, Spider = L.RG_SPIDER, Lizard = L.RG_LIZARD,
+    Wild = L.RG_WILD, Fire = L.RG_FIRE, Frost = L.RG_FROST,
   }
   local left = x+10
   local maxWidth = math.floor((w-142)/#boss.phases)-4

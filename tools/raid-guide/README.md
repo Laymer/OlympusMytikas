@@ -1,13 +1,13 @@
 # Raid Guide authoring
 
 Use one JSON and one original SVG per slug. Run commands from the repository root.
-Start with the exact field names below. The examples in fixtures are unverified prototype inputs for negative tests. The research index lists leads, including rejected and conflicting advice. Check complete sources afresh after every hotfix, update each affected field and its evidence, regenerate, inspect both sizes, repeat the independent source and blind reviews and run QA. Never put research files or third-party assets in the addon.
+Use the current raid and encounter files as working examples. The examples in fixtures are unverified prototype inputs for negative tests. The research index lists leads, including rejected and conflicting advice. Check complete sources afresh after every hotfix, update each affected field and its evidence, regenerate, inspect both sizes, repeat the independent source and blind reviews and run QA. Never put research files or third-party assets in the addon.
 
 ## Interchange format
 
 All pages include id, art (same slug), name, verified ("2026-12-23"), build (71619), sources, evidence and open (array of strings).
 Sources map keys to objects with url, read (ISO date), updated (ISO date or null), kind, independentGroup and optional locator. Evidence maps field paths to arrays of source keys. Index arrays from **zero**, e.g. "phases.0.kills". Use [] only for unknowns explained in open. Single group means uncertain even with several URLs.
-Use the prototype fields in fixtures. Additional requirements follow.
+Keep field paths and ability coverage in sync when reordering phases or instructions.
 
 * Encounters include aliases, encounterID, raid, npcs (id, name, optional displayID), summary, initials (unique uppercase 1-3 letters in raid), phases and abilities (object mapping consequential ability names to coverage or reason omitted). Evidence required for summary, art, npcs, phases.i.when, phases.i.kills and phases.i.positions (combined boss, spots, zones and moves). Add more specific keys for separate claims.
 * A phase has name (use Whole fight for a single phase), when (short trigger, empty for single), kills (string), boss ({at, facing, optional air, npc}), optional others (same plus required npc and label), spots, zones, optional moves, lines. npc is a numeric entry in npcs by ID. Use compact labels and tags. Clockwise degrees from north. Every spot uses role, tag and at, optional group. Zone n is a positive integer, optional labelAt gives the number center. Repeat n for related areas. Shapes circle/ring (radius r), cone (origin at apex, r, arc 60/90/120/180, facing), lane (center, width w, length r, facing). Kinds danger/adds/go. Moves have role, from, to and optional integer n. Lines use role (all/tank/melee/ranged/healer), do, optional when, optional n (array), src (array), or just role and unknown true. No spot for an unknown role. Keep markers and number centers within the picture and at least .085 apart. Allow extra space for bosses and facing arrows.
@@ -23,13 +23,13 @@ Use the prototype fields in fixtures. Additional requirements follow.
 
 ## Shared Lua conventions
 
-RaidGuideData.raids is an ordered array, encounters a slug lookup. Select takes a state {raid,boss,role,phase,hover} and a one-field action {raid=slug}, {boss=slug}, {map=true}, {role=role}, {phase=index} or {hover=command or false}. Pages returns an array of states with role all. Draw takes inner panel dimensions and ns.L. It returns an ordered array of commands with kind (rect, texture, text, head), layer (integer), x,y,w,h, color (six hex digits without #), alpha (0..1), optional asset (slug), uv ({left,right,top,bottom}), rotation (clockwise degrees), text, size, bold, align (LEFT/CENTER/RIGHT), npc (object), initials, tooltip, role, n (array), action (as above or {waypoint=entry}), id (stable hover ID). metrics optional measurement function (text,size,bold) returning width. Draw toolbar in panel coordinates. Interface view exposes state, commands, :Act(action), :Preview(state) for temporary screenshots without saving. Game.Head uses target with portrait, model, initials widgets and fallback initials string. Coordinate changes between owners before altering interfaces.
+RaidGuideData.raids is an ordered array, encounters a slug lookup. Select takes a state {raid,boss,role,phase,hover} and a one-field action {raid=slug}, {boss=slug}, {map=true}, {role=role}, {phase=index} or {hover=command or false}. Pages returns an array of states with role all. Draw takes inner panel dimensions and ns.L. It returns an ordered array of commands with kind (rect, texture, text, head), layer (integer), x,y,w,h, color (six hex digits without #), alpha (0..1), optional asset (slug), uv ({left,right,top,bottom}), rotation (clockwise degrees), text, size, bold, align (LEFT/CENTER/RIGHT), npc (object), initials, tooltip, role, n (array), action (as above or {waypoint=entry}), id (stable hover ID). metrics optional measurement function (text,size,bold) returning width. Draw toolbar in panel coordinates. Interface view exposes state, commands, :Act(action), :Preview(state) for temporary screenshots without saving. Game.Head uses target with portrait, model, initials widgets and fallback initials string. Keep both painters in sync with this interface.
 
-Locale keys TAB_RAIDGUIDE and RG_ followed by ALL, EVERYONE, TANK, MELEE, RANGED, HEALER, MAP, WIPE, WHOLE, MANUAL, SCALE, SINGLE, VERIFIED (format %s · %d), UNKNOWN, UNPLACED, ENTRY, ORDER, BRING, WAYPOINT, FAILED, UNSUPPORTED, NO_ART, ANY, LISTED, OPTIONAL, AIR, GROUND, FEAR. Other proper names and mechanics remain English.
+Locale keys TAB_RAIDGUIDE and RG_ followed by ALL, EVERYONE, TANK, MELEE, RANGED, HEALER, MAP, WIPE, WHOLE, MANUAL, SCALE, SINGLE, VERIFIED (format %s · %d), UNKNOWN, UNPLACED, ENTRY, ORDER, BRING, WAYPOINT, FAILED, UNSUPPORTED, NO_ART, ANY, LISTED, OPTIONAL, AIR, GROUND, FEAR, BODY, GHOST, MOUNTED, FLEE, BURN, LIGHT, DARK, ORBS, ADVANCE, HUMAN, RAVEN, SPIDER, LIZARD, WILD, FIRE and FROST. Other proper names and mechanics remain English.
 
 ## 3. The encounters
 
-"DBM notes" says whether Deadly Boss Mods already has observations from real pulls. The IDs come from DBM-Vanilla (commit `5e90d33`) and AdventureGuideClassic (commit `50ecf9d`), which agree wherever both have one.
+"DBM notes" says whether Deadly Boss Mods already has observations from real pulls. Primary ID sources are DBM-Vanilla (commit `5e90d33`) and AdventureGuideClassic (commit `50ecf9d`). Check the encounter evidence for additional forms.
 
 **The Barrow Deeps**, 10 players, instance ID 3052. The first five in any order. Then the Wardens' door, then Vord'anaar Prison.
 
@@ -43,7 +43,7 @@ Locale keys TAB_RAIDGUIDE and RG_ followed by ALL, EVERYONE, TANK, MELEE, RANGED
 | Ravus and Darlissa | Torment of the Sayaad | 3485 | 259905, 259906 | Prison | yes |
 | Del'lynar Songwood | | 3487 | 259911 | Prison | yes |
 | Sonya Darkhallow | | 3490 | 259912 | Prison, last | yes |
-| Umbrinoth | the hidden ninth boss | 3488 | unknown | After Sonya | none |
+| Umbrinoth | the hidden ninth boss | 3488 | 259913 | After Sonya | none |
 
 **Hyjal Summit**, 20 players, instance ID 2981. Bandalar first. Then three wings in any order, each wing in the order listed. The Rootspire opens when all three are done.
 
@@ -51,15 +51,15 @@ Locale keys TAB_RAIDGUIDE and RG_ followed by ALL, EVERYONE, TANK, MELEE, RANGED
 |---|---|---|---|---|---|
 | Bandalar, Summit Guardian | | 3337 | 249790 | Start | yes |
 | Ancient of Decay | | 3344 | 250076 | Verdant Labyrinth, east | yes |
-| Time-Lost Battalion | Vaelorian, Basaltus, Astraea | 3339 | Astraea 261790 | Verdant Labyrinth | yes |
-| Sylvestris and Stormwraith | Sylvestris Dusksong | 3340 | 257638 | Verdant Labyrinth | yes |
+| Time-Lost Battalion | Vaelorian, Basaltus, Astraea | 3339 | 250081, 250080, 261790 | Verdant Labyrinth | yes |
+| Sylvestris and Stormwraith | Sylvestris Dusksong | 3340 | 257638, 250071 | Verdant Labyrinth | yes |
 | Old Gloomlurker | | 3338 | 250070 | Undergrove, north | yes |
 | Gharalis the Abyssal | | 3345 | 250075 | Undergrove | yes |
 | Kathris the Haunted | | 3346 | 250077 | Undergrove | yes |
 | Anara Chillwind | Priestess of the Eclipse | 3341 | 249787 | Southern Peaks, south | yes |
 | Elder Minderel | The Restoration of Ala'ro | 3342 | 253861 | Southern Peaks | yes |
 | Tracker Stillwind | | 3343 | 250074 | Southern Peaks | none |
-| Council of Thorns | | 3347 | 250082 | Rootspire | none |
+| Council of Thorns | | 3347 | 250082–250085 | Rootspire | none |
 | Nythus the Dreambound | | 3348 | 250078 | Rootspire | none |
 | The Wild King | | 3349 | 250079 | Rootspire, last | none |
 
@@ -71,7 +71,7 @@ Locale keys TAB_RAIDGUIDE and RG_ followed by ALL, EVERYONE, TANK, MELEE, RANGED
 
 **Getting there**
 
-- Barrow Deeps: Mount Hyjal 70, 62; Winterspring 51, 47 in the Ruins of Kel'Theril; or a portal behind Varrox Bleakhoof, the last boss of the Blackmaw Hold dungeon in Azshara. No attunement. The door needs one raider with the Brooch of the Wardens: that player loots all five shards, one from each of the first five bosses, and is Honored with The Watchers.
+- Barrow Deeps: Mount Hyjal 68.9, 62.5, Winterspring 49.8, 47.2 in the Ruins of Kel'Theril; or a portal behind Varrox Bleakhoof, the last boss of the Blackmaw Hold dungeon in Azshara. No attunement. The door needs one raider with the Brooch of the Wardens: that player loots all five shards, one from each of the first five bosses, and is Honored with The Watchers.
 - Hyjal Summit: Mount Hyjal 89, 32. Nearest flight master: Fayran Elthas at 68.6, 44.0. The way into the zone is on foot through Darkwhisper Gorge in southern Winterspring. No attunement.
 - Onyxia's Lair: Dustwallow Marsh 52, 77, in the Wyrmbog. Every raider carries the Drakefire Amulet.
 
@@ -80,7 +80,7 @@ Locale keys TAB_RAIDGUIDE and RG_ followed by ALL, EVERYONE, TANK, MELEE, RANGED
 - *Same name, other raid.* Burning Crusade's Hyjal Summit (Rage Winterchill to Archimonde, 25 players) and the older versions of Onyxia's Lair are different content. A source counts only if it is about WoW: Forever.
 - *One fight, several names.* See "Also called". There are 23 encounter files and no duplicates.
 - *Pages from before release.* The raids opened on 9 December 2026. Earlier pages were written from datamined files; at least one lists a "Deepscar Matriarch" in Chillhowl's place.
-- *Hotfixes.* Blizzard weakened these raids several times. Barrow Deeps changes are dated 10, 14 to 18 and 21 December, and Onyxia lost a third of her health on 16 December. Read the official hotfix notes up to the day you work.
+- *Hotfixes.* Blizzard weakened these raids several times. Barrow Deeps changes are dated 10 and 14 to 18 December, and Onyxia lost a third of her health on 16 December. Read the official hotfix notes up to the day you work.
 
 ## 4. Rules for the content
 
@@ -115,7 +115,7 @@ Locale keys TAB_RAIDGUIDE and RG_ followed by ALL, EVERYONE, TANK, MELEE, RANGED
 
 ### Raid research and source index
 
-The following sources were located and checked during planning. The encounter authors must reopen the complete sources, verify individual claims and record their evidence before publication.
+Treat this index as research leads. The JSON files record the decisions, dates and sources for individual claims, including cases where later evidence supersedes an early guide. Use the dated metadata on the specific page.
 
 **Evidence keys used in the encounter tables**
 
@@ -124,7 +124,7 @@ The following sources were located and checked during planning. The encounter au
 - **U** — Umbral Market encounter guide, dated December 23, with log-based analysis.
 - **H** — Additional Hyjal coverage from [MMONerds, December 10](https://mmonerds.com/guides/hyjal-summit-raid-guide-wow-forever/), [ByteTavern, December 20](https://bytetavern.com/wow-forever-hyjal-summit-raid-guide/) and [Forever Outpost, December 20](https://www.wofwforever.com/en/guides/wow-forever-hyjal-summit-boss-guide/).
 - **B** — [WoWForever.be, December 22](https://wowforever.be/guides/raids/barrow-deeps/), with tactics for the five open bosses, Sonya and Umbrinoth.
-- **Room** — Direct link to the encounter-specific illustrated fight page. Its poster was inspected during planning. These are reconstructions. Confirm room geometry against the raid maps and actual kills before drawing.
+- **Room** — Direct link to the encounter-specific illustrated fight page. These are reconstructions. Confirm room geometry against the raid maps and actual kills before drawing.
 
 For **T** and **U**, the exact guide URLs use the encounter slug in each linked Room URL, without `/video`.
 
@@ -143,13 +143,13 @@ Confirmed instance `3052`, ten players, eight principal bosses and an optional n
 
 The [complete satellite map](https://www.warcrafttavern.com/wp-content/uploads/2026/12/barrow-deeps-satellite-map-wow-forever-1024x846.webp) supplies substantially more room geometry than the [early community map](https://media.wowforever.be/_astro/2026-12-10-wow-forever-barrow-deeps-map-en.Djw-6FY2_Z2nFNMo.webp). Cross-check against [Ahmpy's nine-boss clear](https://www.youtube.com/watch?v=aetn61vldmE).
 
-| Encounter | Post-launch tactics and room | Findings and necessary corrections |
+| Encounter | Post-launch tactics and room | Cross-checks |
 |---|---|---|
 | Chillhowl | [M17](https://www.method.gg/wow-forever/raids/the-barrow-deeps/chillhowl), T, U, B · [Room](https://talentsforever.com/raids/barrow-deeps/chillhowl/video) | IDs confirmed. Ice basin with a large rock pillar. Verify spread, pull-in escape and relocation on clean snow. Reject the prerelease Matriarch. |
 | Elder Tangleclaw | [M10](https://www.method.gg/wow-forever/raids/the-barrow-deeps/elder-tangleclaw), T, U, B · [Room](https://talentsforever.com/raids/barrow-deeps/elder-tangleclaw/video) | IDs confirmed. Stone chamber. Guides differ on secondary totem priority. Verify the immediate threat, late four-totem setup and Crushing Waters response. |
 | Khalith | [M11](https://www.method.gg/wow-forever/raids/the-barrow-deeps/khalith-the-dreadspinner), T, U, B · [Room](https://talentsforever.com/raids/barrow-deeps/khalith-the-dreadspinner/video) | Both NPCs confirmed. Show central Arrax and moving Khalith separately. Account for the December 15 Gallows fix and December 16 speed change. |
 | Amethrax | [M17](https://www.method.gg/wow-forever/raids/the-barrow-deeps/amethrax), T, U, B · [Room](https://talentsforever.com/raids/barrow-deeps/amethrax/video) | IDs confirmed. Crystal-lined chamber. Verify wall positioning and clearing crystals before the next break. Jagged Wounds now lasts 15 seconds. |
-| Well of Sorrow | [M17](https://www.method.gg/wow-forever/raids/the-barrow-deeps/well-of-sorrow), T, U, B · [Room](https://talentsforever.com/raids/barrow-deeps/well-of-sorrow/video) | Retain `259866`. Display candidate `144287`. Located in the fungal area according to later sources. Confirm the exact map anchor before replacing Appendix A's null. Verify Tear pools and stack clearing. |
+| Well of Sorrow | [M17](https://www.method.gg/wow-forever/raids/the-barrow-deeps/well-of-sorrow), T, U, B · [Room](https://talentsforever.com/raids/barrow-deeps/well-of-sorrow/video) | Retain `259866`. Display candidate `144287`. Located in the fungal area according to later sources. Verify the map anchor against the clear. Verify Tear pools and stack clearing. |
 | Ravus and Darlissa | [M17](https://www.method.gg/wow-forever/raids/the-barrow-deeps/ravus-and-darlissa), T, U, [PullPlan 19](https://pullplan.net/barrow-deeps/ravus-and-darlissa.html) · [Room](https://talentsforever.com/raids/barrow-deeps/ravus-and-darlissa/video) | Both IDs confirmed. Display candidates `105317` and `2834`. Shared health, opposite ends. Verify bomb placement and charm recovery. Either sixth or seventh. |
 | Del'lynar Songwood | [M17](https://www.method.gg/wow-forever/raids/the-barrow-deeps/dellynar-songwood), T, U, [PullPlan 19](https://pullplan.net/barrow-deeps/dellynar-songwood.html) · [Room](https://talentsforever.com/raids/barrow-deeps/dellynar-songwood/video) | IDs confirmed. Display candidate `142070`. Either sixth or seventh. Verify orb soak size, alternating groups and the room crossing. Reconcile December 16 timing changes. |
 | Sonya Darkhallow | [M18](https://www.method.gg/wow-forever/raids/the-barrow-deeps/sonya-darkhallow), T, U, B · [Room](https://talentsforever.com/raids/barrow-deeps/sonya-darkhallow/video) | Retain `259912`. Display candidate `142071`. Use the round platform and wall. Verify darkness transitions and Avatar at 25%. Record the December 21 report separately. |
@@ -167,11 +167,11 @@ Additional ID checks are required for Well and Sonya. [Hyjal's Barrow Deeps list
 
 ### Hyjal Summit
 
-Confirmed instance `2981`, 20 players and 13 encounters. The wing structure matches the brief.
+Confirmed instance `2981`, 20 players and 13 encounters.
 
-The [raid satellite map](https://www.warcrafttavern.com/wp-content/uploads/2026/12/hyjal-summit-satellite-map-wow-forever-1024x732.webp), [Warcraft Tavern overview](https://www.warcrafttavern.com/forever/guides/hyjal-summit/) and [Kreizo's December 19 clear](https://www.youtube.com/watch?v=L1VzfUB7zlY) provide separate layout evidence. The research pass inspected all 13 chapter stills. Continuous footage still needs encounter-level review.
+The [raid satellite map](https://www.warcrafttavern.com/wp-content/uploads/2026/12/hyjal-summit-satellite-map-wow-forever-1024x732.webp), [Warcraft Tavern overview](https://www.warcrafttavern.com/forever/guides/hyjal-summit/) and [Kreizo's December 19 clear](https://www.youtube.com/watch?v=L1VzfUB7zlY) provide separate layout evidence.
 
-| Encounter | Post-launch tactics and room | Findings and necessary corrections |
+| Encounter | Post-launch tactics and room | Cross-checks |
 |---|---|---|
 | Bandalar | T, U, H · [Room](https://talentsforever.com/raids/hyjal-summit/bandalar/video) · 0:00 | IDs confirmed. Round plaza. Verify facing, roots, Treants and Wrath separation. Method's displayed December 7 date disqualifies it as a post-launch tactics source. |
 | Ancient of Decay | [M11](https://www.method.gg/wow-forever/raids/hyjal-summit/ancient-of-decay), T, U, H · [Room](https://talentsforever.com/raids/hyjal-summit/ancient-of-decay/video) · 2:53 | IDs confirmed. Ruined village clearing. Verify dispel placement and mushroom movement after the December 16 spawn-rate change. |
@@ -199,7 +199,7 @@ The [raid satellite map](https://www.warcrafttavern.com/wp-content/uploads/2026/
 
 ### Onyxia's Lair
 
-| Encounter | Post-launch tactics and room | Findings and necessary corrections |
+| Encounter | Post-launch tactics and room | Cross-checks |
 |---|---|---|
 | Onyxia | [Method, Dec 10](https://www.method.gg/wow-forever/raids/onyxias-lair/onyxia), [Warcraft Tavern, Dec 17](https://www.warcrafttavern.com/forever/guides/onyxias-lair/), [RaidDex, Dec 10](https://raiddex.com/en/wow-forever/guides/onyxia-raid-guide), [LepreStore, Dec 20](https://leprestore.com/guides/world-of-warcraft-forever/wow-forever-onyxia-raid-guide/) | Confirmed instance `249`, encounter `1084`, NPC `10184`, display `8570`. Ground, Air and Fear transitions around 65% and 40%. Reconcile ranged placement, Fireball targeting and precise spread distance. |
 
@@ -212,17 +212,11 @@ The [raid satellite map](https://www.warcrafttavern.com/wp-content/uploads/2026/
 
 ### Entrances and waypoints
 
-| Destination | Proposed route and evidence treatment |
-|---|---|
-| Barrow Deeps, Mount Hyjal | Map `2482`, approximately `70,62`. Use Fayran Elthas at the Summit of Eternity and travel south toward the fungal entrance. Verify the traversable route against a zone map. |
-| Barrow Deeps, Winterspring | Map `1452`, approximately `51,47`. Everlook, Lake Kel'Theril, ruins on the south side. Leads toward Chillhowl. |
-| Barrow Deeps, Blackmaw | Alliance from Talrendis Point, Horde from Valormok, northeast to the dungeon in Azshara near `38.7,33.4`. Portal beyond Varrox. No waypoint for the indoor portal. |
-| Hyjal Summit | Map `2482`, approximately `89,32`. Fayran Elthas `68.6,44`, then east toward Nordrassil. Include the first journey through Darkwhisper Gorge. |
-| Onyxia | Map `1445`, approximately `52,77`. Alliance from Theramore southwest, Horde from Brackenwall southeast into the Wyrmbog. Everyone carries the Drakefire Amulet. |
+Use the outdoor map IDs and approximate coordinates in the raid JSON. Never set an outdoor waypoint for the Blackmaw portal.
 
 Sources include [OpenMap's Forever entrance data](https://github.com/openmap-world/openmap/blob/main/OpenMap/Data/Forever/Places.lua#L35-L53), [Dungeon Maps](https://github.com/KullThran/DungeonMaps/blob/main/DungeonMaps/Data/Entrances.lua#L21-L33), [Blackmaw travel guidance](https://talentsforever.com/dungeons/blackmaw-hold), [Method's Blackmaw guide](https://www.method.gg/wow-forever/dungeons/blackmaw-hold), [Hyjal travel guidance](https://talentsforever.com/raids/hyjal-summit) and [Dustwallow flight paths](https://wowfdb.com/zones/dustwallow-marsh/map/).
 
-Differences of roughly one zone-coordinate unit occur among sources. Keep the rounded coordinates from the brief unless the raid author establishes a better supported location. Record alternatives in the research files.
+Differences of roughly one zone-coordinate unit occur among sources. Record alternatives in the research files.
 
 ### Lua interface
 
@@ -327,7 +321,7 @@ Inspect every page personally at the minimum and at 1600 × 900. Run geometry ch
 
 ### Markers, navigation and emphasis
 
-Use the colors and typography from Appendix B.
+Use the palette in `Guild/Core/RaidGuide.lua` and Selawik at the sizes above.
 
 - Role discs are 22 units at minimum. Use 24 for MT and OT. Boss markers are 30 units. Zone numbers are 18 units.
 - Use plain text tags. All roles retain letters independent of color.
@@ -355,8 +349,6 @@ Use a constrained SVG vocabulary implemented by the generator's standard-library
 - No external references, embedded images, scripts, filters, gradients, fonts or embedded text.
 - Fixed raster resolution and deterministic scanline filling.
 - Flat, hard-edged output to keep RLE effective.
-
-Provide a clear drawing guide and working primitives in the contract before authoring begins. If implementation measurements show that a more sophisticated rasterizer is necessary, keep it developer-only and make `--check` verify input and output hashes without requiring that dependency.
 
 Use 1024 × 1024 textures. Raid maps use the top 730 rows with the corresponding UV crop. Store normalized coordinate pairs relative to that visible area.
 
@@ -389,132 +381,12 @@ The preview must read generated TGAs, including UV cropping, and execute the rea
 Do not ship new font files unless the client verification later establishes a specific need.
 
 Preview painter portraits use the correct initials fallback. Never imply that the preview verifies Blizzard's 3D models.
-### Automated tests and fault injection
+## Review after a hotfix
 
-Each fault below represents a separate, unique source mutation with an assertion specifically identifying that behavior. Preserve the 61 existing probes. The initial proposed addition is 30 probes, for **91 total**, increasing the count if implementation introduces another independently changed behavior.
+1. Reopen the [official changes](https://worldofwarcraft.blizzard.com/en-us/news/24315281), the pinned pull notes where available and at least three post-launch Forever guides for each affected encounter. Check the room against a map and gameplay. Trace a claim back to the original log or report before counting it as independent.
+2. Update the instructions, diagrams, transitions, wipe risk, source dates, field evidence and ability coverage together. Preserve disagreements and rejected tactics in `open`. Review gates and access routes separately. Advance the verification date only after checking the whole page.
+3. Run a scoped check and preview. Inspect both sizes. Generate the complete guide in a scratch directory with `--output` before reviewing the change in context. A scoped build intentionally omits the surrounding navigation.
+4. Ask a second reader to verify every instruction, position, entrance and transition against its sources. Give another reader just the rendered images. Ask them to explain where everyone stands, each role's signal and action, and what wipes the raid. For an overview ask about travel, progression, gates and preparation. Record anything hard to find. This check is qualitative.
+5. Correct the source files and repeat both reviews for every affected page. Regenerate the Lua, textures and [contact sheets](../../docs/engineering/raid-guide.md). Run [QA and replay](../../docs/engineering/parity.md). Only the [client checklist](../../docs/engineering/client.md#raid-guide) can verify actual game rendering.
 
-| # | Test and injected failure | What it proves |
-|---|---|---|
-| 1 | Guide data missing from the TOC | The shipped guide loads through the real manifest. |
-| 2 | Change registration priority | Guide follows Raid Readiness. |
-| 3 | Remove a locale entry | All eight raw tables provide the new interface strings. |
-| 4 | Change placeholder order | Localized formatting remains compatible. |
-| 5 | Disable the support guard | Unsupported clients display only the explanation. |
-| 6 | Break Shell raid routing | `/mytikas raid` opens the correct tab. |
-| 7 | Break Recruit delegation | Duplicate slash registration cannot divert the command. |
-| 8 | Redirect `guide` to the new tab | Start here remains available. |
-| 9 | Remove the membership guard | Unauthorized commands cannot open the guide. |
-| 10 | Remove the mutation guard | Revoked access prevents selection changes. |
-| 11 | Read the wrong instance return | Correct instance recognition for 3052, 2981 and 249. |
-| 12 | Prefer the saved raid over current | Current raid takes precedence on opening. |
-| 13 | Ignore the saved raid | Outside a raid, previous selection returns. |
-| 14 | Permit a cross-raid boss | Removed or stale IDs recover safely. |
-| 15 | Discard the saved role | Highlight selection persists. |
-| 16 | Retain previous phase | New bosses open on phase one. |
-| 17 | Clear the guide in combat | Combat and death preserve the guide. |
-| 18 | Remove the event early return | Roster, profession and chat events cause no guide redraw. |
-| 19 | Introduce a roster request | Direct opening avoids unrelated server work. |
-| 20 | Inject addon-message traffic | Browsing sends no addon message, chat, inspection or item query. |
-| 21 | Suppress NPC fallback | Missing or failed display portraits use models. |
-| 22 | Suppress initials fallback | Missing models still leave usable boss buttons. |
-| 23 | Change a generated texture path | All runtime-built paths correspond to real assets. |
-| 24 | Suppress missing-art handling | The guide remains usable when a picture fails. |
-| 25 | Invent a null placement | Unconfirmed positions appear in the separate list. |
-| 26 | Hide other roles during highlight | All five role rows remain visible. |
-| 27 | Break line-to-map number matching | Instructions illuminate the correct areas and markers. |
-| 28 | Break map-to-line matching | Map hover illuminates the correct instructions. |
-| 29 | Bypass waypoint permission/capability | Waypoints remain explicit, valid and safe. |
-| 30 | Break screenshot cleanup or page enumeration | Every overview and phase is captured without persisting temporary selections. |
-
-Separate tests also cover the single-source indicator, unknown-role rendering, exact geometry, badge ordering, shot cancellation, access loss before capture, host already visible, prior-tab side effects, stale asynchronous portrait callbacks and invalid API results. Add fault probes for these independent runtime behaviors in the final register rather than folding unrelated failures into existing mutations.
-
-The final reported fault count must come from the executed register.
-
-**Python verification**
-
-- Reject duplicate slugs, encounter IDs, missing roster entries, unknown references and invalid raid membership.
-- Reject invalid phases, roles, malformed source records, missing evidence groups and unrecorded gaps.
-- Verify independent-source classification, glyph coverage using the shipped font's character map, line limits and area relationships.
-- Reject invalid coordinates, dimensions, cone angles, nonfinite values and unsupported SVG features.
-- Check actual marker extents, label bounds, hit rectangles and collisions at minimum and large sizes.
-- Permit intentional zone coverage of role markers. Never allow two role discs or separate boss markers to overlap.
-- Confirm valid TGA headers, RLE packet boundaries, orientation, full decoded pixel counts and expected crop.
-- Compare generated bytes with committed outputs. Detect changed SVG or JSON inputs with stale generated media.
-- Verify every generated media file is registered, packaged and available to the runtime path resolver.
-- Enforce the 4,000,000-byte guide media cap.
-- Confirm contact sheet count, coverage and 1,500,000-byte maximum per raid.
-
-Use only standard-library `unittest` modules inside `tests`. No skipped tests.
-
-**Lua verification**
-
-Reuse the existing fixture entry point:
-
-```lua
-local env, ns, fire, Widget =
-  assert(loadfile("tests/addon-load.lua"))("fixture", interface)
-```
-
-Exercise all three interfaces and all eight locale tables, including switching languages after UI construction. Supply realistic test dimensions and explicit frame-show behavior in the guide's fixture wrapper because the generic widget stub does not simulate full client geometry.
-
-Test pure selection and draw-list construction separately from the client adapter and widget painter. Assert that the painter uses the core-provided coordinates.
-
-Add `raid-guide` to `scripts/lua-suites.txt` and the guide's compatibility coverage to `scripts/compatibility.py`. Add the generated data exclusion to `.luacheckrc`. Preserve every existing suite, assertion coverage floor and test ID.
-
-### Visual and content acceptance
-
-For each of the 26 authored pages:
-
-1. Generate every associated phase at minimum and large sizes.
-2. Run the independent source checker.
-3. Give the images alone to the fresh reader.
-4. Compare the reader's answers against intended positions, role actions, trigger, wipe condition and entry requirements.
-5. Correct the page whenever the reader misunderstands supported content.
-6. Rerender and repeat the affected reviews.
-7. The lead inspects both sizes personally before accepting the page.
-
-Use original language and artwork. Do not redistribute third-party images, DBM code or guide prose. Keep source links and acknowledgements outside the shipped add-on.
-
-An agent's blind reading provides a usability test, not a measured human five-second guarantee. Report that distinction.
-
-Generate exactly three contact sheets under `docs/engineering/raid-guide/`:
-
-- `barrow-deeps.webp`
-- `hyjal-summit.webp`
-- `onyxias-lair.webp`
-
-Each includes its overview and every phase, with readable identifiers and no player information. Adjust thumbnail resolution and WebP quality to meet the independent 1.5 MB caps. Link the full-size committed sheets in the PR.
-
-## Appendix C. Briefs for the subagents
-
-**Encounter agent**
-
-> You own one encounter: {name} in {raid}, encounter ID {id}, NPC {npc}, also called {names}. Read `tools/raid-guide/README.md` first.
-> 1. Read DBM's file for it (`DBM-Raids-Forever/{raid folder}/{boss}.lua`) if it has notes, then at least three WoW: Forever pages updated after 9 December 2026. Look at pictures or videos of the room.
-> 2. List every ability that changes what a player does: the signal, who it concerns, what they do. Leave out the rest.
-> 3. Draw the room in `art/{file}.svg`.
-> 4. Write `encounters/{file}.json`: phases, markers, numbered areas, lines, sources, open questions. Find the display ID for the head.
-> 5. Run `build.py --check` and `preview.py` for your encounter. Open the pictures. Fix whatever overlaps, crowds or misleads. If the tools are not there yet, finish the other steps first.
-> 6. Reply in at most 15 lines: files, what is certain, what is open.
-
-**Raid agent**
-
-> You own the raid page of {raid}. Read the README first. Confirm each entrance with two sources. Draw the whole raid on one picture: areas, connections, doors, entrances. Place every head, or set it to `null` if no source shows the place. Write the order and what blocks it, the way from the nearest flight master to each entrance in at most three steps, and what to bring. Then check, preview and reply as above.
-
-**Checker**
-
-> You did not write {file}. Open the sources of every line and decide: supported, wrong, outdated or not there. Does each marker stand where the lines say? Would a raid that follows every line survive every phase? What wipes raids here and is missing? Compare with the hotfixes since 9 December. Reply with phase, line, problem, correction and source. Change nothing.
-
-**Cold reader**
-
-> You see only these pictures: {paths}. No other files, no web. For a boss page: where does each of the four roles stand? What does each do, and on which signal? What wipes the raid? For a raid page: how do I get in, in which order do I go, what blocks me, what do I bring? In both cases: what was unclear or took you more than five seconds to find?
-
-## Appendix D. Where to start reading
-
-These are starting points, not a closed list. Look for more, above all for the five encounters without DBM notes.
-
-- Boss behaviour from real pulls: `github.com/DeadlyBossMods/DBM-Vanilla`, folder `DBM-Raids-Forever`
-- Barrow Deeps: `wowforever.be/guides/raids/barrow-deeps/` (layout, door, tactics for most bosses, dated nerfs), `warcrafttavern.com/forever/guides/barrow-deeps/` (entrances, layout picture, links to boss pages)
-- Hyjal Summit: `mmonerds.com/guides/hyjal-summit-raid-guide-wow-forever/` (wings, order, a short tactic for all 13), `wowhead.com/forever/guide/raids/hyjal-summit-overview` (entrance, abilities by name, maps)
-- Onyxia: `method.gg/wow-forever/raids/onyxias-lair/onyxia` (positions with pictures), `warcrafttavern.com/forever/guides/onyxias-lair/`, `raiddex.com/en/wow-forever/guides/onyxia-raid-guide`
-- What the client offers: `github.com/Gethe/wow-ui-source`, branch `forever`, folder `Blizzard_APIDocumentationGenerated`
+The compiler verifies schema, source references, roster membership, glyphs, geometry inputs and deterministic output. Tests measure the real draw list and decode packets. A passing build cannot validate a strategy or prove two accounts independent. Add a named assertion and an isolated fault in `tools/raid-readiness/faults.py` for each changed runtime behavior.
