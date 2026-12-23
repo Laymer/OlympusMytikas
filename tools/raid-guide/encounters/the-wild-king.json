@@ -1,0 +1,1482 @@
+{
+  "id": "the-wild-king",
+  "art": "the-wild-king",
+  "name": "The Wild King",
+  "raid": "hyjal-summit",
+  "verified": "2026-12-23",
+  "build": 71619,
+  "aliases": [
+    "Valdrus Blackthorne"
+  ],
+  "initials": "WK",
+  "encounterID": 3349,
+  "npcs": [
+    {
+      "id": 250079,
+      "name": "Valdrus Blackthorne",
+      "displayID": 136172
+    },
+    {
+      "id": 256409,
+      "name": "The Wild King"
+    },
+    {
+      "id": 256411,
+      "name": "The Wild King"
+    },
+    {
+      "id": 256412,
+      "name": "The Wild King"
+    },
+    {
+      "id": 256466,
+      "name": "The Wild King"
+    }
+  ],
+  "summary": "Beasts shift in random order. Spirits start at 65%. Wild Form combines all three.",
+  "phases": [
+    {
+      "name": "Pull",
+      "when": "Wrath",
+      "kills": "Cosmic Wrath kills the tank if heals start late.",
+      "boss": {
+        "at": [
+          0.5,
+          0.5
+        ],
+        "facing": 0,
+        "npc": 250079
+      },
+      "spots": [
+        {
+          "role": "tank",
+          "tag": "MT",
+          "at": [
+            0.5,
+            0.36
+          ]
+        },
+        {
+          "role": "tank",
+          "tag": "OT",
+          "at": [
+            0.597,
+            0.578
+          ]
+        },
+        {
+          "role": "melee",
+          "tag": "M",
+          "at": [
+            0.49,
+            0.602
+          ]
+        },
+        {
+          "role": "healer",
+          "tag": "H",
+          "at": [
+            0.423,
+            0.659
+          ]
+        },
+        {
+          "role": "ranged",
+          "tag": "R",
+          "at": [
+            0.566,
+            0.744
+          ]
+        },
+        {
+          "role": "ranged",
+          "tag": "R",
+          "at": [
+            0.355,
+            0.72
+          ]
+        }
+      ],
+      "zones": [
+        {
+          "n": 1,
+          "kind": "adds",
+          "shape": "circle",
+          "at": [
+            0.15,
+            0.5
+          ],
+          "r": 0.067
+        },
+        {
+          "n": 1,
+          "kind": "adds",
+          "shape": "circle",
+          "at": [
+            0.85,
+            0.5
+          ],
+          "r": 0.067
+        },
+        {
+          "n": 2,
+          "kind": "go",
+          "shape": "circle",
+          "at": [
+            0.5,
+            0.5
+          ],
+          "r": 0.277,
+          "labelAt": [
+            0.323,
+            0.475
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "role": "all",
+          "do": "Watch the next form cast and switch to its plan.",
+          "src": [
+            "method",
+            "umbral"
+          ]
+        },
+        {
+          "role": "all",
+          "do": "Return to these spots between forms.",
+          "n": [
+            2
+          ],
+          "src": [
+            "talents",
+            "room"
+          ]
+        },
+        {
+          "role": "all",
+          "do": "kite your spirit past the boss and keep moving.",
+          "when": "Fixate",
+          "n": [
+            1
+          ],
+          "src": [
+            "method",
+            "talents"
+          ]
+        },
+        {
+          "role": "tank",
+          "do": "bring him to the center facing away from the raid.",
+          "when": "Pull",
+          "n": [
+            2
+          ],
+          "src": [
+            "method",
+            "talents"
+          ]
+        },
+        {
+          "role": "tank",
+          "do": "Use a defensive for the opening Cosmic Wraths.",
+          "src": [
+            "umbral"
+          ]
+        },
+        {
+          "role": "melee",
+          "do": "Join the off-tank behind him and cleave passing spirits.",
+          "n": [
+            1,
+            2
+          ],
+          "src": [
+            "method",
+            "talents"
+          ]
+        },
+        {
+          "role": "ranged",
+          "do": "Stand behind the healers.",
+          "n": [
+            2
+          ],
+          "src": [
+            "talents",
+            "room"
+          ]
+        },
+        {
+          "role": "ranged",
+          "do": "kill each Wild Spirit as it spawns at the rim.",
+          "when": "From 65%",
+          "n": [
+            1
+          ],
+          "src": [
+            "method",
+            "umbral",
+            "talents"
+          ]
+        },
+        {
+          "role": "healer",
+          "do": "keep direct heals on the main tank.",
+          "when": "Cosmic Wrath",
+          "src": [
+            "talents",
+            "umbral"
+          ]
+        },
+        {
+          "role": "healer",
+          "do": "heal through Dreamfall until the kill.",
+          "when": "From 85%",
+          "src": [
+            "method",
+            "talents",
+            "umbral"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Raven",
+      "when": "Shift",
+      "kills": "Fear can send a fixated player straight into a spirit.",
+      "boss": {
+        "at": [
+          0.5,
+          0.5
+        ],
+        "facing": 0,
+        "npc": 256409
+      },
+      "spots": [
+        {
+          "role": "tank",
+          "tag": "MT",
+          "at": [
+            0.5,
+            0.36
+          ]
+        },
+        {
+          "role": "tank",
+          "tag": "OT",
+          "at": [
+            0.597,
+            0.578
+          ]
+        },
+        {
+          "role": "melee",
+          "tag": "M",
+          "at": [
+            0.49,
+            0.595
+          ]
+        },
+        {
+          "role": "healer",
+          "tag": "H",
+          "at": [
+            0.402,
+            0.63
+          ]
+        },
+        {
+          "role": "ranged",
+          "tag": "R",
+          "at": [
+            0.538,
+            0.68
+          ]
+        }
+      ],
+      "zones": [
+        {
+          "n": 1,
+          "kind": "adds",
+          "shape": "circle",
+          "at": [
+            0.15,
+            0.5
+          ],
+          "r": 0.067
+        },
+        {
+          "n": 1,
+          "kind": "adds",
+          "shape": "circle",
+          "at": [
+            0.85,
+            0.5
+          ],
+          "r": 0.067
+        },
+        {
+          "n": 2,
+          "kind": "go",
+          "shape": "circle",
+          "at": [
+            0.5,
+            0.58
+          ],
+          "r": 0.208,
+          "labelAt": [
+            0.363,
+            0.545
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "role": "all",
+          "do": "Gather close behind him unless tanking.",
+          "n": [
+            2
+          ],
+          "src": [
+            "method"
+          ]
+        },
+        {
+          "role": "all",
+          "do": "kite your spirit past the boss and keep moving.",
+          "when": "Fixate",
+          "n": [
+            1
+          ],
+          "src": [
+            "method",
+            "talents"
+          ]
+        },
+        {
+          "role": "all",
+          "do": "put down Tremor Totem.",
+          "when": "Shamans before Screech",
+          "src": [
+            "method",
+            "umbral"
+          ]
+        },
+        {
+          "role": "tank",
+          "do": "Hold the center facing away from the group.",
+          "n": [
+            2
+          ],
+          "src": [
+            "method",
+            "talents"
+          ]
+        },
+        {
+          "role": "tank",
+          "do": "taunt on every bleed.",
+          "when": "Dire Laceration",
+          "src": [
+            "method",
+            "umbral",
+            "dbm"
+          ]
+        },
+        {
+          "role": "melee",
+          "do": "Cleave Wild Spirits as they pass the boss.",
+          "n": [
+            1
+          ],
+          "src": [
+            "method",
+            "talents"
+          ]
+        },
+        {
+          "role": "ranged",
+          "do": "kill each Wild Spirit as it spawns at the rim.",
+          "when": "From 65%",
+          "n": [
+            1
+          ],
+          "src": [
+            "method",
+            "umbral",
+            "talents"
+          ]
+        },
+        {
+          "role": "healer",
+          "do": "dispel the fear immediately.",
+          "when": "Dreadful Screech",
+          "src": [
+            "method",
+            "umbral"
+          ]
+        },
+        {
+          "role": "healer",
+          "do": "pre-heal the tank and cover the bleed.",
+          "when": "Dire Laceration",
+          "src": [
+            "umbral",
+            "talents"
+          ]
+        },
+        {
+          "role": "healer",
+          "do": "heal through Dreamfall until the kill.",
+          "when": "From 85%",
+          "src": [
+            "method",
+            "talents",
+            "umbral"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Spider",
+      "when": "Shift",
+      "kills": "A webbed player cannot escape a chasing spirit.",
+      "boss": {
+        "at": [
+          0.5,
+          0.5
+        ],
+        "facing": 0,
+        "npc": 256411
+      },
+      "spots": [
+        {
+          "role": "tank",
+          "tag": "MT",
+          "at": [
+            0.5,
+            0.36
+          ]
+        },
+        {
+          "role": "tank",
+          "tag": "OT",
+          "at": [
+            0.597,
+            0.578
+          ]
+        },
+        {
+          "role": "melee",
+          "tag": "M",
+          "at": [
+            0.479,
+            0.59
+          ]
+        },
+        {
+          "role": "healer",
+          "tag": "H",
+          "at": [
+            0.39,
+            0.556
+          ]
+        },
+        {
+          "role": "ranged",
+          "tag": "R",
+          "at": [
+            0.55,
+            0.649
+          ]
+        }
+      ],
+      "zones": [
+        {
+          "n": 1,
+          "kind": "adds",
+          "shape": "circle",
+          "at": [
+            0.15,
+            0.5
+          ],
+          "r": 0.067
+        },
+        {
+          "n": 1,
+          "kind": "adds",
+          "shape": "circle",
+          "at": [
+            0.85,
+            0.5
+          ],
+          "r": 0.067
+        },
+        {
+          "n": 2,
+          "kind": "go",
+          "shape": "circle",
+          "at": [
+            0.5,
+            0.5
+          ],
+          "r": 0.211,
+          "labelAt": [
+            0.374,
+            0.438
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "role": "all",
+          "do": "Move within 10 yards and stack behind him unless tanking.",
+          "n": [
+            2
+          ],
+          "src": [
+            "talents",
+            "umbral"
+          ]
+        },
+        {
+          "role": "all",
+          "do": "kite your spirit past the boss and keep moving.",
+          "when": "Fixate",
+          "n": [
+            1
+          ],
+          "src": [
+            "method",
+            "talents"
+          ]
+        },
+        {
+          "role": "all",
+          "do": "remove the poison if you can.",
+          "when": "Malignancy",
+          "src": [
+            "method",
+            "umbral"
+          ]
+        },
+        {
+          "role": "tank",
+          "do": "Keep him in the center with the off-tank behind.",
+          "n": [
+            2
+          ],
+          "src": [
+            "method",
+            "talents"
+          ]
+        },
+        {
+          "role": "melee",
+          "do": "break the webs together with area damage.",
+          "when": "Silken Tomb",
+          "n": [
+            2
+          ],
+          "src": [
+            "method",
+            "mmo",
+            "umbral"
+          ]
+        },
+        {
+          "role": "melee",
+          "do": "Cleave Wild Spirits as they pass the boss.",
+          "n": [
+            1
+          ],
+          "src": [
+            "method",
+            "talents"
+          ]
+        },
+        {
+          "role": "ranged",
+          "do": "free trapped players with area damage.",
+          "when": "Silken Tomb",
+          "n": [
+            2
+          ],
+          "src": [
+            "method",
+            "mmo",
+            "umbral"
+          ]
+        },
+        {
+          "role": "ranged",
+          "do": "kill each Wild Spirit as it spawns at the rim.",
+          "when": "From 65%",
+          "n": [
+            1
+          ],
+          "src": [
+            "method",
+            "umbral",
+            "talents"
+          ]
+        },
+        {
+          "role": "healer",
+          "do": "cleanse all five poisons immediately.",
+          "when": "Malignancy",
+          "src": [
+            "method",
+            "umbral"
+          ]
+        },
+        {
+          "role": "healer",
+          "do": "heal through Dreamfall until the kill.",
+          "when": "From 85%",
+          "src": [
+            "method",
+            "talents",
+            "umbral"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Lizard",
+      "when": "Shift",
+      "kills": "Chain Lightning jumps through the raid if anyone crowds the tank.",
+      "boss": {
+        "at": [
+          0.5,
+          0.5
+        ],
+        "facing": 0,
+        "npc": 256412
+      },
+      "spots": [
+        {
+          "role": "tank",
+          "tag": "MT",
+          "at": [
+            0.5,
+            0.34
+          ]
+        },
+        {
+          "role": "tank",
+          "tag": "OT",
+          "at": [
+            0.56,
+            0.634
+          ]
+        },
+        {
+          "role": "melee",
+          "tag": "M",
+          "at": [
+            0.46,
+            0.635
+          ]
+        },
+        {
+          "role": "healer",
+          "tag": "H",
+          "at": [
+            0.225,
+            0.608
+          ]
+        },
+        {
+          "role": "healer",
+          "tag": "H",
+          "at": [
+            0.762,
+            0.59
+          ]
+        },
+        {
+          "role": "ranged",
+          "tag": "R",
+          "at": [
+            0.35,
+            0.76
+          ]
+        },
+        {
+          "role": "ranged",
+          "tag": "R",
+          "at": [
+            0.498,
+            0.808
+          ]
+        }
+      ],
+      "zones": [
+        {
+          "n": 1,
+          "kind": "adds",
+          "shape": "circle",
+          "at": [
+            0.15,
+            0.5
+          ],
+          "r": 0.067
+        },
+        {
+          "n": 1,
+          "kind": "adds",
+          "shape": "circle",
+          "at": [
+            0.85,
+            0.5
+          ],
+          "r": 0.067
+        },
+        {
+          "n": 2,
+          "kind": "danger",
+          "shape": "ring",
+          "at": [
+            0.5,
+            0.34
+          ],
+          "r": 0.154,
+          "labelAt": [
+            0.4,
+            0.309
+          ]
+        },
+        {
+          "n": 3,
+          "kind": "danger",
+          "shape": "circle",
+          "at": [
+            0.69,
+            0.759
+          ],
+          "r": 0.139,
+          "labelAt": [
+            0.71,
+            0.793
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "role": "all",
+          "do": "stay over 10 yards from the active tank.",
+          "when": "Chain Lightning",
+          "n": [
+            2
+          ],
+          "src": [
+            "talents",
+            "umbral"
+          ]
+        },
+        {
+          "role": "all",
+          "do": "run 15 yards from his landing before Slam.",
+          "when": "On any leap",
+          "n": [
+            3
+          ],
+          "src": [
+            "method",
+            "umbral",
+            "slam"
+          ]
+        },
+        {
+          "role": "all",
+          "do": "kite your spirit past the boss and keep moving.",
+          "when": "Fixate",
+          "n": [
+            1
+          ],
+          "src": [
+            "method",
+            "talents"
+          ]
+        },
+        {
+          "role": "tank",
+          "do": "Stand alone at max reach in front, off-tank with melee.",
+          "n": [
+            2
+          ],
+          "src": [
+            "method",
+            "talents"
+          ]
+        },
+        {
+          "role": "tank",
+          "do": "bring him back to center.",
+          "when": "After Slam",
+          "n": [
+            3
+          ],
+          "src": [
+            "method",
+            "talents"
+          ]
+        },
+        {
+          "role": "melee",
+          "do": "Stay at max reach behind him and never chase a leap.",
+          "n": [
+            2,
+            3
+          ],
+          "src": [
+            "method",
+            "talents"
+          ]
+        },
+        {
+          "role": "ranged",
+          "do": "Spread well back and shoot spirits first from 65%.",
+          "n": [
+            1
+          ],
+          "src": [
+            "method",
+            "umbral"
+          ]
+        },
+        {
+          "role": "healer",
+          "do": "Spread far behind him to leave room for Slam.",
+          "n": [
+            3
+          ],
+          "src": [
+            "method",
+            "umbral"
+          ]
+        },
+        {
+          "role": "healer",
+          "do": "heal through Dreamfall until the kill.",
+          "when": "From 85%",
+          "src": [
+            "method",
+            "talents",
+            "umbral"
+          ]
+        }
+      ],
+      "moves": [
+        {
+          "role": "all",
+          "n": 3,
+          "from": [
+            0.67,
+            0.75
+          ],
+          "to": [
+            0.506,
+            0.701
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Wild",
+      "when": "45%",
+      "kills": "A bad swap chains lightning through melee. Green pools heal him.",
+      "boss": {
+        "at": [
+          0.5,
+          0.5
+        ],
+        "facing": 0,
+        "npc": 256466
+      },
+      "spots": [
+        {
+          "role": "tank",
+          "tag": "MT",
+          "at": [
+            0.5,
+            0.34
+          ]
+        },
+        {
+          "role": "tank",
+          "tag": "OT",
+          "at": [
+            0.55,
+            0.624
+          ]
+        },
+        {
+          "role": "melee",
+          "tag": "M",
+          "at": [
+            0.45,
+            0.624
+          ]
+        },
+        {
+          "role": "healer",
+          "tag": "H",
+          "at": [
+            0.277,
+            0.585
+          ]
+        },
+        {
+          "role": "healer",
+          "tag": "H",
+          "at": [
+            0.73,
+            0.583
+          ]
+        },
+        {
+          "role": "ranged",
+          "tag": "R",
+          "at": [
+            0.36,
+            0.735
+          ]
+        },
+        {
+          "role": "ranged",
+          "tag": "R",
+          "at": [
+            0.636,
+            0.701
+          ]
+        }
+      ],
+      "zones": [
+        {
+          "n": 1,
+          "kind": "adds",
+          "shape": "circle",
+          "at": [
+            0.15,
+            0.5
+          ],
+          "r": 0.067
+        },
+        {
+          "n": 1,
+          "kind": "adds",
+          "shape": "circle",
+          "at": [
+            0.85,
+            0.5
+          ],
+          "r": 0.067
+        },
+        {
+          "n": 2,
+          "kind": "danger",
+          "shape": "ring",
+          "at": [
+            0.5,
+            0.34
+          ],
+          "r": 0.154,
+          "labelAt": [
+            0.4,
+            0.309
+          ]
+        },
+        {
+          "n": 3,
+          "kind": "danger",
+          "shape": "circle",
+          "at": [
+            0.235,
+            0.304
+          ],
+          "r": 0.098
+        },
+        {
+          "n": 3,
+          "kind": "danger",
+          "shape": "circle",
+          "at": [
+            0.795,
+            0.318
+          ],
+          "r": 0.106
+        },
+        {
+          "n": 3,
+          "kind": "danger",
+          "shape": "circle",
+          "at": [
+            0.502,
+            0.823
+          ],
+          "r": 0.096
+        }
+      ],
+      "lines": [
+        {
+          "role": "all",
+          "do": "stay over 10 yards from the active tank.",
+          "when": "Chain Lightning",
+          "n": [
+            2
+          ],
+          "src": [
+            "talents",
+            "umbral"
+          ]
+        },
+        {
+          "role": "all",
+          "do": "Leave green Assimilation pools immediately.",
+          "n": [
+            3
+          ],
+          "src": [
+            "method",
+            "umbral",
+            "kill",
+            "dbm"
+          ]
+        },
+        {
+          "role": "all",
+          "do": "kite your spirit past the boss and keep moving.",
+          "when": "Fixate",
+          "n": [
+            1
+          ],
+          "src": [
+            "method",
+            "talents"
+          ]
+        },
+        {
+          "role": "tank",
+          "do": "Hold center at max reach, off-tank behind with melee.",
+          "n": [
+            2
+          ],
+          "src": [
+            "method",
+            "talents"
+          ]
+        },
+        {
+          "role": "tank",
+          "do": "swap each time, waiting out any lightning.",
+          "when": "Dire Laceration",
+          "n": [
+            2
+          ],
+          "src": [
+            "method",
+            "umbral"
+          ]
+        },
+        {
+          "role": "melee",
+          "do": "use cooldowns and cleave spirits by the boss.",
+          "n": [
+            1
+          ],
+          "src": [
+            "method",
+            "talents",
+            "umbral"
+          ],
+          "when": "Wild Form"
+        },
+        {
+          "role": "ranged",
+          "do": "Spread behind him and kill each Wild Spirit on sight.",
+          "n": [
+            1
+          ],
+          "src": [
+            "method",
+            "talents"
+          ]
+        },
+        {
+          "role": "healer",
+          "do": "top the raid and prepare for Screech.",
+          "when": "Wild Form cast",
+          "src": [
+            "mmo",
+            "umbral"
+          ]
+        },
+        {
+          "role": "healer",
+          "do": "dispel fear or cleanse poison at once.",
+          "when": "Screech or Malignancy",
+          "src": [
+            "method",
+            "umbral"
+          ]
+        },
+        {
+          "role": "healer",
+          "do": "Keep tanks topped through bleeds while healing Dreamfall.",
+          "src": [
+            "talents",
+            "umbral"
+          ]
+        }
+      ]
+    }
+  ],
+  "abilities": {
+    "Cosmic Wrath": "Valdrus on pull and between beasts. Active tank uses mitigation while healers focus it.",
+    "Dreamfall": "Raid healing from 85% onward, including throughout Wild Form.",
+    "Convoke the Spirits": "Ranged switch to every rim spawn from 65%. Melee cleave spirits in reach.",
+    "Fixate / Detonate": "Target leads a spirit past melee and keeps moving to avoid an explosion. Stay clear of the active tank.",
+    "Dread Raven Form": "Group up for fear removal.",
+    "Dire Laceration": "Swap every bleed. Delay a crossing until any overlapping lightning finishes.",
+    "Dreadful Screech": "Tremor ahead of fear and magic dispels in Raven and on entering Wild.",
+    "Spider Form": "Collapse to break the webs together.",
+    "Malignancy": "Cleanse poison in Spider and Wild.",
+    "Silken Tomb": "Area attacks release the trapped players, especially urgent on a fixated player.",
+    "Thunder Lizard Form": "Open up behind the boss and isolate the tank.",
+    "Chain Lightning": "Active tank alone in front for Lizard and Wild.",
+    "Savage Slam": "Run clear after any charge, then reset. Lizard only.",
+    "Wild Form": "Prepare heals and isolate the tank during the cast around 45%. Webs and slams stop.",
+    "Assimilation": "Get off green floor immediately to stop the drain.",
+    "Crown of the Heavens": "Its relevant effects are covered by Dreamfall, Convoke and Assimilation.",
+    "Kingly Conviction / Royal Defiance / Lightning Breath": "Talents found no corresponding player response in the studied kills."
+  },
+  "sources": {
+    "dbm": {
+      "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/HyjalSummit/TheWildKing.lua",
+      "kind": "module",
+      "independentGroup": "DBM",
+      "locator": "SetEncounterID and audio alerts only. Logs still requested.",
+      "updated": null,
+      "read": "2026-12-23"
+    },
+    "ag": {
+      "url": "https://github.com/fooxytv/AdventureGuideClassic/blob/50ecf9d7aa15c14d4a6ebca8a7c67fe21d571686/data/Raids/forever/Hyjal_Summit.lua",
+      "kind": "roster",
+      "independentGroup": "AdventureGuideClassic",
+      "locator": "Last entry, npcs.",
+      "updated": null,
+      "read": "2026-12-23"
+    },
+    "hotfix": {
+      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281",
+      "kind": "hotfix",
+      "independentGroup": "Blizzard",
+      "locator": "December 10, 15, 16 and 17, Hyjal Summit, The Wild King.",
+      "updated": "2026-12-18",
+      "read": "2026-12-23"
+    },
+    "method": {
+      "url": "https://www.method.gg/wow-forever/raids/hyjal-summit/the-wild-king",
+      "kind": "guide",
+      "independentGroup": "Method",
+      "locator": "Jurdi, role advice and form positioning diagrams in both phases.",
+      "updated": "2026-12-20",
+      "read": "2026-12-23"
+    },
+    "talents": {
+      "url": "https://talentsforever.com/raids/hyjal-summit/the-wild-king",
+      "kind": "guide",
+      "independentGroup": "shared-logs",
+      "locator": "By role and abilities, 17–19 December logs. Cites Umbral Market.",
+      "updated": "2026-12-19",
+      "read": "2026-12-23"
+    },
+    "room": {
+      "url": "https://talentsforever.com/raids/hyjal-summit/the-wild-king/video",
+      "kind": "reconstruction",
+      "independentGroup": "shared-logs",
+      "locator": "Pull poster and transcript at 0:19, 0:52, 1:17, 1:50, 2:21 and 3:00.",
+      "updated": "2026-12-21",
+      "read": "2026-12-23"
+    },
+    "umbral": {
+      "url": "https://umbralmarket.com/forever/guides/hyjal-summit/the-wild-king",
+      "kind": "guide",
+      "independentGroup": "shared-logs",
+      "locator": "How the fight goes, ability table and 22 December log corrections.",
+      "updated": "2026-12-23",
+      "read": "2026-12-23"
+    },
+    "mmo": {
+      "url": "https://mmonerds.com/guides/hyjal-summit-raid-guide-wow-forever/",
+      "kind": "guide",
+      "independentGroup": "MMONerds",
+      "locator": "The Wild King, before the December 16 reductions. Used for placement and actions only.",
+      "updated": "2026-12-10",
+      "read": "2026-12-23"
+    },
+    "kill": {
+      "url": "https://www.youtube.com/watch?v=L1VzfUB7zlY&t=2722s",
+      "kind": "kill footage",
+      "independentGroup": "Kreizo",
+      "locator": "45:22–45:45 moon and opening cast, 46:08 raven, 46:37 spider, 47:55 spirit, 48:50–49:50 green patches, sun and spirits.",
+      "updated": "2026-12-19",
+      "read": "2026-12-23"
+    },
+    "tavern": {
+      "url": "https://www.warcrafttavern.com/forever/guides/nythus-the-dreambound/",
+      "kind": "route",
+      "independentGroup": "Warcraft Tavern",
+      "locator": "Continuing On, portal to The Wild King.",
+      "updated": null,
+      "read": "2026-12-23"
+    },
+    "wow": {
+      "url": "https://nether.wowhead.com/tooltip/npc/250079?dataEnv=16&locale=0",
+      "kind": "client data",
+      "independentGroup": "client",
+      "locator": "Valdrus Blackthorne, title The Wild King.",
+      "updated": null,
+      "read": "2026-12-23"
+    },
+    "hyjal": {
+      "url": "https://hyjal.cc/npc/256409/the-wild-king",
+      "kind": "database",
+      "independentGroup": "Hyjal",
+      "locator": "Hyjal Summit raid boss entry 256409.",
+      "updated": null,
+      "read": "2026-12-23"
+    },
+    "fig": {
+      "url": "https://umbralmarket.com/forever/explore/hyjal-summit/bosses.data?v=1796866877",
+      "kind": "model index",
+      "independentGroup": "Umbral models",
+      "locator": "Figure 13, Valdrus Blackthorne.",
+      "updated": null,
+      "read": "2026-12-23"
+    },
+    "meta": {
+      "url": "https://umbralmarket.com/forever/explore/_m/v1796866877/meta/npc/136172.json",
+      "kind": "model metadata",
+      "independentGroup": "Umbral models",
+      "locator": "_umbral.display 136172 and extra 161568 on 1.60.1.71346.",
+      "updated": null,
+      "read": "2026-12-23"
+    },
+    "display": {
+      "url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=1.60.1.71619&filter%5BID%5D=136172",
+      "kind": "client data",
+      "independentGroup": "client",
+      "locator": "Display row 136172 still uses extended display 161568.",
+      "updated": null,
+      "read": "2026-12-23"
+    },
+    "slam": {
+      "url": "https://nether.wowhead.com/tooltip/spell/1269877?dataEnv=16&locale=0",
+      "kind": "client data",
+      "independentGroup": "client",
+      "locator": "Savage Slam effect radius.",
+      "updated": null,
+      "read": "2026-12-23"
+    },
+    "raven": {
+      "url": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71619&filter%5BSpellID%5D=1268774",
+      "kind": "client data",
+      "independentGroup": "client",
+      "locator": "Raven transform, EffectAura 56 and EffectMiscValue_0 256409.",
+      "updated": null,
+      "read": "2026-12-23"
+    },
+    "ravenName": {
+      "url": "https://nether.wowhead.com/tooltip/npc/256409?dataEnv=16&locale=0",
+      "kind": "client data",
+      "independentGroup": "client",
+      "locator": "Form creature name.",
+      "updated": null,
+      "read": "2026-12-23"
+    },
+    "spider": {
+      "url": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71619&filter%5BSpellID%5D=1268815",
+      "kind": "client data",
+      "independentGroup": "client",
+      "locator": "Spider transform, EffectAura 56 and EffectMiscValue_0 256411.",
+      "updated": null,
+      "read": "2026-12-23"
+    },
+    "spiderName": {
+      "url": "https://nether.wowhead.com/tooltip/npc/256411?dataEnv=16&locale=0",
+      "kind": "client data",
+      "independentGroup": "client",
+      "locator": "Form creature name.",
+      "updated": null,
+      "read": "2026-12-23"
+    },
+    "lizard": {
+      "url": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71619&filter%5BSpellID%5D=1268826",
+      "kind": "client data",
+      "independentGroup": "client",
+      "locator": "Lizard transform, EffectAura 56 and EffectMiscValue_0 256412.",
+      "updated": null,
+      "read": "2026-12-23"
+    },
+    "lizardName": {
+      "url": "https://nether.wowhead.com/tooltip/npc/256412?dataEnv=16&locale=0",
+      "kind": "client data",
+      "independentGroup": "client",
+      "locator": "Form creature name.",
+      "updated": null,
+      "read": "2026-12-23"
+    },
+    "wild": {
+      "url": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71619&filter%5BSpellID%5D=1269150",
+      "kind": "client data",
+      "independentGroup": "client",
+      "locator": "Wild transform, EffectAura 56 and EffectMiscValue_0 256466.",
+      "updated": null,
+      "read": "2026-12-23"
+    },
+    "wildName": {
+      "url": "https://nether.wowhead.com/tooltip/npc/256466?dataEnv=16&locale=0",
+      "kind": "client data",
+      "independentGroup": "client",
+      "locator": "Form creature name.",
+      "updated": null,
+      "read": "2026-12-23"
+    }
+  },
+  "evidence": {
+    "encounterID": [
+      "dbm"
+    ],
+    "npcs": [
+      "ag",
+      "wow",
+      "umbral"
+    ],
+    "npcs.0.displayID": [
+      "fig",
+      "meta"
+    ],
+    "art": [
+      "method",
+      "kill",
+      "room"
+    ],
+    "summary": [
+      "umbral",
+      "method",
+      "talents"
+    ],
+    "npcs.1": [
+      "raven",
+      "ravenName",
+      "method",
+      "hyjal"
+    ],
+    "phases.1.boss.npc": [
+      "raven",
+      "method"
+    ],
+    "npcs.2": [
+      "spider",
+      "spiderName",
+      "method"
+    ],
+    "phases.2.boss.npc": [
+      "spider",
+      "method"
+    ],
+    "npcs.3": [
+      "lizard",
+      "lizardName",
+      "method"
+    ],
+    "phases.3.boss.npc": [
+      "lizard",
+      "method"
+    ],
+    "npcs.4": [
+      "wild",
+      "wildName",
+      "method"
+    ],
+    "phases.4.boss.npc": [
+      "wild",
+      "method"
+    ],
+    "phases.0.when": [
+      "method",
+      "umbral"
+    ],
+    "phases.0.positions": [
+      "talents",
+      "room"
+    ],
+    "phases.0.kills": [
+      "talents",
+      "umbral"
+    ],
+    "phases.1.when": [
+      "method",
+      "umbral"
+    ],
+    "phases.1.positions": [
+      "method"
+    ],
+    "phases.1.kills": [
+      "umbral",
+      "talents"
+    ],
+    "phases.2.when": [
+      "method",
+      "umbral"
+    ],
+    "phases.2.positions": [
+      "method",
+      "talents"
+    ],
+    "phases.2.kills": [
+      "talents",
+      "umbral",
+      "room"
+    ],
+    "phases.3.when": [
+      "method",
+      "umbral"
+    ],
+    "phases.3.positions": [
+      "method",
+      "talents"
+    ],
+    "phases.3.kills": [
+      "method",
+      "umbral"
+    ],
+    "phases.4.when": [
+      "method",
+      "umbral"
+    ],
+    "phases.4.positions": [
+      "method",
+      "talents",
+      "kill"
+    ],
+    "phases.4.kills": [
+      "method",
+      "umbral"
+    ]
+  },
+  "open": [
+    "DBM has alert registrations but no pull notes. Talents cites an older Umbral guide and their logs may overlap. The two guides and the narrated reconstruction count as one group.",
+    "The four spell effects identify appearance templates. These are not four additional combat actors. The kill still targets Valdrus late. Display 136172 comes from the Umbral model index on 71346. The row survives on 71619, but its assignment has only one source. Form display IDs and live portrait rendering remain unverified.",
+    "The platform is reached via portal. The satellite map does not pin it down. The upper crescent is the pull side per Method and the kill, opposite arrival per Talents. Compass alignment is not independently verified. No physical doorway is visible.",
+    "Raven follows Method’s close group for dispels. Talents keeps the looser pull formation. Pull distances use Talents. The opening kill footage takes longer to move off the crescent than the guides recommend.",
+    "The pages show different formations within two stages. The pull layout also applies between shifts. Raven is a loose group for fear removal while Spider needs a tighter stack for area attacks. Any beast can come first. Use the cast instead of a timer because roughly 30 seconds in form excludes the intervening Wraths. Talents sees Wild near 44%, Method and Umbral put its cast at 45%.",
+    "Old advice put Convoke at 60% and predicted a fatal 20-yard blast. Umbral corrected that in December. Follow the post-hotfix 65% call and prevent contact. Blizzard corrected the December 16 health reduction to 40% on December 17. Dreamfall and Convoke were fixed on December 10.",
+    "Spirits at either side, the Slam landing and green pools are examples. Watch the actual runes, jump target and floor. Only the log-guide group quantifies the 10-yard gaps. Other guides agree on keeping the active tank isolated.",
+    "MMONerds and the narrated guide put trapped players first. Method emphasizes immediate spirit damage. Split area attacks on webs and ranged focus on incoming spirits as needed."
+  ]
+}
