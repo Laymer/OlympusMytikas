@@ -352,7 +352,7 @@ Use a constrained SVG vocabulary implemented by the generator's standard-library
 
 Use 1024 × 1024 textures. Raid maps use the top 730 rows with the corresponding UV crop. Store normalized coordinate pairs relative to that visible area.
 
-Output 32-bit BGRA, RLE true-color TGA type 10. Standardize orientation, alpha and packet encoding. Keep packets within scanlines and the 128-pixel TGA limit. Give shape textures transparent rotation margins.
+For the primary textures, output 32-bit BGRA, RLE true-color TGA type 10. For each raid overview also generate a 256 × 256 bottom-up type 2 BGRA backup in `Media/raidmaps` from the same full square. Count both sets toward the media budget. Standardize orientation, alpha and packet encoding. Keep packets within scanlines and the 128-pixel TGA limit. Give shape textures transparent rotation margins.
 
 Generate:
 

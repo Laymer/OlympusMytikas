@@ -167,7 +167,7 @@ NOTES
 - The minimap button: left click opens the window, right click posts
   a random ad, drag moves it anywhere (even past the minimap) and it
   remembers its spot.
-- Map pins retire after 30 minutes.
+- Kill on Sight pins retire 30 minutes after the last sighting.
 - Right-click a player (or /om invite <name>): "Invite to <guild>" shows
   the /ginvite command ready to copy. This client takes no addon invite.
 - Mytikas > Leadership lists who has and has not installed the addon.
@@ -179,4 +179,4 @@ NOTES
   who have the addon (pins on the world map and minimap, expires after
   90 seconds). Off by default.
 
-- Mytikas 2.5.0
+- Mytikas 2.5.1

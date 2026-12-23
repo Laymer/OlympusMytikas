@@ -182,6 +182,52 @@ class Inputs(unittest.TestCase):
 
 
 class Distribution(unittest.TestCase):
+    def test_map_distribution(self):
+        files = build.outputs(include_maps=True)
+        paths = {f"Mytikas/Media/raidmaps/{slug}.tga" for slug in build.read_pages()[0]}
+        self.assertEqual(paths, {p for p in files if p.startswith(build.MAPS + "/")})
+        self.assertEqual(paths, {p.relative_to(ROOT).as_posix() for p in (ROOT / build.MAPS).iterdir()})
+        inventory = (ROOT / "scripts" / "required-assets.txt").read_text().splitlines()
+        self.assertCountEqual(paths, [p for p in inventory if p.startswith(build.MAPS + "/")])
+        for path in paths:
+            self.assertTrue(files[path] == (ROOT / path).read_bytes(), f"stale {path}")
+        self.assertLessEqual(sum(len(blob) for path, blob in files.items() if path != build.DATA), 4_000_000)
+
+        # A scoped build with room only for the primary assets must fail
+        # when the additional overview would put it over the same budget.
+        original = build.outputs("barrow-deeps")
+        limit = sum(len(blob) for path, blob in original.items() if path != build.DATA)
+        with patch.object(build, "MEDIA_BUDGET", limit), self.assertRaisesRegex(ValueError, "guide media"):
+            build.outputs("barrow-deeps", include_maps=True)
+
+    def test_map_pixels(self):
+        for raid in RAIDS:
+            # Independently unpack the primary SVG rendering, top row first.
+            source = build.rasterize((TOOLS / "art" / f"{raid}.svg").read_text(encoding="utf-8"))
+            pixels = bytearray()
+            pos = 18
+            while pos < len(source):
+                tag = source[pos]
+                count = (tag & 127) + 1
+                size = 4 if tag & 128 else 4 * count
+                pos += 1
+                pixels.extend(source[pos:pos + size] * (count if tag & 128 else 1))
+                pos += size
+            self.assertEqual(len(pixels), 1024 * 1024 * 4)
+            raw = (ROOT / build.MAPS / f"{raid}.tga").read_bytes()
+            self.assertEqual(raw[:18], struct.pack("<BBB9xHHBB", 0, 0, 2, 256, 256, 32, 8))
+            self.assertEqual(len(raw), 18 + 256 * 256 * 4)
+            for y in range(256):
+                # Check all channels in every 4x4 box, including the rows
+                # below the UV crop. Type 2 files start at the bottom left.
+                rows = [pixels[i * 4096:(i+1) * 4096] for i in range(y*4, y*4+4)]
+                averaged = bytearray()
+                for x in range(0, 4096, 16):
+                    box = b"".join(row[x:x+16] for row in rows)
+                    averaged.extend((sum(box[i::4]) + 8) // 16 for i in range(4))
+                start = 18 + (255 - y) * 1024
+                self.assertEqual(raw[start:start+1024], averaged, f"{raid} row {y}")
+
     def test_generated_bytes(self):
         generated = build.outputs()
         for path, data in generated.items():

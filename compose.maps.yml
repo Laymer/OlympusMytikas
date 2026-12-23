@@ -1,0 +1,33 @@
+# Run from the checkout with docker compose -f compose.maps.yml run --rm maps
+services:
+  maps:
+    image: nickblah/lua:5.1@sha256:a5df94bfb9017f0d42386f17fed8d6611da6ddd34d44a5ce2019d1d9a647b33f
+    network_mode: none
+    read_only: true
+    user: "65534:65534"
+    cap_drop: [ALL]
+    volumes:
+      - ./Mytikas:/src/Mytikas:ro
+      - ./tests:/src/tests:ro
+      - ./scripts:/src/scripts:ro
+    tmpfs:
+      - /work:mode=1777,size=64m
+    working_dir: /work
+    command:
+      - sh
+      - -ec
+      - |
+        cp -R /src/Mytikas /src/tests /src/scripts .
+        lua -e 'assert(_VERSION == "Lua 5.1")'
+        seq 1 1000 | xargs -P 8 -n 1 sh -ec '
+          export MYTIKAS_MAP_SEED="$$1"
+          for test in raid-guide guild-pins kos-pins; do
+            lua scripts/run-suite.lua "tests/$$test.lua" >"$$1.log" || {
+              echo "Failed seed $$1 in $$test" >&2
+              cat "$$1.log" >&2
+              exit 1
+            }
+            grep -q "^QA complete tests/$$test.lua " "$$1.log"
+          done
+          echo "PASS seed $$1"
+        ' simulate

@@ -9,9 +9,10 @@ local ink = { all = "D6D9DE", tank = "5B9BE6", melee = "E0714A", ranged = "C79BF
 local areas = { danger = "D64034", adds = "D99A2B", go = "4FD0E0" }
 local gold, white, muted, card, edge = "F6C573", "F2F4F7", "C0C7D1", "1D2129", "38404C"
 
-function Guide.AssetPath(id)
+function Guide.AssetPath(id, fallback)
   if type(id) == "string" and id:match("^[a-z][a-z0-9%-]*$") then
-    return "Interface\\AddOns\\Mytikas\\Media\\raids\\" .. id .. ".tga"
+    local folder = fallback and "raidmaps" or "raids"
+    return "Interface\\AddOns\\Mytikas\\Media\\" .. folder .. "\\" .. id .. ".tga"
   end
 end
 

@@ -696,6 +696,7 @@ local function Trim()
 			return ta < tb
 		end)
 		for i = 1, #ids - MAX_ENTRIES do s.entries[ids[i]] = nil end
+		MapLib.pinDirty = true
 	end
 	local removed, seen = {}, 0
 	for guid in pairs(s.removed) do seen = seen + 1 removed[#removed + 1] = guid end
@@ -3119,6 +3120,7 @@ local function StartJob(entry, speak)
 	local fresh = CaptureSpot(e.guid, e.name, false)
 	if SpotBetter(fresh, e.spot) then
 		e.spot = fresh
+		MapLib.pinDirty = true
 		Bump(e)
 		Broadcast(e, false)
 	end
@@ -3189,7 +3191,10 @@ local function MergeRows(mine, theirs)
 		merged.layerNew = true
 	end
 	-- keep the freshest sighting, so a later live sighting wins over an old "near where I died"
-	if SpotBetter(theirs.spot, mine.spot) then merged.spot = theirs.spot end
+	if SpotBetter(theirs.spot, mine.spot) then
+		merged.spot = theirs.spot
+		MapLib.pinDirty = true
+	end
 	-- The guild's permanent KOS mark is sticky: once a client knows the name is on that list, an
 	-- older copy of the row cannot take it off again.
 	merged.kos = mine.kos or theirs.kos
@@ -3302,14 +3307,14 @@ local function ApplyEntry(remote, sender)
 		local loose = s.entries[looseKey]
 		if loose and loose.guid == looseKey then
 			if loose.kos then remote.kos = true end
+			if loose.spot then MapLib.pinDirty = true end
 			s.entries[looseKey] = nil
 			local stamp = tonumber(remote.stamp) or Clock()
 			if stamp > (tonumber(s.removed[looseKey]) or -1) then s.removed[looseKey] = stamp end
 		end
 	end
-	-- A newly shared row can carry a last-known spot. Without this the pin ticker sees nothing
-	-- dirty and a guildmate's map stays empty until he reloads or runs /kos pins by hand.
-	if remote.spot then MapLib.pinDirty = true end
+	-- A replacement row can also remove the previous sighting.
+	if remote.spot or (mine and mine.spot) then MapLib.pinDirty = true end
 	-- A row arriving already funded must put its skull up on this client straight away.
 	QueueRefreshMarks()
 	if tomb > 0 then s.removed[remote.guid] = nil end
@@ -3484,6 +3489,7 @@ local function AddKill(guid, name, class, src, reason, spot, klevel, klayer)
 	local tomb = s.removed[guid] or s.removed[looseKey] or nil
 	if tomb and src ~= "manual" and src ~= "history" then return nil, "deleted" end
 	if loose then
+		if loose.spot then MapLib.pinDirty = true end
 		s.entries[looseKey] = nil
 		if not s.entries[guid] then s.entries[guid] = loose end
 		if s.entries[guid] == loose then
@@ -3521,7 +3527,10 @@ local function AddKill(guid, name, class, src, reason, spot, klevel, klayer)
 	end
 	e.kills = (tonumber(e.kills) or 0) + 1
 	e.at, e.killAt = now, now
-	if spot then e.spot = spot end
+	if spot then
+		e.spot = spot
+		MapLib.pinDirty = true
+	end
 	if name ~= "" then e.name = name end
 	if class ~= "" then e.class = class end
 	if Num(klevel, 1, 100) then e.klevel = klevel end

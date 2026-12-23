@@ -6,4 +6,4 @@ Use the fixture tests for publishing paths. Leave historical tags and website do
 
 ## Raid Guide media
 
-Run `python3 tools/raid-guide/build.py --check` before packaging. The 4,000,000-byte guide budget includes every texture in `Mytikas/Media/raids`, including reusable shapes. Only generated textures and Lua ship. Keep source research, SVG files, Pillow and review sheets outside the addon. A successful archive check cannot confirm that Forever decodes RLE. Restart fully for the [client checks](client.md#raid-guide).
+Run `python3 tools/raid-guide/build.py --check` before packaging. The 4,000,000-byte guide budget includes every texture in `Mytikas/Media/raids` and `Mytikas/Media/raidmaps`, including reusable shapes and uncompressed overview copies. Only generated textures and Lua ship. Keep source research, SVG files, Pillow and review sheets outside the addon. A successful archive check cannot confirm that Forever decodes RLE. Restart fully for the [client checks](client.md#raid-guide).

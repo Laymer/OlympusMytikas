@@ -161,6 +161,51 @@ F += [(message, "raid-guide", file, old, new, message) for file, old, new, messa
     (GUIDE, 'if line.single then part', 'if false then part', "single source marker"),
     (GUIDE, 'line.unknown and L.RG_UNKNOWN or line.text', 'line.unknown and "OK" or line.text', "unknown role"),
     (GUIDE, 'math.min(height-72, width-694)', 'math.min(height-73, width-694)', "room geometry"),
+    (VIEW, '4 * cmd.layer + (cmd.canvas and 1 or 0)', '4 * cmd.layer', "raid map above card"),
+    (VIEW, 'local bound = widget:GetTexture()', 'if result == nil then return false end\n  local bound = widget:GetTexture()', "raid map binding without a return value"),
+    (VIEW, '== path:lower()', '~= ""', "raid map rejected stale path"),
+    (VIEW, 'if result ~= nil then return result == true end', 'if result == true then return true end', "raid map rejected false"),
+    (VIEW, 'if ns.IsSecret(result) then return false end', '', "raid map rejected secret result"),
+    (VIEW, 'if ns.IsSecret(bound) then return false end', '', "raid map rejected secret path"),
+    (VIEW, 'and expected == bound', 'and expected ~= nil', "raid map rejected stale file ID"),
+    (VIEW, 'and bound > 0 then', 'and false then', "raid map binding by file ID"),
+    (VIEW, 'if cmd.asset == state.raid and not state.boss then', 'if false then', "uncompressed map missing"),
+    (VIEW, 'kind == "fallback" and "BACKGROUND"', 'kind == "fallback" and "OVERLAY"', "map fallback layer"),
+    (VIEW, 'and not fallback then missing', 'then missing', "uncompressed map on failed binding"),
+    (GUIDE, 'fallback and "raidmaps" or "raids"', '"raids"', "uncompressed map path"),
+]]
+
+F += [(message, "kos-pins", KOS, old, new, message) for old, new, message in [
+    ("e.spot = spot\n\t\tMapLib.pinDirty = true", "e.spot = spot", "local death did not draw a pin"),
+    ("e.spot = fresh\n\t\tMapLib.pinDirty = true", "e.spot = fresh", "bounty sighting did not move the pin"),
+    ("merged.spot = theirs.spot\n\t\tMapLib.pinDirty = true", "merged.spot = theirs.spot", "equal stamp merge did not move the pin"),
+    ("if remote.spot or (mine and mine.spot) then", "if remote.spot then", "replacement without a sighting left a pin"),
+    ("if loose.kos then remote.kos = true end\n\t\t\tif loose.spot then MapLib.pinDirty = true end",
+     "if loose.kos then remote.kos = true end", "shared replacement kept the name-only pin"),
+    ("if loose then\n\t\tif loose.spot then MapLib.pinDirty = true end", "if loose then", "local replacement kept the name-only pin"),
+    ("s.entries[ids[i]] = nil end\n\t\tMapLib.pinDirty = true", "s.entries[ids[i]] = nil end", "board trim left a pin"),
+]]
+
+F += [(message, "guild-pins", SHELL, old, new, message) for old, new, message in [
+    ('hbd:GetPlayerZonePosition(false)', 'UnitPosition("player")', "guild fallback zone conversion"),
+    ('else x, y = pos.x, pos.y end', 'else x, y = pos.y, pos.x end', "guild zone point ignored"),
+    ('math.floor(x * 10000 + 0.5)', 'math.floor(x * 1000 + 0.5)', "OneForAll zone point"),
+    ('x, y = OM.Try(pos.GetXY, pos)', 'x, y = nil, nil', "guild vector or map boundary lost"),
+    ('if OM.IsRestricted(pos) then return end', '', "restricted guild position sent"),
+    ('and (not map or map == zone)', '', "invalid position used stale fallback zone"),
+    ('local pins = OM.MapPins.Pins()', 'local pins = type(LibStub) == "function" and OM.MapPins.Pins()', "guild minimap registration"),
+    ('t.map, t.x, t.y, OM.MapPins.showFlag)', 't.map, t.x, t.y, true)', "guild world map placement"),
+    ('t.map, t.x, t.y, OM.MapPins.showFlag)', 't.map, t.x, t.y, 1)', "guild continent visibility"),
+    ('or not ValidTrackPosition(mapID, x, y)', '', "invalid guild point replaced a valid pin"),
+    ('if not ok or added == false then trackDirty = true end\n\t\t\tend',
+     'if not ok then trackDirty = true end\n\t\t\tend', "guild world pin retry"),
+    ('if not ok or added == false then trackDirty = true end\n\t\tend',
+     'if added == false then trackDirty = true end\n\t\tend', "guild minimap retry"),
+    ('gamepad and "mini" or "both"', '"both"', "guild gamepad transition"),
+    ('if not OM.HasGuildAccess() or not TrackEnabled() then return end',
+     'if not TrackEnabled() then return end', "guild position sent after membership loss"),
+    ('local function RefreshTrackPins()\n\tif not OM.HasGuildAccess() then',
+     'local function RefreshTrackPins()\n\tif false then', "guild pins survived access loss"),
 ]]
 
 
@@ -169,6 +214,9 @@ def one(src, fault):
     with tempfile.TemporaryDirectory() as tmp:
         for part in ("Mytikas", "tests"):
             shutil.copytree(src / part, Path(tmp) / part)
+        if suite in ("guild-pins", "kos-pins"):
+            (Path(tmp) / "scripts").mkdir()
+            shutil.copyfile(src / "scripts/map-fixture.lua", Path(tmp) / "scripts/map-fixture.lua")
         target = Path(tmp) / file
         source = target.read_text()
         before = before.replace("\r\n", "\n")
@@ -188,7 +236,7 @@ def one(src, fault):
 
 def main(src):
     names = {fault[0] for fault in F}
-    if len(names) != len(F) or len(names) < 112:
+    if len(names) != len(F) or len(names) < 147:
         sys.exit("Duplicate or missing fault cases")
     for suite in sorted({fault[1] for fault in F}):
         run_lua(suite, src)
