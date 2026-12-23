@@ -14,12 +14,12 @@
   ],
   "verified": "2026-12-23",
   "build": 71619,
-  "summary": "The first heal on Ala'ro pulls. Kill both Huntresses before topping him off.",
+  "summary": "First heal pulls. Skip shielded Minderel. Kill Huntresses and Claw bear, then top Ala'ro.",
   "phases": [
     {
       "name": "Huntresses",
-      "when": "First heal",
-      "kills": "Fighting in Lunar Rage or letting a Claw bear reach its target.",
+      "when": "First heal on Ala'ro",
+      "kills": "Avoid Lunar Rage and Claw bears. If Ala'ro dies, the fight resets.",
       "boss": {"npc": 254161, "label": "Sylandris", "at": [0.69, 0.61], "facing": 180},
       "others": [
         {"npc": 254160, "label": "Aelandra", "at": [0.31, 0.61], "facing": 180}
@@ -93,8 +93,8 @@
     }
   ],
   "abilities": {
-    "Restoration of Ala'ro": "A heal starts combat. Keep the friendly bear alive but below full while the Huntresses and current Claw bear live. Finishing the heal frees Ala'ro and exposes Minderel.",
-    "Thorns Aura": "Summary and phase change cover the shield. Ignore Minderel until then.",
+    "Restoration of Ala'ro": "A heal starts combat. Ala'ro dying resets the encounter. Keep the friendly bear alive but below full while the Huntresses and current Claw bear live. Finishing the heal frees Ala'ro and exposes Minderel.",
+    "Thorns Aura": "Ignore Minderel until healing Ala'ro to full breaks the shield.",
     "Strength of the Moon": "Separate the Huntresses and cleave down Sentinels. Source of the buff disputed.",
     "Glaive": "Spread to limit jumps, reduced to two on December 16.",
     "Lucent Beam": "Step off each marked patch immediately.",
@@ -137,7 +137,7 @@
     "room": {
       "url": "https://talentsforever.com/raids/hyjal-summit/elder-minderel/video",
       "read": "2026-12-23", "updated": "2026-12-21", "kind": "reconstruction", "independentGroup": "forever-logs",
-      "locator": "Poster, transcript 0:14-1:42 setup and ice, 1:46-2:37 switches and healing cutoff, 2:45-4:04 boss."
+      "locator": "Poster, transcript 0:14-1:42 setup and ice, 0:59 death reset, 1:04 ignore Minderel, 1:46-2:37 switches and healing cutoff, 2:45-4:04 boss."
     },
     "umbral": {
       "url": "https://umbralmarket.com/forever/guides/hyjal-summit/elder-minderel",
@@ -201,7 +201,11 @@
     }
   },
   "evidence": {
-    "summary": ["hotfix", "method", "talents", "umbral"],
+    "summary": ["room", "umbral"],
+    "abilities.Restoration of Ala'ro": ["hotfix", "method", "room", "umbral"],
+    "abilities.Thorns Aura": ["room", "method", "umbral"],
+    "abilities.Lunar Rage": ["dbm", "rage", "method", "room"],
+    "abilities.Berserk": ["dbm", "method", "room", "umbral"],
     "art": ["map", "kill", "method", "room"],
     "npcs": ["adventure", "elder", "sylandris", "aelandra", "alaro", "journal"],
     "npcs.0": ["adventure", "elder", "spells"],
@@ -212,7 +216,7 @@
     "encounterID": ["dbm", "adventure"],
     "aliases": ["dbm", "talents", "umbral"],
     "phases.0.when": ["hotfix", "room", "umbral"],
-    "phases.0.kills": ["dbm", "method", "talents", "umbral"],
+    "phases.0.kills": ["room"],
     "phases.0.positions": ["method", "talents", "room", "kill", "map", "sylandris", "aelandra", "alaro"],
     "phases.0.moves": ["method", "room"],
     "phases.0.zones.4": ["method", "kill"],
@@ -224,6 +228,8 @@
     "phases.1.zones.3": ["method", "kill"]
   },
   "open": [
+    "The summary carries one source group because only Umbral and the related Talents reconstruction advise clearing the current or imminent Claw before finishing the heal. Blizzard confirms the pull, and Method also confirms the shield break. This strategy does not require waiting for a later bear wave.",
+    "Only the Talents reconstruction explicitly reports a reset on Ala'ro's death, so the first wipe warning carries the same qualification. DBM and Method independently document the dangers from Lunar Rage and Claw bears.",
     "Minderel display 138023 comes from one model index on 71346, unverified in the live client. Warcraft DB substitutes negative NPC numbers. The huntress IDs rely on Wowhead, while the names and assignments also appear in guides and footage.",
     "The huntress sides use north up, reversing Method's south-facing diagram. Both rings show potential danger at each separate 50% cast. Pull them apart and dodge outward, then return when the channel ends. Tank facings, exact handoffs, kite path and margins are schematic. The southwest Claw marker shows the observed approach, not a guaranteed spawn.",
     "Umbral allows either huntress first. Method and Talents start with Sylandris. The huntress switch arrow shows the first switch. Reverse it on the next Rage.",

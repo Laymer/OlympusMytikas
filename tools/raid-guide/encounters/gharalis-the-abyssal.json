@@ -48,9 +48,9 @@
         {"role": "tank", "from": [0.49, 0.33], "to": [0.5, 0.445], "n": 4}
       ],
       "lines": [
-        {"role": "all", "when": "Before pull", "do": "lure fish away, fill 3 empty stands within 1 min.", "n": [1], "src": ["umbral", "talents"]},
+        {"role": "all", "when": "Before pull", "do": "lure fish away, fill 3 empty stands within 1 min.", "n": [1], "src": ["umbral", "talents", "camp", "pearl"]},
         {"role": "all", "when": "Rotting Spit", "do": "spread, dodge globs and leave purple pools.", "n": [2], "src": ["dbm", "method", "umbral", "kill"]},
-        {"role": "all", "when": "Reeking Miasma", "do": "spread over 8 yd, dip in calm water and exit.", "n": [3], "src": ["pullplan", "umbral"]},
+        {"role": "all", "when": "Reeking Miasma", "do": "spread over 8 yd, dip in calm water and exit.", "n": [3], "src": ["pullplan", "umbral", "camp", "miasma", "pulse", "radius"]},
         {"role": "tank", "do": "Hold him by the water and move along the rim as pools land.", "n": [2], "src": ["method", "room", "kill"]},
         {"role": "tank", "when": "Vicious Bite or Miasma on tank", "do": "other tank taunts.", "src": ["method", "umbral", "talents"]},
         {"role": "tank", "when": "Body falls", "do": "rush to the center to pick up Kathris.", "n": [4], "src": ["umbral", "kill"]},
@@ -90,13 +90,13 @@
         {"role": "tank", "when": "Gharalis revives", "do": "grab him by the water and brace for hits.", "n": [5], "src": ["method", "room", "kill", "possession"]},
         {"role": "melee", "do": "Skirt old Spit pools and use cooldowns on Kathris.", "n": [2, 4], "src": ["kill", "method", "talents"]},
         {"role": "ranged", "do": "Stay out of pools and burst Kathris down to 40%.", "n": [2, 4], "src": ["method", "kill", "talents"]},
-        {"role": "healer", "do": "Heal her tank and keep covering the bleeds.", "src": ["umbral", "talents"]},
-        {"role": "healer", "when": "Before 40%", "do": "top everyone for the 8 sec Piercing Wail stun.", "src": ["talents", "wail", "pullplan"]}
+        {"role": "healer", "do": "Heal her tank and keep covering the bleeds.", "src": ["umbral", "talents", "method", "kill"]},
+        {"role": "healer", "when": "Before 40%", "do": "top everyone for the 8 sec Piercing Wail stun.", "src": ["talents", "wail", "pullplan", "kill"]}
       ]
     }
   ],
   "abilities": {
-    "Pearls of Elune": "Send three swimmers together while someone draws the fish away. Fill all empty stands within about a minute of pickup.",
+    "Pearls of Elune": "Send three swimmers together while someone draws the fish away. Fill the three empty stands during the one-minute swim buff.",
     "Rotting Spit": "Spread before impact, step away from the acid and keep access to the water. Move the body around the edge if pools crowd melee. Pools can outlast the body.",
     "Reeking Miasma": "Three carriers separate by over eight yards, wash in still water and return immediately. The other tank taunts if the active tank needs to wash.",
     "Boiling Scream": "Prepare group healing for each cast and cover the continuing raid bleed.",
@@ -141,6 +141,31 @@
       "url": "https://nether.wowhead.com/tooltip/spell/1287664?dataEnv=16&locale=0",
       "read": "2026-12-23", "updated": null, "kind": "Forever spell", "independentGroup": "game"
     },
+    "pearl": {
+      "url": "https://nether.wowhead.com/tooltip/spell/1262321?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "Forever spell", "independentGroup": "game",
+      "locator": "Pearl of Elune grants its carrier one minute of increased swim speed."
+    },
+    "miasma": {
+      "url": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71619&filter%5BSpellID%5D=1298627",
+      "read": "2026-12-23", "updated": null, "kind": "spell data", "independentGroup": "forever-db2",
+      "locator": "Row 1322367 triggers pulse 1298630 every 2000 ms."
+    },
+    "pulse": {
+      "url": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71619&filter%5BSpellID%5D=1298630",
+      "read": "2026-12-23", "updated": null, "kind": "spell data", "independentGroup": "forever-db2",
+      "locator": "Pulse row 1322374 has EffectRadiusIndex_1 equal to 14."
+    },
+    "radius": {
+      "url": "https://wago.tools/db2/SpellRadius/csv?build=1.60.1.71619&filter%5BID%5D=14",
+      "read": "2026-12-23", "updated": null, "kind": "spell data", "independentGroup": "forever-db2",
+      "locator": "Row 14 gives an eight-yard radius and maximum."
+    },
+    "pulseTooltip": {
+      "url": "https://nether.wowhead.com/tooltip/spell/1298630?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "Forever spell", "independentGroup": "game",
+      "locator": "Conflicting pulse tooltip lists 100 yards for both range and nearby damage."
+    },
     "water": {
       "url": "https://nether.wowhead.com/tooltip/spell/1328846?dataEnv=16&locale=0",
       "read": "2026-12-23", "updated": null, "kind": "Forever spell", "independentGroup": "game"
@@ -183,7 +208,7 @@
     "kill": {
       "url": "https://www.youtube.com/watch?v=L1VzfUB7zlY",
       "read": "2026-12-23", "updated": "2026-12-19", "kind": "kill footage", "independentGroup": "kreizo",
-      "locator": "16:18 disk, water and lit stands. 16:38-17:25 edge tank and purple pools. 17:46-18:02 centered ghost with body at rim. 18:25-19:24 revival and movement. 19:44 ghost at 40%, 20:02 corpse."
+      "locator": "16:18 disk, water and lit stands. 16:38-17:25 edge tank and purple pools. 17:46-18:02 centered ghost with body at rim. 18:25-19:24 revival and movement. 19:44 ghost at 40%. Health drops every two seconds at 19:46-19:50 during Wail. 20:02 corpse."
     }
   },
   "evidence": {
@@ -199,22 +224,23 @@
     "phases.1.when": ["dbm", "method", "kill"],
     "phases.1.kills": ["umbral", "talents"],
     "phases.1.positions": ["kill", "umbral", "room"],
-    "abilities.Pearls of Elune": ["camp", "umbral", "talents", "hotfix"],
+    "abilities.Pearls of Elune": ["camp", "umbral", "talents", "hotfix", "pearl"],
     "abilities.Rotting Spit": ["dbm", "method", "kill"],
-    "abilities.Reeking Miasma": ["dbm", "hotfix", "pullplan", "camp"],
+    "abilities.Reeking Miasma": ["dbm", "hotfix", "pullplan", "camp", "miasma", "pulse", "radius"],
     "abilities.Boiling Scream": ["dbm", "hotfix", "talents", "camp"],
     "abilities.Boiling Water": ["water", "pullplan", "camp"],
     "abilities.Vicious Bite": ["dbm", "hotfix", "method", "umbral"],
     "abilities.Kathris": ["dbm", "kill", "umbral"],
     "abilities.Unstable Possession": ["possession", "dbm", "pullplan", "kill"],
-    "abilities.Piercing Wail": ["wail", "dbm", "talents", "pullplan"]
+    "abilities.Piercing Wail": ["wail", "dbm", "talents", "pullplan", "kill"]
   },
   "open": [
-    "Method calls for four pickups. Campfire and Umbral distinguish four stands from three empty ones. Check which is filled on arrival. All four stand locations are shown, with no guess at the prefilled one or underwater spawns. Only the guides sharing logs report a timer of about one minute.",
+    "Method calls for four pickups. Campfire and Umbral distinguish four stands from three empty ones. Check which is filled on arrival. All four stand locations are shown, with no guess at the prefilled one or underwater spawns. Pearl of Elune confirms one minute of swim speed for the carrier. Use that time for delivery. Only the shared guides describe the pearl itself expiring.",
     "Method and Talents describe lethal fish packs. Dec 14 reduced their melee damage. Distract them anyway to keep carriers moving.",
     "DBM and Method mention the old 1.5 second Miasma tick. The Dec 16 hotfix supersedes it. The observed brief debuffs may reflect washing. Do not rely on expiration or a fixed boil timer.",
     "Talents moves the body inward at 10%, Umbral tanks halfway in and Method favors the edge. Kreizo keeps the body near water and picks up the ghost in the center. Use that two-tank approach. Solo tanking is possible according to the log guides.",
-    "Only the shared guide group gives the eight-yard spacing and explicitly describes the healer threat and bleeds in the ghost phase. The Wail tooltip confirms the stun duration.",
+    "The pulse tooltip says 100 yards. In build 71619, Miasma triggers spell 1298630 whose radius index 14 resolves to eight yards, matching PullPlan and Umbral.",
+    "Kreizo shows periodic damage during Wail, consistent with the guide reports of lingering bleeds. The footage cannot identify the exact damage source. Only the shared guide group warns specifically about a loose ghost attacking healers.",
     "The disk has no fixed entrance visible in the reviewed footage. Stand spacing follows Method's overhead, with compass rotation unconfirmed. Facing, pool drops, washes and the body's resting point illustrate one pull. The center pickup is consistent.",
     "DBM describes killing the banshee to cause revival. Guides and the clear instead show a timed return with health carried forward. Use burst on the ghost to aim for one window. Umbral also offers burst on the revived body for slower groups.",
     "Check portrait rendering in the live client. No verified display ID for Kathris. Use its model or initials. The ghost is Kathris 254472. Kathris the Haunted 250077 belongs to encounter 3346."

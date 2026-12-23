@@ -126,7 +126,7 @@
     "tavern": {
       "url": "https://www.warcrafttavern.com/forever/guides/kathris-the-haunted/",
       "read": "2026-12-23", "updated": null, "kind": "guide", "independentGroup": "shared-logs",
-      "locator": "Luxrah, Group Composition and Abilities & Strategy. Ring pull, puddle exit, Malady on arrival or channel end."
+      "locator": "Luxrah, Group Composition and Abilities & Strategy. Room-edge pull, puddle exit, Malady on arrival or channel end."
     },
     "map": {
       "url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/hyjal-summit-satellite-map-wow-forever-1024x732.webp",
@@ -182,7 +182,7 @@
     "encounterID": ["dbm"],
     "phases.0.when": ["dbm", "method", "kill"],
     "phases.0.kills": ["method", "talents", "umbral", "curse"],
-    "phases.0.positions": ["room", "kill", "tavern"],
+    "phases.0.positions": ["room", "kill", "talents"],
     "phases.1.when": ["dbm", "method", "umbral", "kill"],
     "phases.1.kills": ["dbm", "tavern", "talents", "umbral"],
     "phases.1.positions": ["room", "kill", "method", "umbral"],
@@ -192,7 +192,7 @@
     "The roster and white banshee model support display 136184. Verify the portrait in the client. The Gharalis possession uses a separate entry, 254472.",
     "Only the satellite view fixes the entrance bearing and exact rim layout. The ring and perimeter features are schematic. The first drop sector is an example, and each new wave needs unused floor. Facing follows the tank, with no directional attack inferred during Tether.",
     "Method's mandatory swap, seven curses and 25-second Bolt debuff predate December 16. Blizzard shortened Bolt to 15 seconds and delayed its next cast. Both later log guides recommend one tank and five curse targets.",
-    "Umbral prefers a central tank. Talents and Warcraft Tavern support a ring pull, seen in Kreizo's opening and chosen for a shorter run. Kreizo sometimes stays central later. After the final Tether the tank keeps her central.",
+    "Umbral prefers a central tank. Warcraft Tavern suggests pulling to the room edge. The entrance-side stone ring in Talents and Kreizo's opening gives marked players a shorter run. Kreizo sometimes stays central later. After the final Tether the tank keeps her central.",
     "DBM saw health thresholds vary slightly. React to the cast and actual Soul Rip marks. The five seconds start at the mark. Talents recommends eight yards between targets, beyond Umbral's six-yard splash estimate. Exact fear range remains uncertain.",
     "Blizzard reduced soul health by 20% on December 15 and by 80% on December 16. Ignore early health estimates. Stuns are supported across guides, unlike Warcraft Tavern's slow advice. Both later guides permit a fast final burn but support killing all ten. DBM saw Malady before channel end, so the channel timer alone is unsafe."
   ]
