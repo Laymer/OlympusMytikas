@@ -9,7 +9,7 @@
   "npcs": [{"id": 250074, "name": "Tracker Stillwind", "displayID": 136167}],
   "verified": "2026-12-23",
   "build": 71619,
-  "summary": "Fire and frost alternate about every 45 sec. At 15% use tank defensives and burn him down.",
+  "summary": "Fire and frost swap about every 45 sec. At 15%, burn and use tank CDs. Berserk near 4:30.",
   "phases": [
     {
       "name": "Fire",
@@ -34,7 +34,7 @@
       "lines": [
         {"role": "all", "when": "Multi-Shot", "do": "sidestep his aimed cone and stay out for 4 sec.", "n": [1], "src": ["method", "talents", "shot"]},
         {"role": "all", "when": "Burning Blade", "do": "give the active tank more than 5 yards.", "n": [2], "src": ["talents", "umbral"]},
-        {"role": "all", "when": "Berserk", "do": "finish him before 4 min 30 sec.", "src": ["umbral", "room"]},
+        {"role": "all", "when": "Fire returns", "do": "avoid traps and stay on ice until the wind stops.", "src": ["umbral"]},
         {"role": "tank", "do": "Hold him near the middle and face him away from the raid.", "n": [2], "src": ["method", "talents", "umbral"]},
         {"role": "melee", "do": "Dodge behind him to stay clear of the tank.", "n": [1, 2], "src": ["method", "talents"]},
         {"role": "ranged", "do": "Spread loosely near the middle for a short sidestep.", "n": [1], "src": ["method", "umbral", "kill"]},
@@ -65,7 +65,7 @@
       ],
       "lines": [
         {"role": "all", "when": "Freezing Arrow", "do": "clear rings within 3 sec and avoid armed traps.", "n": [1], "src": ["arrow", "talents", "method"]},
-        {"role": "all", "when": "Before wind", "do": "one healthy volunteer springs a center trap.", "n": [2], "src": ["room", "umbral"]},
+        {"role": "all", "when": "Before wind", "do": "one healthy volunteer trips a center trap for ice.", "n": [2], "src": ["room", "umbral"]},
         {"role": "all", "when": "Howling Wind", "do": "stay on ice and walk toward the bird until calm.", "n": [2], "src": ["method", "talents", "umbral"]},
         {"role": "tank", "when": "Pierce Armor lands", "do": "taunt immediately.", "src": ["method", "talents", "dbm"]},
         {"role": "tank", "when": "No Pierce Armor", "do": "swap at 2 Chilling Blade stacks.", "src": ["talents", "tankGuide"]},
@@ -90,7 +90,7 @@
     "Howling Wind": "Move onto the ice left by the sprung trap and walk toward the bird during the light push. Hold through the hard push, even on the return to fire.",
     "Gusting Wind": "No confirmed distinct response beyond the push sequence.",
     "Enrage": "At 15% commit tank mitigation and damage cooldowns regardless of the weapon buff.",
-    "Berserk": "The opener lists the estimated hard deadline for the full fight, marked for single-source evidence.",
+    "Berserk": "The summary lists the estimated deadline for the full fight, marked for single-source evidence.",
     "Thrash": "Removed December 16.",
     "Biting Chill": "Removed December 16."
   },
@@ -151,9 +151,9 @@
       "locator": "Boss 10, Tracker Stillwind. Two stacks, armor debuff and frozen tank. Grouped with Talents as the underlying strategy may be the same."
     },
     "route": {
-      "url": "https://static.wixstatic.com/media/655f17_834d7254bccd471d852d8cd6b5e12202~mv2.webp",
+      "url": "https://static.wixstatic.com/media/655f17_1ee4633720a54834a81c576f9e9fa870~mv2.webp",
       "read": "2026-12-23", "updated": null, "kind": "route map", "independentGroup": "atlas-of-azeroth",
-      "locator": "Born To Tank Boss 10 map, Southern Peaks flight point A and path arriving from the northeast."
+      "locator": "Born To Tank Map 10, Tracker Stillwind. The path approaches the Stillwind skull from the northeast in the Southern Peaks."
     },
     "tavern": {
       "url": "https://www.warcrafttavern.com/forever/guides/tracker-stillwind/",
@@ -201,7 +201,7 @@
     "npcs": ["adventure", "npc"],
     "npcs.0.displayID": ["figures", "model", "display"],
     "art": ["kill", "room", "route", "map"],
-    "summary": ["method", "talents", "umbral", "tavern"],
+    "summary": ["talents", "umbral", "room"],
     "phases.0.when": ["method", "umbral", "kill"],
     "phases.0.kills": ["method", "talents", "umbral"],
     "phases.0.positions": ["method", "room", "kill"],
@@ -210,6 +210,10 @@
     "phases.1.when": ["method", "umbral", "kill"],
     "phases.1.kills": ["method", "talents", "arrow"],
     "phases.1.positions": ["room", "umbral", "method", "kill"],
+    "abilities.Fiery Armaments": ["method", "talents", "umbral", "kill"],
+    "abilities.Frosted Armaments": ["method", "talents", "umbral", "kill"],
+    "abilities.Freezing Trap": ["talents", "umbral", "kill", "arrow"],
+    "abilities.Howling Wind": ["method", "talents", "umbral"],
     "abilities.Thrash": ["blizzard"],
     "abilities.Chilling Blade": ["blade", "talents", "umbral"],
     "abilities.Biting Chill": ["blizzard"],
@@ -225,8 +229,8 @@
     "Blizzard takes precedence over Tavern's six Barb targets and Method's four to six. Both still list Biting Chill. The December 16 delay changes invalidate older cast schedules. The count is confirmed. Splitting the five targets between healers comes from one group.",
     "Tavern recommends stacking for Multi-Shot. Method, Umbral and the spread in the clear support loose spacing instead. Only the shared log guides specify five yards for Burning Blade.",
     "Method and Talents agree on swapping when Pierce Armor lands. Umbral allows a shield and a later trade near three stacks. Use the more conservative two stacks when clear of Pierce Armor per Talents and Born To Tank. The clear does not establish a stack threshold.",
-    "Trap counts differ from two to about five. The Freezing Arrow tooltip gives three seconds to arm, earlier than Umbral's five. Ignore counts, leave every ring immediately. Method suggests an off-tank to trigger traps. Only the shared log guides specify one healthy volunteer in the center. The inner circle represents a sprung trap's ice during wind only. The ice can still hurt.",
-    "The wind side can change. Method describes a direction change within the push, while Talents describes the change between winds. Follow the bird and stay on ice for the hard push. Only Umbral explicitly places the second hard push just into fire.",
+    "Trap counts differ from two to about five. The Freezing Arrow tooltip gives three seconds to arm, earlier than Umbral's five. Ignore counts, leave every ring immediately. Method suggests an off-tank to trigger traps. Only the shared log guides specify one healthy volunteer in the center. Frost area 2 shows the ice after the central trap has been triggered. Its exact position depends on where Freezing Arrow lands. The ice can still hurt.",
+    "The wind side can change. Method describes a direction change within the push, while Talents describes the change between winds. The arrows lead to the ice. The bird has no fixed marker because its position varies. Follow it through the hard push. Kreizo shows traps and ice still present at 33:35 as fire returns. Only Umbral explicitly places the second hard push just into fire, so that reminder carries a question mark.",
     "The shared log guides give a berserk at about 270 seconds. The reviewed kill finishes earlier. No independently verified timing or separate response to Gusting Wind."
   ]
 }
