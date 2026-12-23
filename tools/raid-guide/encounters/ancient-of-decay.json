@@ -33,14 +33,14 @@
         {"role": "all", "from": [0.555, 0.507], "to": [0.518, 0.668], "n": 2}
       ],
       "lines": [
-        {"role": "all", "when": "Mycosis", "do": "go left as you face him, then call for a dispel.", "n": [1], "src": ["method", "umbral", "room"]},
+        {"role": "all", "when": "Mycosis", "do": "move out to the raid's left, then call for a dispel.", "n": [1], "src": ["umbral", "talents"]},
         {"role": "all", "when": "Once cured", "do": "return around the fungus or get infected again.", "n": [1], "src": ["method", "umbral", "nerds"]},
         {"role": "all", "when": "Putrefaction", "do": "walk clockwise together, staying off mushrooms.", "n": [2], "src": ["talents", "umbral", "method", "nerds"]},
         {"role": "tank", "when": "After each Rotting Breath", "do": "swap tanks and face him outward.", "n": [3], "src": ["method", "talents", "umbral", "tavern"]},
         {"role": "tank", "when": "Putrefaction ends", "do": "let him breathe, then pull to clean ground.", "n": [2, 3], "src": ["umbral"]},
         {"role": "melee", "do": "Stay behind him for the breath as Putrefaction ends.", "n": [3], "src": ["umbral"]},
         {"role": "ranged", "do": "Group with healers behind melee and leave the front to MT.", "n": [3], "src": ["method", "umbral", "nerds"]},
-        {"role": "healer", "do": "Dispel Mycosis by hand only once carriers are out on the left.", "n": [1], "src": ["umbral", "talents"]},
+        {"role": "healer", "do": "Dispel Mycosis by hand only when carriers reach the drop side.", "n": [1], "src": ["umbral", "talents"]},
         {"role": "healer", "when": "Putrid Strike", "do": "keep the tank full even with reduced healing.", "src": ["method", "talents", "umbral"]},
         {"role": "healer", "when": "Late fight", "do": "prioritize players with high Spore-Scarred stacks.", "src": ["talents", "umbral"]}
       ]
@@ -102,7 +102,7 @@
     "tavern": {
       "url": "https://www.warcrafttavern.com/forever/guides/ancient-of-decay/",
       "read": "2026-12-23", "updated": null, "kind": "guide", "independentGroup": "shared-logs",
-      "locator": "Luxrah, Abilities & Strategy. Keep only the active tank in the frontal."
+      "locator": "Luxrah, Abilities & Strategy. Keep only the active tank in the frontal. Tanks can also get Mycosis."
     },
     "talents": {
       "url": "https://talentsforever.com/raids/hyjal-summit/ancient-of-decay",
@@ -146,7 +146,7 @@
     "phases.0.zones.2.arc": ["breathArc"],
     "phases.0.moves.0": ["method", "room", "umbral"],
     "phases.0.moves.1": ["room"],
-    "abilities.Mycosis": ["dbm", "method", "umbral", "blizzard"],
+    "abilities.Mycosis": ["dbm", "method", "umbral", "talents", "tavern", "blizzard"],
     "abilities.Putrefaction": ["dbm", "blizzard", "kill", "talents"],
     "abilities.Spore Explosion": ["dbm", "blizzard", "umbral", "nerds"],
     "abilities.Rotting Breath": ["method", "tavern", "umbral", "dbm", "breath", "breathArc"],
@@ -158,7 +158,7 @@
     "Check portrait rendering in the live client.",
     "Blizzard halved mushroom spawns on December 16 and limited Spore Explosion damage to once per three seconds. DBM's six per second may predate tuning. Neither that count nor a new absolute rate is assumed. The December 10, 15 and 16 Mycosis reductions do not remove the need for precise dispels.",
     "Method gives a seven-second channel every 30–40 seconds. DBM reports eight seconds and roughly 51 seconds between starts. The December 19 kill and later guides support DBM. Use the cast itself and keep clear of mushrooms that burst after it ends.",
-    "Method names two Mycosis targets, newer guides three. All carriers go out first. The exact source of Spore-Scarred differs between patch exposure and disease removal. Avoid all fungus and heal by stacks.",
+    "Method names two Mycosis targets, newer guides three. Warcraft Tavern includes tanks among possible carriers. Use the raid's left from behind the boss for everyone. Only the shared guide group covers the dispel call and manual cleanse. No tank-specific handoff on Mycosis is confirmed. The exact source of Spore-Scarred differs between patch exposure and disease removal. Avoid all fungus and heal by stacks.",
     "MMONerds recommends two stacks and DBM defaults to a two-stack alert. Method allows one or two. Use the later guides' swap after every breath. Talents places both tanks together, but Method, MMONerds and Warcraft Tavern reserve the cone for one. The OT stages on the flank. Build 71619 specifies a 120-degree cone. Its drawn range and the precise flank marker are schematic.",
     "Clockwise from the east roots to the southern gap follows Talents' reconstruction. The kill confirms the terrain and movement, not the compass direction. Method supports moving opposite the dispels. Other groups reverse direction or delay movement. Both targets rotate with the raid. Root outlines and distances are approximate.",
     "Umbral specifically warns about a breath as Putrefaction ends. Its footage overlaps Talents, which also cites the Tavern guide, so count those guides as one group."

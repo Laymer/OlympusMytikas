@@ -36,7 +36,7 @@
         {"role": "all", "from": [0.48, 0.63], "to": [0.47, 0.765], "n": 3}
       ],
       "lines": [
-        {"role": "all", "when": "Treant on you", "do": "lead it to the OT behind Bandalar.", "n": [2], "src": ["umbral", "room"]},
+        {"role": "all", "when": "Treant on you", "do": "MT stays in front as others bring it to the OT.", "n": [1, 2], "src": ["talents", "umbral", "room"]},
         {"role": "all", "when": "Heaven's Wrath", "do": "marked players except MT split to empty edges.", "n": [3], "src": ["umbral"]},
         {"role": "all", "do": "Stay 10+ yards from everyone until you explode, then return.", "n": [3], "src": ["umbral", "room", "nerds", "kill"]},
         {"role": "tank", "when": "Pull", "do": "MT turns him east and takes Wild Slash alone.", "n": [1], "src": ["talents", "room", "umbral", "nerds"]},
@@ -51,7 +51,7 @@
   ],
   "abilities": {
     "Wild Slash": "The MT keeps the frontal cone facing the far side of the plaza, alone.",
-    "Force of Nature": "OT collects seven Treants at the boss's back. Bring any loose add there and kill each pack first.",
+    "Force of Nature": "OT collects seven Treants at the boss's back. The MT keeps Bandalar facing away while everyone else brings loose Treants to the OT. Kill each pack first.",
     "Thorns Aura": "Every melee hit costs health. Keep group heals on the attackers.",
     "Entangling Roots": "Immediately dispel the five magic roots. Give priority to anyone still rooted when Wrath lands.",
     "Heaven's Wrath": "Three undispellable marks. Split to empty edges and return after the blast. The MT backs up in front if marked.",
