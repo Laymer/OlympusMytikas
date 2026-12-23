@@ -42,10 +42,10 @@
       ],
       "lines": [
         {"role": "all", "when": "Pink orb on you", "do": "run the bomb to a wall, over 15 yd from others.", "n": [1], "src": ["method", "talents", "bomb", "kill"]},
-        {"role": "all", "when": "Out With a Bang bursts at 6s", "do": "leave the pool and move back.", "n": [1], "src": ["dbm", "method", "talents", "umbral", "pullplan"]},
+        {"role": "all", "when": "Out With a Bang bursts at ~6s", "do": "leave the pool and move back.", "n": [1], "src": ["dbm", "method", "talents", "umbral", "pullplan"]},
         {"role": "all", "when": "Primal Attraction", "do": "if no bomb, hit the nearest victim to ~50%.", "src": ["umbral"]},
         {"role": "tank", "when": "Pull", "do": "take one each to opposite walls, at least 40 yd apart.", "src": ["method", "talents", "umbral", "room"]},
-        {"role": "tank", "when": "Ravish at ~12s, then every ~13s", "do": "use a defensive beforehand.", "src": ["talents", "umbral", "pullplan"]},
+        {"role": "tank", "when": "Ravish at ~12s, then every ~13s", "do": "if low, use a defensive early.", "src": ["talents", "umbral", "pullplan"]},
         {"role": "melee", "do": "Bait the far boss's charm with one melee beside each tank.", "src": ["method"]},
         {"role": "melee", "when": "Charm, no bomb", "do": "slow or stun, then hit the nearest until free.", "src": ["umbral"]},
         {"role": "ranged", "when": "Charm, no bomb", "do": "burst the nearest victim, no DoTs.", "src": ["umbral", "talents", "room"]},

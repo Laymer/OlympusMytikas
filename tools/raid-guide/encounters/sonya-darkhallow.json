@@ -40,7 +40,7 @@
         {"role": "tank", "when": "Forceful Kick", "do": "stand just off a clear wall, back to it.", "src": ["method", "logs", "dbm", "umbral"]},
         {"role": "tank", "when": "Shadow Strike lands", "do": "other tank, taunt immediately.", "src": ["method", "logs"]},
         {"role": "melee", "do": "Hit her flank and leave the wall clear for tanks.", "src": ["logs", "room", "classic"]},
-        {"role": "ranged", "when": "Fan of Knives", "do": "stay over 10 yards apart before she blinks.", "n": [1], "src": ["logs", "umbral", "fan", "method"]},
+        {"role": "ranged", "when": "Before Fan of Knives", "do": "spread over 10 yards so only one gets hit.", "n": [1], "src": ["logs", "umbral", "fan", "method"]},
         {"role": "healer", "do": "Spread over 10 yards and heal knife bleeds and Strikes.", "n": [1], "src": ["method", "logs", "fan"]},
         {"role": "healer", "when": "Before 75%, 50% and 25%", "do": "top up everyone for darkness.", "src": ["logs", "umbral"]}
       ]
@@ -71,7 +71,7 @@
         {"role": "all", "when": "Enveloping Shadows", "do": "stack on a tank at a fresh stretch of wall.", "n": [1], "src": ["method", "logs", "umbral"]},
         {"role": "all", "when": "Each of 3 blinks", "do": "run over 10 yards along the rim and restack.", "n": [1, 2, 3, 4], "src": ["method", "dbm", "room", "umbral", "classic"]},
         {"role": "all", "when": "Purple runes", "do": "dodge the traps and break roots fast.", "src": ["method", "logs", "umbral", "kill"]},
-        {"role": "tank", "do": "Bait each Barrage on the rim and leave its pool behind.", "n": [1, 2, 3], "src": ["room", "logs"]},
+        {"role": "tank", "do": "Bait each Barrage on the rim and leave its pool behind.", "n": [1, 2, 3], "src": ["method", "room", "logs"]},
         {"role": "tank", "when": "Light returns", "do": "take her at a clear wall for Kick.", "n": [4], "src": ["method", "logs", "umbral"]},
         {"role": "melee", "when": "She appears", "do": "run immediately, even if the group hesitates.", "n": [1, 2, 3], "src": ["method", "classic"]},
         {"role": "ranged", "do": "Restack after each dodge and spread when light returns.", "n": [4], "src": ["method", "room", "umbral"]},
@@ -171,6 +171,11 @@
       "read": "2026-12-23", "updated": "2026-12-22", "kind": "guide", "independentGroup": "wowhead-report",
       "locator": "Sonya under boss tactics. Last darkness before the add and saving cooldowns."
     },
+    "wowhead": {
+      "url": "https://www.wowhead.com/news/eighth-boss-of-barrow-deeps-nerfed-in-wow-forever-384318",
+      "read": "2026-12-23", "updated": "2026-12-21", "kind": "community report", "independentGroup": "wowhead-report",
+      "locator": "Squishei reports a 25% Shadow Sphere damage reduction and describes the final darkness, untargetable spirits and priority add."
+    },
     "report": {
       "url": "https://wowforever.be/news/sonya-darkhallow-hits-softer-in-her-last-phase/",
       "read": "2026-12-23", "updated": "2026-12-22", "kind": "community report", "independentGroup": "wowhead-report",
@@ -230,8 +235,8 @@
     "phases.1.when": ["dbm", "method", "logs", "kill", "belgium"],
     "phases.1.kills": ["method", "logs", "kill", "umbral"],
     "phases.1.positions": ["method", "room", "umbral", "kill"],
-    "phases.2.when": ["method", "logs", "kill", "report"],
-    "phases.2.kills": ["method", "logs", "report"],
+    "phases.2.when": ["method", "logs", "kill", "wowhead", "report"],
+    "phases.2.kills": ["method", "logs", "wowhead", "report"],
     "phases.2.positions": ["method", "room", "logs", "kill"],
     "phases.2.others.0": ["method", "room", "umbral"],
     "abilities.Forceful Kick": ["dbm", "method", "room"],
@@ -244,18 +249,18 @@
     "abilities.Trap of Night": ["method", "room", "kill", "umbral"],
     "abilities.Mark of the Raven": ["method", "kill", "logs"],
     "abilities.Avatar of Vengeance": ["method", "logs", "umbral", "belgium", "hotfix"],
-    "abilities.Spirits of Vengeance and Shadow Sphere": ["logs", "method", "report", "hotfix"],
+    "abilities.Spirits of Vengeance and Shadow Sphere": ["logs", "method", "wowhead", "report"],
     "abilities.Assimilate": ["logs", "umbral"],
     "abilities.Berserk": ["umbral"]
   },
   "open": [
     "DBM and AdventureGuideClassic agree on combat NPC 259912. Hyjal links to 278397, purpose unknown. Talents Forever explicitly pairs 259912 with display 142071. Hyjal uses the same portrait number under its alternate record. Verify the head in Forever. Avatar 261108 comes from one Forever database, without a verified display.",
-    "Blizzard's Forever record ends on December 18. WoWForever.be on December 22 attributes a 25% Shadow Sphere damage cut on December 21 to Wowhead. Treat this as a community report only. It does not remove the need to burst the Avatar or cover Sphere targets.",
+    "Blizzard's Forever record ends on December 18. Wowhead reports a 25% Shadow Sphere damage cut. WoWForever.be dates it to December 21 and cites the same report. Treat this as a community report only. It does not remove the need to burst the Avatar or cover Sphere targets.",
     "DBM recorded 75% and 50% in wipes. Later guides and kill footage establish a third darkness at 25%, followed by the Avatar. Reported delay from the start of darkness varies from 27 to 30 seconds. Watch the spawn instead of a timer or a supposed 20% trigger.",
     "DBM describes Fan as raid-wide. Use the smaller radius after December 16 and post-change guides. Umbral advises taunting on Kick, but DBM places Strike immediately afterward and Method and Talents specify taunting just after it lands. Ready the taunt on Kick.",
     "Umbral also allows a loose formation in darkness. Use the perimeter stack shown by Method for predictable baits. The arrows show an example on the east wall, repeated on clean floor for each darkness. Sonya marks her first landing, with no fixed facing during Barrage. Green marks the regroup after the third dodge. Traps are unpredictable.",
     "The south approach and rail follow the map and approach footage. The central paving and flanking posts are schematic. Mark paths illustrate open space, not fixed destinations. Only sample pools are drawn in the last phase. Talents suggests the south rail or center and Ahmpy uses the interior. Choose the rail to catch Kick.",
-    "Talents allows briefly holding both targets after Strike. Use Method's two-way exchange to keep one on each tank. WoWForever.be calls the add's damage purely magical, whereas Blizzard explicitly reduced its melee. No damage school assumption is needed.",
+    "Talents allows briefly holding both targets after Strike. Use Method's two-way exchange to keep one on each tank. Wowhead and WoWForever.be describe the add's damage as purely magical, whereas Blizzard explicitly reduced its melee. No damage school assumption is needed.",
     "Method could not consistently reproduce closest-player Sphere targeting. Heal actual targets. Reports differ about spirit persistence. Logs and Method support focusing the Avatar to end their casts. Only the pooled guide and log group supports exact stun timing, the melee flank, topping before darkness and the Assimilate stun. Umbral alone reports a 6:30 berserk and the log alias."
   ]
 }
