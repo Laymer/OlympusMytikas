@@ -50,5 +50,5 @@ def verify(base):
 if __name__ == "__main__":
     verify(sys.argv[1])
     for name in ("compatibility", "locales", "raid", "restricted-tables", "gear-privacy",
-                 "legacy-board", "bigbook-replay", "kos-sender"):
+                 "raid-guide", "legacy-board", "bigbook-replay", "kos-sender"):
         run_lua(name)

@@ -294,6 +294,8 @@ SlashCmdList.GUILDY = function(msg)
     ns.UI.ToggleShotNames()
   elseif msg == "shots all" then
     ns.UI.TakeAllShots()
+  elseif msg == "shots raids" then
+    ns.UI.TakeRaidShots()
   elseif msg == "shots bank" then
     ns.UI.TakeBankShots()
   elseif msg == "shots stop" then

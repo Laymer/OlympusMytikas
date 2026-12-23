@@ -3,6 +3,7 @@ std = "lua51"
 only = { "1", "314", "41", "51" }
 exclude_files = {
   "Mytikas/libs/**", "Mytikas/Guild/Libs/**",
+  "Mytikas/Guild/Core/RaidGuideData.lua",
   "Mytikas/Guild/Core/RaidProfiles.lua", "tests/raid-readiness-data.lua",
 }
 

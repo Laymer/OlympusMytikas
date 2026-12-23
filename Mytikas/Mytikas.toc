@@ -3,7 +3,7 @@
 ## Notes: Press J for the guild window. Mytikas contains Start here, Recruit, Kill on Sight and Leadership. Bank, Dickheads and Stats have their own tabs.
 ## Author: Blessington
 ## IconTexture: Interface\AddOns\Mytikas\Media\mytikas-logo
-## Version: 2.4.1
+## Version: 2.5.0
 ## SavedVariables: MytikasRecruitDB, KillOnSightDB, MytikasDB, BigBookDB, GuildyDB
 ## X-Category: Guild
 
@@ -54,6 +54,8 @@ Guild\Core\Talents.lua
 Guild\Core\TalentTreeNames.lua
 Guild\Core\RaidProfiles.lua
 Guild\Core\RaidReadiness.lua
+Guild\Core\RaidGuideData.lua
+Guild\Core\RaidGuide.lua
 Guild\Core\Family.lua
 Guild\Core\Activity.lua
 Guild\Core\Ding.lua
@@ -88,6 +90,7 @@ Guild\Game\GearProbe.lua
 Guild\Game\Gear.lua
 Guild\Game\Talents.lua
 Guild\Game\RaidReadiness.lua
+Guild\Game\RaidGuide.lua
 Guild\Game\ModelPool.lua
 Guild\Game\CpuProbe.lua
 Guild\Game\Activity.lua
@@ -111,6 +114,7 @@ Guild\UI\ChatTimeline.lua
 Guild\UI\TabChat.lua
 Guild\UI\TabMembers.lua
 Guild\UI\TabReadiness.lua
+Guild\UI\TabRaidGuide.lua
 Guild\UI\TabOverview.lua
 Guild\UI\OverviewEndgame.lua
 Guild\UI\FamePicker.lua

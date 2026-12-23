@@ -227,7 +227,7 @@ local function Render(key)
 	return shell
 end
 -- Old shortcuts and saved page keys now select the canonical guild tabs.
-local guildTabs = { book = "blacklist", bank = "bank", stats = "stats" }
+local guildTabs = { book = "blacklist", bank = "bank", stats = "stats", raid = "raidguide" }
 local requested
 function OM.Show(key)
 	if not OM.HasGuildAccess() then return end
@@ -621,7 +621,7 @@ local function MyVersion()
 	if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
 		v = GetAddOnMetadata("Mytikas", "Version")
 	end
-	if type(v) ~= "string" or v == "" then v = "2.4.1" end
+	if type(v) ~= "string" or v == "" then v = "2.5.0" end
 	return v
 end
 
@@ -1896,6 +1896,8 @@ do
 			OM.Show("recruit")
 		elseif cmd == "kos" or cmd == "board" then
 			OM.Show("kos")
+		elseif cmd == "raid" then
+			OM.Show("raid")
 		elseif cmd == "guide" then
 			OM.Show("guide")
 		elseif cmd == "book" or cmd == "bog" or cmd == "dickheads" then
