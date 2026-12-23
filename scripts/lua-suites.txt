@@ -1,5 +1,7 @@
 addon-load
 forever-map
+guild-pins
+kos-pins
 rank-roster
 raid
 raid-readiness

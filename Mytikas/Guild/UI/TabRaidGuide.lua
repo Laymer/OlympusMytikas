@@ -25,11 +25,28 @@ local function Place(widget, panel, cmd)
   widget:SetSize(cmd.w, cmd.h)
 end
 
-local function Texture(widget, cmd)
-  local path = Guide.AssetPath(cmd.asset)
+-- A setter may finish without a result. In that case check the actual
+-- binding, since a pooled texture can still contain the previous raid.
+local function BindTexture(widget, path)
+  local result = widget:SetTexture(path)
+  if ns.IsSecret(result) then return false end
+  if result ~= nil then return result == true end
+  local bound = widget:GetTexture()
+  if ns.IsSecret(bound) then return false end
+  if type(bound) == "string" then
+    return bound:lower():gsub("/", "\\") == path:lower()
+  end
+  if type(bound) == "number" and bound > 0 then
+    local expected = ns.Try(rawget(_G, "GetFileIDFromPath"), path)
+    return not ns.IsSecret(expected) and expected == bound
+  end
+  return false
+end
+
+local function Texture(widget, cmd, fallback)
+  local path = Guide.AssetPath(cmd.asset, fallback)
   if not path or widget.path ~= path then
-    local result = path and ns.Try(widget.SetTexture, widget, path)
-    if ns.IsSecret(result) or result ~= true then
+    if not path or not ns.Try(BindTexture, widget, path) then
       widget.path = nil
       widget:Hide()
       return false
@@ -57,7 +74,7 @@ local function NewHead(parent)
   return head
 end
 
-local function Paint(widget, panel, cmd)
+local function Paint(widget, panel, cmd, fallback)
   Place(widget, panel, cmd)
   if cmd.kind == "head" then
     Font(widget.initials, cmd.initials, cmd.size, cmd.bold)
@@ -73,7 +90,7 @@ local function Paint(widget, panel, cmd)
     widget:SetTextColor(RGB(cmd.color))
   elseif cmd.kind == "rect" then
     widget:SetColorTexture(RGB(cmd.color))
-  elseif not Texture(widget, cmd) then
+  elseif not Texture(widget, cmd, fallback) then
     return false
   end
   widget:SetAlpha(cmd.alpha)
@@ -143,7 +160,8 @@ local function Build(panel)
     if not parent then
       parent = ns.CreateFrame("Frame", nil, cmd.canvas and canvas or panel)
       parent:SetAllPoints()
-      parent:SetFrameLevel(panel:GetFrameLevel() + 4 * cmd.layer)
+      -- The overview map and its opaque card share a logical layer.
+      parent:SetFrameLevel(panel:GetFrameLevel() + 4 * cmd.layer + (cmd.canvas and 1 or 0))
       layers[key] = parent
     end
     key = key .. kind
@@ -163,7 +181,7 @@ local function Build(panel)
       elseif kind == "button" then
         widget = NewButton(parent, view)
       else
-        widget = parent:CreateTexture(nil, "ARTWORK")
+        widget = parent:CreateTexture(nil, kind == "fallback" and "BACKGROUND" or "ARTWORK")
       end
       pool[pool.used] = widget
     end
@@ -177,7 +195,7 @@ local function Build(panel)
         if pool.kind == "head" then
           Game.ClearHead(widget)
           widget.npc, widget.fallback = nil, nil
-        elseif pool.kind == "texture" then
+        elseif pool.kind == "texture" or pool.kind == "fallback" then
           widget.path = nil
         elseif pool.kind == "button" then
           widget.command = nil
@@ -211,8 +229,14 @@ local function Build(panel)
       local entry = cmd.waypoint or (cmd.action and cmd.action.waypoint)
       if entry and waypoints[entry] == nil then waypoints[entry] = Game.CanWaypoint(entry) end
       if not entry or waypoints[entry] then
+        -- A successful SetTexture can precede decoding. Keep an uncompressed
+        -- copy behind the overview so a blank RLE texture still leaves a map.
+        local fallback
+        if cmd.asset == state.raid and not state.boss then
+          fallback = Paint(Take(cmd, "fallback"), panel, cmd, true)
+        end
         widgets[i] = Take(cmd, cmd.kind)
-        if not Paint(widgets[i], panel, cmd) then missing = true end
+        if not Paint(widgets[i], panel, cmd) and not fallback then missing = true end
         if cmd.action or cmd.id or cmd.tooltip then
           local button = Take(cmd, "button")
           buttons[i], button.command = button, cmd

@@ -43,6 +43,9 @@ Mytikas/Media/rank-dragon-silver.tga
 Mytikas/Media/report-bars.tga
 Mytikas/libs/LICENSE-Ace3.txt
 Mytikas/libs/LICENSE-HereBeDragons.txt
+Mytikas/Media/raidmaps/barrow-deeps.tga
+Mytikas/Media/raidmaps/hyjal-summit.tga
+Mytikas/Media/raidmaps/onyxias-lair.tga
 Mytikas/Media/raids/amethrax.tga
 Mytikas/Media/raids/anara-chillwind.tga
 Mytikas/Media/raids/ancient-of-decay.tga

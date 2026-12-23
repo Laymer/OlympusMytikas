@@ -1,3 +1,18 @@
+Mytikas 2.5.1 for WoW Forever 1.60.1
+
+- Open /mytikas raid to see the overview of The Barrow Deeps,
+  Onyxia's Lair or Hyjal Summit. Each map now draws above the panel
+  background and has a lower-resolution backup if the main image
+  fails to appear.
+- Shared guild locations now use zone coordinates on the world map
+  and minimap. Sharing stays off by default. Use /mytikas track on
+  to share your own position.
+- Kill on Sight pins refresh automatically when a sighting is added,
+  moved or removed. You no longer need to run /kos pins to update them.
+
+Exit WoW completely before installing the new map files, then restart.
+Tested in simulation. Live rendering and guild delivery remain unverified.
+
 Mytikas 2.5.0 for WoW Forever 1.60.1
 
 - Open Raid Guide in the guild window or type /mytikas raid. Choose

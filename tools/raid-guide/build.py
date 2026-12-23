@@ -16,6 +16,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 DATA = "Mytikas/Guild/Core/RaidGuideData.lua"
 MEDIA = "Mytikas/Media/raids"
+MAPS = "Mytikas/Media/raidmaps"
+MEDIA_BUDGET = 4_000_000
 ROLES = ("all", "tank", "melee", "ranged", "healer")
 SLUG = r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*"
 # Minimum release roster. Additional raids are discovered from their page files.
@@ -215,6 +217,19 @@ class Canvas:
                 result.extend(self.palette[run[0][0]])
         return bytes(result)
 
+    def map_tga(self):
+        """Bottom-up, uncompressed BGRA for clients without RLE texture support."""
+        side = self.size // 4
+        result = bytearray(struct.pack("<BBB9xHHBB", 0, 0, 2, side, side, 32, 8))
+        # Downsample the full square so the original map crop and markers
+        # still align. The opaque floor plans need no alpha premultiplication.
+        for y in range(self.size - 4, -1, -4):
+            rows = self.rows[y:y+4]
+            for x in range(0, self.size, 4):
+                pixels = [self.palette[i] for row in rows for i in row[x:x+4]]
+                result.extend((sum(channel) + 8) // 16 for channel in zip(*pixels))
+        return bytes(result)
+
 
 def validate_tga(data):
     require(len(data) >= 18, "truncated TGA")
@@ -235,7 +250,7 @@ def validate_tga(data):
     require(offset == len(data), "incorrect TGA size")
 
 
-def rasterize(svg_string):
+def svg_canvas(svg_string):
     require("<!" not in svg_string.replace("<!--", "") and "<?" not in svg_string,
             "SVG declarations are unsupported")
     try:
@@ -336,7 +351,11 @@ def rasterize(svg_string):
 
     draw(root, {})
     require(all(0 not in row for row in canvas.rows), "paint the full square background")
-    return canvas.tga()
+    return canvas
+
+
+def rasterize(svg_string):
+    return svg_canvas(svg_string).tga()
 
 
 @cache
@@ -372,23 +391,28 @@ def shapes():
     return assets
 
 
-def outputs(page=None):
+def outputs(page=None, *, include_maps=False):
+    """Previews use the full-size art. The package also needs raw map textures."""
     raids, encounters = read_pages(page)
     validate(raids, encounters, page)
     assets = dict(shapes())
+    result = {}
     ids = set(raids) | set(encounters)
     if not page:
         require({f.stem for f in (HERE/"art").glob("*.svg")} == ids, "unexpected or missing SVG")
     for slug in sorted(ids):
         require(slug not in assets, "reserved texture id")
         try:
-            assets[slug] = rasterize((HERE / "art" / f"{slug}.svg").read_text(encoding="utf-8"))
+            canvas = svg_canvas((HERE / "art" / f"{slug}.svg").read_text(encoding="utf-8"))
+            assets[slug] = canvas.tga()
+            if include_maps and slug in raids:
+                result[f"{MAPS}/{slug}.tga"] = canvas.map_tga()
         except ValueError as exc:
             raise ValueError(f"{slug}: {exc}") from exc
-    require(sum(map(len, assets.values())) <= 4_000_000, "guide media exceeds 4 MB")
-    for blob in assets.values():
+    for key, blob in assets.items():
         validate_tga(blob)
-    result = {f"{MEDIA}/{key}.tga": blob for key, blob in assets.items()}
+        result[f"{MEDIA}/{key}.tga"] = blob
+    require(sum(map(len, result.values())) <= MEDIA_BUDGET, "guide media exceeds 4 MB")
     result[DATA] = generated(raids, encounters, page)
     return result
 
@@ -399,24 +423,25 @@ def main():
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--output", type=Path, default=ROOT)
     args = parser.parse_args()
-    files = outputs(args.page)
+    files = outputs(args.page, include_maps=True)
     count = len(files) - 1
     total = sum(len(files[f]) for f in files if f != DATA)
     if not args.page:
         # Keep the existing package inventory as the only manifest. Authors
         # can add a raid without touching the runtime or maintaining two lists.
         inventory = "scripts/required-assets.txt"
-        prefix = MEDIA + "/"
-        entries = [line for line in (ROOT/inventory).read_text().splitlines() if not line.startswith(prefix)]
-        entries.extend(sorted(f for f in files if f.startswith(prefix)))
+        prefixes = (MEDIA + "/", MAPS + "/")
+        entries = [line for line in (ROOT/inventory).read_text().splitlines() if not line.startswith(prefixes)]
+        entries.extend(sorted(f for f in files if f.startswith(prefixes)))
         files[inventory] = ("\n".join(entries) + "\n").encode()
     if args.check:
         if not args.page:
             for name, data in files.items():
                 target = args.output / name
                 require(target.is_file() and target.read_bytes() == data, f"stale {name}")
-            require({p.name for p in (args.output/MEDIA).iterdir()} ==
-                    {Path(f).name for f in files if f.startswith(prefix)}, "unexpected generated assets")
+            for prefix in prefixes:
+                require({p.name for p in (args.output/prefix).iterdir()} ==
+                        {Path(f).name for f in files if f.startswith(prefix)}, "unexpected generated assets")
     else:
         require(not args.page or args.output.resolve() != ROOT, "scoped builds need a scratch --output")
         for name, data in files.items():

@@ -14,6 +14,12 @@ local function fixture(interface)
     end
     -- addon-load's generic widgets have no anchoring or lifecycle. Model the
     -- actual content insets and synchronous show/hide callbacks for the host.
+    local create = Widget.CreateTexture
+    function Widget:CreateTexture(name, layer, ...)
+        local widget = create(self, name, layer, ...)
+        widget.drawLayer = layer
+        return widget
+    end
     function Widget:SetAllPoints(target) self.fill = target or self.parent end
     function Widget:SetPoint(...) self.anchor = { ... } end
     function Widget:GetWidth()
@@ -411,6 +417,79 @@ local function painter(view)
     assert(checked > 10, "painter coordinates missing")
 end
 
+local function mapArt(env, ns, Widget, view)
+    -- Some clients bind the texture without returning a success flag.
+    local setter = Widget.SetTexture
+    function Widget:SetTexture(path) self.texture = path end
+    local art
+    for _, raid in ipairs({ hyjal, lair, barrow }) do
+        local path = ns.RaidGuide.AssetPath(raid, true):gsub("\\", "/"):gsub("^Interface/AddOns/", "")
+        assert(path == "Mytikas/Media/raidmaps/" .. raid .. ".tga" and io.open(path, "rb"):close(),
+            "uncompressed map path")
+        view:Act({ raid = raid })
+        local card
+        art = nil
+        for i, c in ipairs(view.commands) do
+            if c.layer == 1 and c.kind == "rect" and c.x == 0 then card = view.widgets[i] end
+            if c.asset == raid then art = view.widgets[i] end
+        end
+        assert(card and art and art:GetParent():GetFrameLevel() == card:GetParent():GetFrameLevel() + 1,
+            "raid map above card " .. raid)
+        assert(art:IsVisible() and art:GetTexture() == ns.RaidGuide.AssetPath(raid) and not view.message:IsShown(),
+            "raid map binding without a return value " .. raid)
+    end
+    Widget.SetTexture = setter
+
+    local fallback
+    for _, widget in ipairs(art:GetParent().children) do
+        if widget:GetTexture() == ns.RaidGuide.AssetPath(barrow, true) then fallback = widget end
+    end
+    assert(fallback and fallback ~= art and fallback:IsVisible(), "uncompressed map missing")
+    assert(fallback.drawLayer == "BACKGROUND" and art.drawLayer == "ARTWORK", "map fallback layer")
+    function art:SetTexture() return false end
+    view:Act({ raid = lair })
+    assert(fallback:IsVisible() and fallback:GetTexture() == ns.RaidGuide.AssetPath(lair, true)
+        and not art:IsShown() and not view.message:IsShown(), "uncompressed map on failed binding")
+    art.SetTexture = nil
+    view:Act({ boss = "onyxia" })
+    assert(not fallback:IsShown(), "stale map behind room")
+    view:Act({ raid = barrow })
+    function fallback:SetTexture() return false end
+
+    -- Reuse the same widget for another raid. Failed setters must hide the
+    -- previous raid and leave the new one eligible for a retry.
+    local function unavailable(reason)
+        view:Act({ raid = hyjal })
+        assert(not art:IsShown() and view.message:IsShown() and view.message:GetText() == ns.L.RG_NO_ART,
+            "raid map rejected " .. reason)
+    end
+    function art:SetTexture() end
+    unavailable("stale path")
+    function art:SetTexture(path) self.texture = path return false end
+    unavailable("false")
+    function art:SetTexture() error("unavailable") end
+    unavailable("setter error")
+    local secret, lookup = env.issecretvalue, env.GetFileIDFromPath
+    env.issecretvalue = function(value) return value == true end
+    function art:SetTexture() return true end
+    unavailable("secret result")
+    local path = ns.RaidGuide.AssetPath(hyjal)
+    env.issecretvalue = function(value) return value == path end
+    function art:SetTexture() end
+    unavailable("secret path")
+    env.issecretvalue = secret
+    function art:GetTexture() error("unreadable") end
+    unavailable("getter error")
+    art.GetTexture = nil
+    env.GetFileIDFromPath = function(requested) if requested == path then return 42 end end
+    art.texture = 41
+    unavailable("stale file ID")
+    function art:SetTexture() self.texture = 42 end
+    view:Refresh()
+    assert(art:IsVisible() and not view.message:IsShown(), "raid map binding by file ID")
+    art.SetTexture, fallback.SetTexture, env.GetFileIDFromPath = nil, nil, lookup
+end
+
 local function browsing(env, ns, Widget, clean, expected)
     local UI, settings = ns.UI, ns.Settings()
     local shell, recruit = env.SlashCmdList.MYTIKAS, env.SlashCmdList.MYTIKASOM
@@ -486,6 +565,7 @@ local function browsing(env, ns, Widget, clean, expected)
     view:Act({ boss = "onyxia" })
     view:Act({ raid = barrow })
     assert(not settings.raidGuide.boss and settings.raidGuide.raid == barrow)
+    mapArt(env, ns, Widget, view)
     assert(reads() == 0, "opening instance count during browsing")
     view:Act({ raid = lair })
     view:Act({ boss = "onyxia" })
@@ -518,6 +598,50 @@ local function browsing(env, ns, Widget, clean, expected)
     clean()
 end
 
+-- Every seed visits all three raids, including a round trip through a boss.
+-- Vary the host size, language, raid order and texture behavior independently.
+local function transitions(ns, Widget)
+    local seed = tonumber(os.getenv("MYTIKAS_MAP_SEED")) or 1
+    local UI, raids, languages = ns.UI, ns.RaidGuideData.raids, ns.Locale.Languages()
+    local view = UI.OpenGuildTab(tab)
+    local setter = Widget.SetTexture
+    local mode, target
+    function Widget:SetTexture(path)
+        if target and path == target then
+            if mode == 1 then self.texture = nil return true end -- accepted but blank
+            if mode == 2 then return false end
+        end
+        return setter(self, path)
+    end
+    for i = 1, #raids do
+        local raid = raids[(seed + i) % #raids + 1]
+        local section = raid.sections[seed % #raid.sections + 1]
+        local boss = section.bosses[seed % #section.bosses + 1]
+        local w, h = 1130 + (seed * 73 + i) % 791, 560 + (seed * 37 + i) % 521
+        ns.Locale.Apply(languages[(seed + i) % #languages + 1])
+        UI.frame:SetSize(w, h)
+        UI.frame:GetScript("OnSizeChanged")(UI.frame, w, h)
+        assert(view:Act({raid = raid.id}) and view:Act({boss = boss}), "map navigation")
+        target = ns.RaidGuide.AssetPath(raid.id)
+        mode = (math.floor(seed / 3) + i) % 3
+        assert(view:Act({map = true}) and not view.state.boss, "return to map")
+        local art
+        for j, cmd in ipairs(view.commands) do
+            if cmd.asset == raid.id then art = view.widgets[j] end
+        end
+        assert(art and art:IsVisible() == (mode ~= 2) and not view.message:IsShown(), "map visibility")
+        local backup
+        for _, widget in ipairs(art:GetParent().children) do
+            if widget:GetTexture() == ns.RaidGuide.AssetPath(raid.id, true) then backup = widget end
+        end
+        assert(backup and backup:IsVisible() and backup:GetWidth() == art:GetWidth()
+            and backup:GetHeight() == art:GetHeight() and backup.anchor[4] == art.anchor[4]
+            and backup.anchor[5] == art.anchor[5], "map fallback placement")
+        mode = 0
+    end
+    Widget.SetTexture = setter
+end
+
 for _, interface in ipairs({ 11509, 16001, 20506 }) do
     local env, ns, Widget, clean = fixture(interface)
     local game = ns.GameRaidGuide
@@ -531,6 +655,7 @@ for _, interface in ipairs({ 11509, 16001, 20506 }) do
         heads(env, game)
         waypoints(env, game)
         browsing(env, ns, Widget, clean, expected)
+        transitions(ns, Widget)
     else
         local UI = ns.UI
         UI.OpenGuildTab(tab)

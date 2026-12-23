@@ -621,7 +621,7 @@ local function MyVersion()
 	if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
 		v = GetAddOnMetadata("Mytikas", "Version")
 	end
-	if type(v) ~= "string" or v == "" then v = "2.5.0" end
+	if type(v) ~= "string" or v == "" then v = "2.5.1" end
 	return v
 end
 
@@ -1281,28 +1281,45 @@ end
 
 local function OneForAllLoaded() return AddonLoaded("OneForAll") end
 
-local function SendOFA(msg)
-	if type(C_ChatInfo) ~= "table" or type(C_ChatInfo.SendAddonMessage) ~= "function" then return end
-	pcall(C_ChatInfo.SendAddonMessage, OFA_PREFIX, msg, "GUILD")
-end
-
 local function TrackEnabled()
 	return type(MytikasDB) == "table" and MytikasDB.trackSharing == true
 end
 
+local function SendOFA(msg)
+	if not OM.HasGuildAccess() or not TrackEnabled() then return end
+	if type(C_ChatInfo) ~= "table" or type(C_ChatInfo.SendAddonMessage) ~= "function" then return end
+	pcall(C_ChatInfo.SendAddonMessage, OFA_PREFIX, msg, "GUILD")
+end
+
+local function ValidTrackMap(map)
+	return not OM.IsSecret(map) and type(map) == "number" and map >= 1 and map <= 9999999 and map % 1 == 0
+end
+
+local function ValidTrackPosition(map, x, y)
+	return ValidTrackMap(map) and type(x) == "number" and type(y) == "number" and OM.MapPins.ValidPoint(x, y)
+end
+
+-- Both wire formats carry zone fractions and a UI map ID. UnitPosition
+-- returns world coordinates and elevation, so let HereBeDragons convert them.
 local function OwnPosition()
-	if type(UnitPosition) == "function" then
-		local ok, x, y, m = pcall(UnitPosition, "player")
-		if ok and type(x) == "number" and type(y) == "number" and type(m) == "number" then return x, y, m end
+	local map = OM.Try(C_Map and C_Map.GetBestMapForUnit, "player")
+	if OM.IsSecret(map) then return end
+	if map then
+		if not ValidTrackMap(map) then return end
+		local pos = OM.Try(C_Map.GetPlayerMapPosition, map, "player")
+		if OM.IsRestricted(pos) then return end
+		if pos then
+			local x, y
+			if type(pos.GetXY) == "function" then x, y = OM.Try(pos.GetXY, pos)
+			else x, y = pos.x, pos.y end
+			if OM.AnySecret(x, y) then return end
+			if ValidTrackPosition(map, x, y) then return x, y, map end
+		end
 	end
-	if type(C_Map) == "table" and type(C_Map.GetBestMapForUnit) == "function" and type(C_Map.GetPlayerMapPosition) == "function" then
-		local map = C_Map.GetBestMapForUnit("player")
-		local pos = map and C_Map.GetPlayerMapPosition(map, "player")
-		local px = pos and (pos.x or (pos.GetXY and select(1, pos:GetXY())))
-		local py = pos and (pos.y or (pos.GetXY and select(2, pos:GetXY())))
-		if type(px) == "number" and type(py) == "number" and type(map) == "number" then return px, py, map end
-	end
-	return nil
+	local hbd = LibStub and LibStub("HereBeDragons-2.0", true)
+	if not hbd then return end
+	local x, y, zone = hbd:GetPlayerZonePosition(false)
+	if ValidTrackPosition(zone, x, y) and (not map or map == zone) then return x, y, zone end
 end
 
 local function TrackTick()
@@ -1315,8 +1332,8 @@ local function TrackTick()
 		lastSentPos = nil
 		return
 	end
-	local x, y, mapID = OwnPosition()
-	if not x then return end
+	local x, y, mapID = OM.Try(OwnPosition)
+	if not x or not TrackEnabled() then return end
 	local now = VerNow()
 	local moved = not lastSentPos or lastSentPos.map ~= mapID
 		or math.abs(x - lastSentPos.x) > 0.02 or math.abs(y - lastSentPos.y) > 0.02
@@ -1362,7 +1379,7 @@ local function TrackCommand(arg)
 end
 
 local function RecordTracked(sender, mapID, x, y, src, cls, lvl)
-	if not OM.HasGuildAccess() then return end
+	if not OM.HasGuildAccess() or not ValidTrackPosition(mapID, x, y) then return end
 	local key = SweepKey(sender)
 	if not key then return end
 	-- Forever can echo our own position as First-Realm or First Surname.
@@ -1397,7 +1414,7 @@ end
 -- OneForAll MapGuild wire format (their prefix, our code): P = position
 -- (x/y are 0..10000), I = inside an instance, X = gone/stopped.
 local function OnOFAPosition(msg, sender)
-	if type(msg) ~= "string" then return end
+	if not OM.HasGuildAccess() or type(msg) ~= "string" then return end
 	local kind = msg:sub(1, 1)
 	local rest = msg:sub(3)
 	if kind == "X" then
@@ -1420,7 +1437,7 @@ end
 
 -- OpenMap wire format: L1 = sharing (map, x, y 0..1, class, level), L0 = stopped.
 local function OnOpenMapPosition(msg, sender)
-	if type(msg) ~= "string" then return end
+	if not OM.HasGuildAccess() or type(msg) ~= "string" then return end
 	if msg:sub(1, 2) == "L0" then
 		local key = SweepKey(sender)
 		if key then tracked[key] = nil trackDirty = true end
@@ -1433,19 +1450,12 @@ local function OnOpenMapPosition(msg, sender)
 end
 
 local TrackPins = { frames = {} }
-local function TrackPinsLib()
-	if type(LibStub) ~= "function" then return nil end
-	local ok, pins = pcall(LibStub, "HereBeDragons-Pins-2.0", true)
-	if not ok or type(pins) ~= "table" then return nil end
-	if type(pins.AddWorldMapIconMap) ~= "function" or type(pins.AddMinimapIconMap) ~= "function"
-		or type(pins.RemoveAllWorldMapIcons) ~= "function" or type(pins.RemoveAllMinimapIcons) ~= "function" then return nil end
-	return pins
-end
 
 local function MakeTrackPin()
 	local function one(size)
 		local f = CreateFrame("Frame", nil, UIParent)
 		f:SetSize(size, size)
+		f:Hide() -- HereBeDragons shows the frame when its point is visible.
 		if f.EnableMouse then pcall(f.EnableMouse, f, true) end
 		local icon = f:CreateTexture(nil, "OVERLAY")
 		icon:SetAllPoints(f)
@@ -1472,10 +1482,10 @@ end
 -- entry expires. The 15s refresh only releases and re-adds the pins when
 -- this changes - a guildmate appeared/moved/gone, a visibility change, or
 -- an expiry coming due - instead of rebuilding every pin every tick.
-local function TrackDrawSig()
+local function TrackDrawSig(gamepad)
 	local ofaOn = OneForAllLoaded()
 	local omOn = AddonLoaded("OpenMap")
-	local keys, parts = {}, {}
+	local keys, parts = {}, { gamepad and "mini" or "both" }
 	local nextExpire = math.huge
 	for k in pairs(tracked) do keys[#keys + 1] = k end
 	table.sort(keys)
@@ -1493,9 +1503,15 @@ local function TrackDrawSig()
 end
 
 local function RefreshTrackPins()
-	local pins = TrackPinsLib()
+	if not OM.HasGuildAccess() then
+		for key in pairs(tracked) do tracked[key] = nil end
+	end
+	-- Share the callable LibStub lookup and gamepad restrictions with KoS.
+	-- These helpers are available even when the KoS board is disabled.
+	local pins = OM.MapPins.Pins()
 	if not pins then return end
-	local sigAt, expireAt = TrackDrawSig()
+	local gamepad = OM.MapPins.GamepadUI()
+	local sigAt, expireAt = TrackDrawSig(gamepad)
 	local nowS = VerNow()
 	if not trackDirty and sigAt == trackDrawnSig and nowS < expireAt then return end
 	trackDirty = false
@@ -1511,7 +1527,7 @@ local function RefreshTrackPins()
 	for key, t in pairs(tracked) do
 		local ttl = t.src == "ofa" and 180 or t.src == "openmap" and 150 or 90
 		local skipDraw = (t.src == "ofa" and OneForAllLoaded()) or (t.src == "openmap" and AddonLoaded("OpenMap"))
-		if now - (t.at or 0) >= ttl or not t.map or not t.x or not t.y or t.x < 0 or t.x > 1 or t.y < 0 or t.y > 1 then
+		if now - (t.at or 0) >= ttl then
 			tracked[key] = nil
 		elseif not skipDraw then
 			idx = idx + 1
@@ -1521,9 +1537,14 @@ local function RefreshTrackPins()
 				TrackPins.frames[idx] = pair
 			end
 			pair.world.entry, pair.mini.entry = t, t
-			pair.world:Show() pair.mini:Show()
-			pcall(pins.AddWorldMapIconMap, pins, TrackPins, pair.world, t.map, t.x, t.y, true)
-			pcall(pins.AddMinimapIconMap, pins, TrackPins, pair.mini, t.map, t.x, t.y, false, false)
+			if not gamepad then
+				local ok, added = pcall(pins.AddWorldMapIconMap, pins, TrackPins, pair.world,
+					t.map, t.x, t.y, OM.MapPins.showFlag)
+				if not ok or added == false then trackDirty = true end
+			end
+			local ok, added = pcall(pins.AddMinimapIconMap, pins, TrackPins, pair.mini,
+				t.map, t.x, t.y, false, false)
+			if not ok or added == false then trackDirty = true end
 		end
 	end
 end

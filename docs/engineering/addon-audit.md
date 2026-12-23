@@ -151,3 +151,7 @@ addon-load drives simulated events and captures warnings, sounds and sends. fore
 ## Raid Guide
 
 `tests/raid-guide.lua` exercises both shortcut handlers, direct and embedded opening, access changes, static browsing, selection, client API failures, hover links, painter coordinates and screenshot cleanup. `tests/test_raid_guide.py` checks source validation, draw geometry, media packets and package inventory. See [Raid Guide](raid-guide.md) for sources, maintenance and outstanding live checks.
+
+## Map regressions in 2.5.1
+
+The Raid Guide suite checks the overview above its opaque panel, texture binding, fallback placement, rejection of stale images and transitions between maps and rooms. The Python suite checks the three raw maps against their source art pixel by pixel. The guild and KoS pin suites load the bundled LibStub and HereBeDragons libraries using `scripts/map-fixture.lua`. Synthetic tests cover position conversion, authorization, retries, expiry, gamepad visibility and automatic updates after board changes. See [repeated map simulations](parity.md#repeated-map-simulations) and [client checks](client.md).
