@@ -85,7 +85,7 @@ function Guide.Pages()
 end
 
 local function Mark(text, single)
-  return single and text .. " ?" or text
+  return single and text:sub(-1) ~= "?" and text .. " ?" or text
 end
 
 local function Shares(a, b)
@@ -193,9 +193,9 @@ local function Toolbar(p, state, width, L)
   end
 end
 
-local function Footer(p, page, x, w, height, L)
+local function Footer(p, page, x, w, height, L, phase)
   local info = L.RG_VERIFIED:format(page.verified, page.build)
-  local scale = Mark(L.RG_SCALE, page.artSingle)
+  local scale = Mark(L.RG_SCALE, page.artSingle or (phase and phase.positionsSingle))
   local y = height-20
   p.add("rect", 2, x, y, w, 1, edge)
   p.text(3, scale, x+8, y, w*0.36-8, 20, 11, muted)
@@ -359,7 +359,7 @@ local function Tactics(p, state, boss, x, w, height, L)
     end
     y = y+h
   end
-  Footer(p, boss, x, w, height, L)
+  Footer(p, boss, x, w, height, L, phase)
 end
 
 local function Map(p, raid, width, height, L)
@@ -388,7 +388,7 @@ local function Map(p, raid, width, height, L)
   end
   for _, door in ipairs(raid.doors) do
     local cx, cy = position(door.at)
-    caption(Mark(door.name, raid.doorsSingle), cx, cy, gold)
+    caption(Mark(door.name, door.single or door.nameSingle or raid.doorsSingle), cx, cy, gold)
   end
   for _, entry in ipairs(raid.entrances) do
     if entry.on then
@@ -404,7 +404,7 @@ local function Map(p, raid, width, height, L)
       p.texture(6, "disc", cx+13, cy-11, 19, 19, gold)
       p.text(7, raid.badges[slug], cx+4, cy-20, 18, 18, 11, "11151C", true, "CENTER")
     end
-    local label = Mark(names[slug] or boss.name, raid.headsSingle and placed)
+    local label = Mark(names[slug] or boss.name, placed and (raid.headsSingle or (raid.headsFlags and raid.headsFlags[slug])))
     if placed then
       local lx, ly = cx, cy+25
       if raid.labels and raid.labels[slug] then lx, ly = position(raid.labels[slug]) end
@@ -443,20 +443,22 @@ local function Details(p, raid, x, w, height, L)
     if name ~= entry.zone then name = name .. " · " .. entry.zone end
     if entry.at then name = name .. " " .. table.concat(entry.at, ", ") end
     row(Mark(name .. " › " .. entry.leads, entry.single), white, true, entry.mapID and entry)
-    row(entry.way, muted)
-    if entry.alliance then row("Alliance · " .. entry.alliance, muted) end
-    if entry.horde then row("Horde · " .. entry.horde, muted) end
+    row(Mark(entry.way, entry.waySingle), muted)
+    if entry.alliance then row(Mark("Alliance · " .. entry.alliance, entry.allianceSingle), muted) end
+    if entry.horde then row(Mark("Horde · " .. entry.horde, entry.hordeSingle), muted) end
   end
   title(Mark(L.RG_ORDER, raid.sectionsSingle))
   local orderNames = { any = L.RG_ANY, listed = L.RG_LISTED, optional = L.RG_OPTIONAL }
   for _, section in ipairs(raid.sections) do
-    if section.gate then row(section.gate, gold, true) end
+    if section.gate then row(Mark(section.gate, section.gateSingle), gold, true) end
     local order = orderNames[section.order] or section.order
-    row(section.name .. " · " .. order, white, true)
-    if section.note then row(section.note, muted) end
+    row(Mark(section.name .. " · " .. order, section.single or section.orderSingle), white, true)
+    if section.note then row(Mark(section.note, section.noteSingle), muted) end
   end
   title(Mark(L.RG_BRING, raid.bringSingle))
-  for _, item in ipairs(raid.bring) do row(item, white) end
+  for i, item in ipairs(raid.bring) do
+    row(Mark(item, raid.bringFlags and raid.bringFlags[tostring(i-1)]), white)
+  end
   local step = math.min(28, (height-60)/(#rows+1.5))
   local y = 34
   for _, item in ipairs(rows) do

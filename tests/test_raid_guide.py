@@ -124,6 +124,17 @@ class Inputs(unittest.TestCase):
             self.assertFalse({"src", "do"} & line.keys())
             self.assertFalse({"sources", "evidence", "abilities", "open"} & result.keys())
 
+    def test_raid_claims(self):
+        raid = deepcopy(self.raids["hyjal-summit"])
+        group = [next(iter(raid["sources"]))]
+        raid["evidence"].update({"doors.0": group, "heads.bandalar": group,
+                                 "sections.0.order": group, "bring.0": group})
+        result = build.runtime(raid)
+        self.assertTrue(result["doors"][0]["single"])
+        self.assertTrue(result["headsFlags"]["bandalar"])
+        self.assertTrue(result["sections"][0]["orderSingle"])
+        self.assertTrue(result["bringFlags"]["0"])
+
     def test_phases_and_roles(self):
         phase = self.onyxia["phases"][0]
         self.reject(self.onyxia, phases=[], summary="x" * 91, **{

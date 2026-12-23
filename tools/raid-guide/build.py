@@ -81,15 +81,25 @@ def runtime(data):
 
     result = clean(data)
     for path, keys in data["evidence"].items():
-        if single(keys) or not keys:
-            node = result
-            parts = path.split(".")
-            for part in parts[:-1]:
-                node = node[int(part)] if isinstance(node, list) else node.get(part)
-                if not isinstance(node, (dict, list)):
-                    break
-            if isinstance(node, dict):
-                node[parts[-1] + ("Single" if keys else "Unknown")] = True
+        if keys and not single(keys):
+            continue
+        parts = path.split(".")
+        if parts[0] == "abilities":
+            continue  # review-only inventory, omitted from the shipped tree
+        if parts[0] in ("heads", "bring") and len(parts) == 2:
+            # Scalar entries and coordinate arrays cannot hold their own flags.
+            if keys:
+                result.setdefault(parts[0] + "Flags", {})[parts[1]] = True
+            continue
+        node = result
+        for part in parts[:-1]:
+            node = node[int(part)] if isinstance(node, list) else node.get(part)
+            if not isinstance(node, (dict, list)):
+                break
+        if isinstance(node, dict):
+            node[parts[-1] + ("Single" if keys else "Unknown")] = True
+        elif isinstance(node, list) and isinstance(node[int(parts[-1])], dict):
+            node[int(parts[-1])]["single" if keys else "unknown"] = True
     return result
 
 
