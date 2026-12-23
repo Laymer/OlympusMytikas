@@ -1,0 +1,218 @@
+{
+  "id": "gharalis-the-abyssal",
+  "art": "gharalis-the-abyssal",
+  "name": "Gharalis the Abyssal",
+  "aliases": ["Gharalis"],
+  "raid": "hyjal-summit",
+  "encounterID": 3345,
+  "initials": "GA",
+  "npcs": [
+    {"id": 250075, "name": "Gharalis the Abyssal"},
+    {"id": 254472, "name": "Kathris"}
+  ],
+  "verified": "2026-12-23",
+  "build": 71619,
+  "summary": "Send 3 swimmers for lake pearls together. Break the body, then burn Kathris to 40%.",
+  "phases": [
+    {
+      "name": "Body",
+      "when": "pull or revival",
+      "kills": "Boiling Scream makes the lake lethal. Stay out until bubbles stop.",
+      "boss": {"at": [0.48, 0.27], "facing": 0},
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.48, 0.15]},
+        {"role": "tank", "tag": "OT", "at": [0.59, 0.18]},
+        {"role": "melee", "tag": "M", "at": [0.37, 0.29]},
+        {"role": "melee", "tag": "M", "at": [0.58, 0.32]},
+        {"role": "ranged", "tag": "R", "at": [0.29, 0.41]},
+        {"role": "ranged", "tag": "R", "at": [0.56, 0.64]},
+        {"role": "healer", "tag": "H", "at": [0.69, 0.44]},
+        {"role": "healer", "tag": "H", "at": [0.39, 0.57]}
+      ],
+      "zones": [
+        {"n": 1, "kind": "go", "shape": "ring", "at": [0.18, 0.18], "r": 0.049, "labelAt": [0.18, 0.18]},
+        {"n": 1, "kind": "go", "shape": "ring", "at": [0.82, 0.18], "r": 0.049, "labelAt": [0.82, 0.18]},
+        {"n": 1, "kind": "go", "shape": "ring", "at": [0.82, 0.82], "r": 0.049, "labelAt": [0.82, 0.82]},
+        {"n": 1, "kind": "go", "shape": "ring", "at": [0.18, 0.82], "r": 0.049, "labelAt": [0.18, 0.82]},
+        {"n": 2, "kind": "danger", "shape": "circle", "at": [0.215, 0.53], "r": 0.074, "labelAt": [0.215, 0.53]},
+        {"n": 2, "kind": "danger", "shape": "circle", "at": [0.3, 0.66], "r": 0.074, "labelAt": [0.3, 0.66]},
+        {"n": 3, "kind": "go", "shape": "circle", "at": [0.07, 0.4], "r": 0.05, "labelAt": [0.07, 0.4]},
+        {"n": 3, "kind": "go", "shape": "circle", "at": [0.94, 0.45], "r": 0.05, "labelAt": [0.94, 0.45]},
+        {"n": 3, "kind": "go", "shape": "circle", "at": [0.48, 0.94], "r": 0.05, "labelAt": [0.48, 0.94]},
+        {"n": 4, "kind": "go", "shape": "circle", "at": [0.5, 0.5], "r": 0.065, "labelAt": [0.5, 0.5]}
+      ],
+      "moves": [
+        {"role": "all", "from": [0.25, 0.4], "to": [0.12, 0.4], "n": 3},
+        {"role": "all", "from": [0.75, 0.45], "to": [0.89, 0.45], "n": 3},
+        {"role": "all", "from": [0.48, 0.72], "to": [0.48, 0.89], "n": 3},
+        {"role": "tank", "from": [0.49, 0.33], "to": [0.5, 0.445], "n": 4}
+      ],
+      "lines": [
+        {"role": "all", "when": "Before pull", "do": "lure fish away, fill 3 empty stands within 1 min.", "n": [1], "src": ["umbral", "talents"]},
+        {"role": "all", "when": "Rotting Spit", "do": "spread, dodge globs and leave purple pools.", "n": [2], "src": ["dbm", "method", "umbral", "kill"]},
+        {"role": "all", "when": "Reeking Miasma", "do": "spread over 8 yd, dip in calm water and exit.", "n": [3], "src": ["pullplan", "umbral"]},
+        {"role": "tank", "do": "Hold him by the water and move along the rim as pools land.", "n": [2], "src": ["method", "room", "kill"]},
+        {"role": "tank", "when": "Vicious Bite or Miasma on tank", "do": "other tank taunts.", "src": ["method", "umbral", "talents"]},
+        {"role": "tank", "when": "Body falls", "do": "rush to the center to pick up Kathris.", "n": [4], "src": ["umbral", "kill"]},
+        {"role": "melee", "do": "Wait for the tank, then spread along his sides.", "src": ["room", "kill"]},
+        {"role": "ranged", "do": "Spread inland and keep paths to the water clear.", "n": [3], "src": ["method", "room"]},
+        {"role": "healer", "when": "Boiling Scream", "do": "top up first, then heal through the raid bleed.", "src": ["talents", "method", "dbm"]},
+        {"role": "healer", "do": "Cover the bitten tank and Miasma runners.", "n": [3], "src": ["method", "pullplan", "umbral"]}
+      ]
+    },
+    {
+      "name": "Ghost",
+      "when": "body falls",
+      "kills": "Loose Kathris kills healers. Bleeds keep ticking during the stun.",
+      "boss": {"npc": 254472, "at": [0.5, 0.5], "facing": 0, "label": "Kathris"},
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.5, 0.38]},
+        {"role": "tank", "tag": "OT", "at": [0.62, 0.39]},
+        {"role": "melee", "tag": "M", "at": [0.4, 0.53]},
+        {"role": "melee", "tag": "M", "at": [0.6, 0.53]},
+        {"role": "ranged", "tag": "R", "at": [0.29, 0.36]},
+        {"role": "ranged", "tag": "R", "at": [0.59, 0.73]},
+        {"role": "healer", "tag": "H", "at": [0.73, 0.48]},
+        {"role": "healer", "tag": "H", "at": [0.43, 0.7]}
+      ],
+      "zones": [
+        {"n": 2, "kind": "danger", "shape": "circle", "at": [0.215, 0.53], "r": 0.074, "labelAt": [0.215, 0.53]},
+        {"n": 2, "kind": "danger", "shape": "circle", "at": [0.3, 0.66], "r": 0.074, "labelAt": [0.3, 0.66]},
+        {"n": 3, "kind": "go", "shape": "circle", "at": [0.94, 0.45], "r": 0.05, "labelAt": [0.94, 0.45]},
+        {"n": 4, "kind": "go", "shape": "circle", "at": [0.5, 0.5], "r": 0.09, "labelAt": [0.433, 0.44]},
+        {"n": 5, "kind": "go", "shape": "ring", "at": [0.48, 0.27], "r": 0.072, "labelAt": [0.48, 0.27]}
+      ],
+      "lines": [
+        {"role": "all", "when": "Kathris appears", "do": "focus her in the center for up to 30 sec.", "n": [4], "src": ["umbral", "room", "kill"]},
+        {"role": "all", "when": "Miasma still on you", "do": "split, dip in calm water and return.", "n": [3], "src": ["umbral", "dbm", "method"]},
+        {"role": "all", "when": "Unstable Possession", "do": "burn the body again, then finish her.", "n": [5], "src": ["dbm", "method", "kill", "umbral"]},
+        {"role": "tank", "when": "Ghost rises", "do": "taunt her at once in the center.", "n": [4], "src": ["umbral", "room", "kill"]},
+        {"role": "tank", "when": "Gharalis revives", "do": "grab him by the water and brace for hits.", "n": [5], "src": ["method", "room", "kill", "possession"]},
+        {"role": "melee", "do": "Skirt old Spit pools and use cooldowns on Kathris.", "n": [2, 4], "src": ["kill", "method", "talents"]},
+        {"role": "ranged", "do": "Stay out of pools and burst Kathris down to 40%.", "n": [2, 4], "src": ["method", "kill", "talents"]},
+        {"role": "healer", "do": "Heal her tank and keep covering the bleeds.", "src": ["umbral", "talents"]},
+        {"role": "healer", "when": "Before 40%", "do": "top everyone for the 8 sec Piercing Wail stun.", "src": ["talents", "wail", "pullplan"]}
+      ]
+    }
+  ],
+  "abilities": {
+    "Pearls of Elune": "Send three swimmers together while someone draws the fish away. Fill all empty stands within about a minute of pickup.",
+    "Rotting Spit": "Spread before impact, step away from the acid and keep access to the water. Move the body around the edge if pools crowd melee. Pools can outlast the body.",
+    "Reeking Miasma": "Three carriers separate by over eight yards, wash in still water and return immediately. The other tank taunts if the active tank needs to wash.",
+    "Boiling Scream": "Prepare group healing for each cast and cover the continuing raid bleed.",
+    "Boiling Water": "Stay on stone at each Scream until the bubbling stops, even with Miasma.",
+    "Vicious Bite": "Trade tanks when the bite lands and continue healing the bleeding tank.",
+    "Kathris": "When the body drops, a tank grabs the ghost in the middle. Everyone focuses damage on her during each short appearance until she flees at 40%.",
+    "Unstable Possession": "If she returns to the body, pick up Gharalis again. He deals and takes more damage. Kathris keeps the damage she already took.",
+    "Piercing Wail": "Heal up before the ghost reaches 40%. The raid cannot heal during the stun."
+  },
+  "sources": {
+    "dbm": {
+      "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/HyjalSummit/GharalistheAbyssal.lua",
+      "read": "2026-12-23", "updated": null, "kind": "pull observations", "independentGroup": "dbm",
+      "locator": "Encounter registration, possession NPC, two pulls, targetability, aura warnings and casts after revival."
+    },
+    "adventure": {
+      "url": "https://github.com/fooxytv/AdventureGuideClassic/blob/50ecf9d7aa15c14d4a6ebca8a7c67fe21d571686/data/Raids/forever/Hyjal_Summit.lua",
+      "read": "2026-12-23", "updated": null, "kind": "roster", "independentGroup": "adventure",
+      "locator": "Gharalis record and adjacent Kathris the Haunted encounter."
+    },
+    "body": {
+      "url": "https://nether.wowhead.com/tooltip/npc/250075?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "Forever NPC", "independentGroup": "game"
+    },
+    "ghost": {
+      "url": "https://nether.wowhead.com/tooltip/npc/254472?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "Forever NPC", "independentGroup": "game"
+    },
+    "hotfix": {
+      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281",
+      "read": "2026-12-23", "updated": "2026-12-18", "kind": "official hotfixes", "independentGroup": "blizzard",
+      "locator": "Hyjal Summit entries on Dec 10, 14, 15 and 16. Reduced Frenzy melee, Scream, Bite and both enemies' damage. Miasma pulses every two seconds."
+    },
+    "wail": {
+      "url": "https://nether.wowhead.com/tooltip/spell/1287735?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "Forever spell", "independentGroup": "game"
+    },
+    "possession": {
+      "url": "https://nether.wowhead.com/tooltip/spell/1287664?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "Forever spell", "independentGroup": "game"
+    },
+    "water": {
+      "url": "https://nether.wowhead.com/tooltip/spell/1328846?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "Forever spell", "independentGroup": "game"
+    },
+    "method": {
+      "url": "https://www.method.gg/wow-forever/raids/hyjal-summit/gharalis-the-abyssal",
+      "read": "2026-12-23", "updated": "2026-12-13", "kind": "encounter guide", "independentGroup": "method",
+      "locator": "Activation, role cards, strategy and overhead positioning image. Earlier than the fish and Miasma changes."
+    },
+    "camp": {
+      "url": "https://wowcampfire.com/raids/hyjal-summit/gharalis-the-abyssal",
+      "read": "2026-12-23", "updated": "2026-12-20", "kind": "encounter guide", "independentGroup": "campfire",
+      "locator": "The fight, abilities and strategy. One pearl on a stand and three in the lake. Cites video 5xYU5VFG_4Q."
+    },
+    "talents": {
+      "url": "https://talentsforever.com/raids/hyjal-summit/gharalis-the-abyssal",
+      "read": "2026-12-23", "updated": "2026-12-19", "kind": "kill analysis", "independentGroup": "forever-logs",
+      "locator": "Abilities, role tactics, pearl FAQ. Shares Umbral Market, GingiTV footage and a Vexillum report with other guides."
+    },
+    "room": {
+      "url": "https://talentsforever.com/raids/hyjal-summit/gharalis-the-abyssal/video",
+      "read": "2026-12-23", "updated": "2026-12-21", "kind": "reconstruction", "independentGroup": "forever-logs",
+      "locator": "Poster, 0:18-1:20 pearls and positioning, 1:25-2:34 water and swaps, 2:39-3:30 center pickup, Wail and revival."
+    },
+    "umbral": {
+      "url": "https://umbralmarket.com/forever/guides/hyjal-summit/gharalis-the-abyssal",
+      "read": "2026-12-23", "updated": "2026-12-23", "kind": "kill analysis", "independentGroup": "forever-logs",
+      "locator": "Dec 22 recheck of 26 kills. Pearl stands, center pickup, cooldown options, remaining bleeds and Miasma, wipe causes."
+    },
+    "pullplan": {
+      "url": "https://pullplan.net/hyjal-summit/gharalis.html",
+      "read": "2026-12-23", "updated": "2026-12-18", "kind": "kill analysis", "independentGroup": "forever-logs",
+      "locator": "Miasma spacing and boiling deaths. Vexillum and La Masonería logs support different numbers of windows."
+    },
+    "map": {
+      "url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/hyjal-summit-satellite-map-wow-forever-1024x732.webp",
+      "read": "2026-12-23", "updated": null, "kind": "satellite map", "independentGroup": "warcraft-tavern",
+      "locator": "Northern lake and ruins only. Insufficient resolution for the stands."
+    },
+    "kill": {
+      "url": "https://www.youtube.com/watch?v=L1VzfUB7zlY",
+      "read": "2026-12-23", "updated": "2026-12-19", "kind": "kill footage", "independentGroup": "kreizo",
+      "locator": "16:18 disk, water and lit stands. 16:38-17:25 edge tank and purple pools. 17:46-18:02 centered ghost with body at rim. 18:25-19:24 revival and movement. 19:44 ghost at 40%, 20:02 corpse."
+    }
+  },
+  "evidence": {
+    "encounterID": ["dbm", "adventure"],
+    "npcs": ["dbm", "adventure", "body", "ghost"],
+    "npcs.1": ["dbm", "ghost"],
+    "summary": ["camp", "umbral", "talents", "kill"],
+    "art": ["method", "room", "kill", "map"],
+    "phases.0.when": ["dbm", "kill", "method"],
+    "phases.0.kills": ["camp", "umbral", "pullplan", "water"],
+    "phases.0.positions": ["method", "kill", "room", "umbral"],
+    "phases.1.when": ["dbm", "method", "kill"],
+    "phases.1.kills": ["umbral", "talents"],
+    "phases.1.positions": ["kill", "umbral", "room"],
+    "abilities.Pearls of Elune": ["camp", "umbral", "talents", "hotfix"],
+    "abilities.Rotting Spit": ["dbm", "method", "kill"],
+    "abilities.Reeking Miasma": ["dbm", "hotfix", "pullplan", "camp"],
+    "abilities.Boiling Scream": ["dbm", "hotfix", "talents", "camp"],
+    "abilities.Boiling Water": ["water", "pullplan", "camp"],
+    "abilities.Vicious Bite": ["dbm", "hotfix", "method", "umbral"],
+    "abilities.Kathris": ["dbm", "kill", "umbral"],
+    "abilities.Unstable Possession": ["possession", "dbm", "pullplan", "kill"],
+    "abilities.Piercing Wail": ["wail", "dbm", "talents", "pullplan"]
+  },
+  "open": [
+    "Method calls for four pickups. Campfire and Umbral distinguish four stands from three empty ones. Check which is filled on arrival. All four stand locations are shown, with no guess at the prefilled one or underwater spawns. Only the guides sharing logs report a timer of about one minute.",
+    "Method and Talents describe lethal fish packs. Dec 14 reduced their melee damage. Distract them anyway to keep carriers moving.",
+    "DBM and Method mention the old 1.5 second Miasma tick. The Dec 16 hotfix supersedes it. The observed brief debuffs may reflect washing. Do not rely on expiration or a fixed boil timer.",
+    "Talents moves the body inward at 10%, Umbral tanks halfway in and Method favors the edge. Kreizo keeps the body near water and picks up the ghost in the center. Use that two-tank approach. Solo tanking is possible according to the log guides.",
+    "Only the shared guide group gives the eight-yard spacing and explicitly describes the healer threat and bleeds in the ghost phase. The Wail tooltip confirms the stun duration.",
+    "The disk has no fixed entrance visible in the reviewed footage. Stand spacing follows Method's overhead, with compass rotation unconfirmed. Facing, pool drops, washes and the body's resting point illustrate one pull. The center pickup is consistent.",
+    "DBM describes killing the banshee to cause revival. Guides and the clear instead show a timed return with health carried forward. Use burst on the ghost to aim for one window. Umbral also offers burst on the revived body for slower groups.",
+    "The ghost is Kathris 254472. Kathris the Haunted 250077 belongs to encounter 3346. No verified display IDs in the Forever tooltips or Zephras records."
+  ]
+}

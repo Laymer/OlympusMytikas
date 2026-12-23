@@ -1,0 +1,199 @@
+{
+  "id": "kathris-the-haunted",
+  "art": "kathris-the-haunted",
+  "name": "Kathris the Haunted",
+  "aliases": ["Kathris"],
+  "raid": "hyjal-summit",
+  "encounterID": 3346,
+  "initials": "KH",
+  "npcs": [{"id": 250077, "name": "Kathris", "displayID": 136184}],
+  "verified": "2026-12-23",
+  "build": 71619,
+  "summary": "Kick Shriek and decurse Tortured Mind. Kill every soul wave, even at 10%.",
+  "phases": [
+    {
+      "name": "Kathris",
+      "when": "Pull and between waves",
+      "kills": "A missed Shriek silences everyone. Uncured curses turn allies hostile.",
+      "boss": {"at": [0.407, 0.407], "facing": 315},
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.31, 0.31]},
+        {"role": "melee", "tag": "M", "at": [0.474, 0.474]},
+        {"role": "ranged", "tag": "R", "at": [0.485, 0.594]},
+        {"role": "healer", "tag": "H", "at": [0.594, 0.485]}
+      ],
+      "zones": [
+        {"n": 1, "kind": "go", "shape": "circle", "at": [0.54, 0.54], "r": 0.121, "labelAt": [0.591, 0.591]}
+      ],
+      "lines": [
+        {"role": "all", "do": "Leave the tank alone in front and group behind Kathris.", "n": [1], "src": ["room", "talents"]},
+        {"role": "all", "when": "Soul Tether", "do": "expect 5, then 8, then 10 Soul Rip marks.", "src": ["method", "umbral", "dbm"]},
+        {"role": "tank", "when": "Pull", "do": "bring her just inside the ring by the entrance.", "src": ["room", "kill", "talents"]},
+        {"role": "tank", "when": "Shrouding Bolt", "do": "take every hit without swapping.", "src": ["talents", "umbral", "tavern", "blizzard"]},
+        {"role": "melee", "when": "Shriek", "do": "take turns interrupting every cast.", "src": ["method", "talents", "umbral", "tavern"]},
+        {"role": "ranged", "when": "Tortured Mind", "do": "mages, remove the curse immediately.", "src": ["method", "talents", "umbral"]},
+        {"role": "healer", "when": "Tortured Mind", "do": "druids, decurse before 12 seconds.", "src": ["method", "talents", "umbral", "curse"]},
+        {"role": "healer", "when": "Haunt", "do": "use a raid cooldown and heal through the pulses.", "src": ["talents", "room"]},
+        {"role": "healer", "when": "Before Shrouding Bolt", "do": "top up the tank.", "src": ["umbral"]}
+      ]
+    },
+    {
+      "name": "Soul Tether",
+      "when": "30%, 20%, 10%",
+      "kills": "Souls reaching her or surviving the channel stack Malady on the raid.",
+      "boss": {"at": [0.524, 0.524], "facing": 315},
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.418, 0.418]},
+        {"role": "melee", "tag": "M", "at": [0.312, 0.405]},
+        {"role": "ranged", "tag": "R", "at": [0.293, 0.52]},
+        {"role": "healer", "tag": "H", "at": [0.463, 0.305]}
+      ],
+      "zones": [
+        {"n": 1, "kind": "danger", "shape": "circle", "at": [0.524, 0.524], "r": 0.104, "labelAt": [0.588, 0.588]},
+        {"n": 2, "kind": "go", "shape": "circle", "at": [0.197, 0.421], "r": 0.050, "labelAt": [0.197, 0.421]},
+        {"n": 2, "kind": "go", "shape": "circle", "at": [0.263, 0.263], "r": 0.050, "labelAt": [0.263, 0.263]},
+        {"n": 2, "kind": "go", "shape": "circle", "at": [0.421, 0.197], "r": 0.050, "labelAt": [0.421, 0.197]},
+        {"n": 3, "kind": "adds", "shape": "circle", "at": [0.354, 0.354], "r": 0.075, "labelAt": [0.369, 0.338]}
+      ],
+      "moves": [
+        {"role": "all", "from": [0.285, 0.468], "to": [0.229, 0.444], "n": 2},
+        {"role": "all", "from": [0.486, 0.261], "to": [0.448, 0.225], "n": 2}
+      ],
+      "lines": [
+        {"role": "all", "when": "Cast starts", "do": "clear the center to avoid fear.", "n": [1], "src": ["method", "umbral", "talents", "dbm"]},
+        {"role": "all", "when": "Soul Rip", "do": "spread 8 yards apart on fresh outer floor in 5 sec.", "n": [2], "src": ["talents", "room"]},
+        {"role": "all", "when": "Stun ends", "do": "leave your pool and avoid it all fight.", "n": [2], "src": ["umbral", "talents", "dbm", "kill"]},
+        {"role": "tank", "when": "First two waves end", "do": "take her to a clean part of the ring.", "src": ["talents", "room"]},
+        {"role": "tank", "when": "Last wave ends", "do": "hold her in the center.", "n": [1], "src": ["talents", "kill"]},
+        {"role": "melee", "when": "Souls leave pools", "do": "stun the leaders and cleave them down.", "n": [3], "src": ["umbral", "talents", "method", "tavern"]},
+        {"role": "melee", "when": "Channel ends", "do": "get back to Kathris to kick Shriek.", "src": ["umbral", "talents"]},
+        {"role": "ranged", "when": "Souls spawn", "do": "AoE and finish the ones nearest Kathris first.", "n": [3], "src": ["method", "umbral", "talents"]},
+        {"role": "healer", "when": "Soul Rip bursts", "do": "heal marked players at the edge first.", "n": [2], "src": ["umbral", "talents"]},
+        {"role": "healer", "when": "Channel ends", "do": "be ready for Haunt and Tortured Mind.", "src": ["room", "talents"]}
+      ]
+    }
+  ],
+  "abilities": {
+    "Shrouding Bolt": "One tank holds the boss after the duration and recast change. Keep the tank topped off and others behind her.",
+    "Shriek": "Melee alternate interrupts to prevent raid silence and return in time after each channel.",
+    "Tortured Mind": "Mages and druids remove all five curses before the 12-second mind control.",
+    "Haunt": "Heal the raid through the pulses. Be ready again as each channel ends.",
+    "Soul Tether": "She returns to the middle near 30%, 20% and 10%. Repeat the second diagram, shifting to fresh floor each time.",
+    "Aura of Fear": "Clear the center on cast start. The central danger only applies during the channel.",
+    "Soul Rip": "Five, eight, then ten targets have five seconds to spread outside the stone ring. The three circles show a stretch of floor to spread along, not a head count.",
+    "Fractured Soul": "Avoid overlapping bursts. Healers cover the marked group during the stun.",
+    "Shadow Vent": "Leave the lasting puddle when the stun wears off. Let souls walk out before engaging in melee.",
+    "Fragmented Soul": "Ranged switch as soon as the adds appear. Stun and cleave the leaders outside the pools.",
+    "Malady": "Kill every wave before souls reach Kathris or the channel ends. Arrival and timeout are both dangerous.",
+    "Soul Vigor": "Permanent Shadow damage increase each time she rips souls. Covered by raid cooldowns on Haunt. No separate dispel or movement."
+  },
+  "sources": {
+    "dbm": {
+      "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/HyjalSummit/KathristheHaunted.lua",
+      "read": "2026-12-23", "updated": null, "kind": "pull observations", "independentGroup": "dbm",
+      "locator": "Seven pulls. ID block, Soul Rip counts and delays, early Malady casts and aura warnings."
+    },
+    "adventure": {
+      "url": "https://github.com/fooxytv/AdventureGuideClassic/blob/50ecf9d7aa15c14d4a6ebca8a7c67fe21d571686/data/Raids/forever/Hyjal_Summit.lua",
+      "read": "2026-12-23", "updated": null, "kind": "roster", "independentGroup": "adventure-guide",
+      "locator": "Kathris the Haunted NPC list."
+    },
+    "blizzard": {
+      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281",
+      "read": "2026-12-23", "updated": "2026-12-18", "kind": "hotfixes", "independentGroup": "blizzard",
+      "locator": "Hyjal Summit, Kathris on December 15 and 16. Fragmented Soul health, Bolt duration and recast, curse targets and other recasts."
+    },
+    "method": {
+      "url": "https://www.method.gg/wow-forever/raids/hyjal-summit/kathris-the-haunted",
+      "read": "2026-12-23", "updated": "2026-12-12", "kind": "guide", "independentGroup": "method",
+      "locator": "Jurdi, Quick Strats by role and Mechanics & Strategy. Predates both soul reductions."
+    },
+    "talents": {
+      "url": "https://talentsforever.com/raids/hyjal-summit/kathris-the-haunted",
+      "read": "2026-12-23", "updated": "2026-12-19", "kind": "guide", "independentGroup": "shared-logs",
+      "locator": "Role instructions and death analysis from December 17 to 19. Sources include Umbral Market, Warcraft Tavern and report GxCpwQB94D8jnatZ."
+    },
+    "room": {
+      "url": "https://talentsforever.com/raids/hyjal-summit/kathris-the-haunted/video",
+      "read": "2026-12-23", "updated": "2026-12-21", "kind": "reconstruction", "independentGroup": "shared-logs",
+      "locator": "Poster, 0:34 to 1:22 for positions and Bolt, 2:07 to 3:50 for marked players, stuns and the final wave."
+    },
+    "umbral": {
+      "url": "https://umbralmarket.com/forever/guides/hyjal-summit/kathris-the-haunted",
+      "read": "2026-12-23", "updated": "2026-12-23", "kind": "guide", "independentGroup": "shared-logs",
+      "locator": "December 22 review, step by step, role notes, abilities and corrections. Shares Vexillum report GxCpwQB94D8jnatZ with Talents."
+    },
+    "tavern": {
+      "url": "https://www.warcrafttavern.com/forever/guides/kathris-the-haunted/",
+      "read": "2026-12-23", "updated": null, "kind": "guide", "independentGroup": "shared-logs",
+      "locator": "Luxrah, Group Composition and Abilities & Strategy. Ring pull, puddle exit, Malady on arrival or channel end."
+    },
+    "map": {
+      "url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/hyjal-summit-satellite-map-wow-forever-1024x732.webp",
+      "read": "2026-12-23", "updated": null, "kind": "satellite map", "independentGroup": "warcraft-tavern",
+      "locator": "Detached lower right chamber. Northwest approach, concentric floor, southern and northeastern piles at the rim."
+    },
+    "kill": {
+      "url": "https://www.youtube.com/watch?v=L1VzfUB7zlY&t=1214s",
+      "read": "2026-12-23", "updated": "2026-12-19", "kind": "kill footage", "independentGroup": "kreizo",
+      "locator": "20:16 to 21:00 outer ring pull, 21:20 to 22:20 Tethers and pools, 22:50 to 23:51 last wave and central finish."
+    },
+    "curse": {
+      "url": "https://nether.wowhead.com/tooltip/spell/1289435?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "spell tooltip", "independentGroup": "wowhead",
+      "locator": "Tortured Mind buff, curse type and duration."
+    },
+    "vigor": {
+      "url": "https://nether.wowhead.com/tooltip/spell/1270187?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "spell tooltip", "independentGroup": "wowhead",
+      "locator": "Shadow damage increase per stack."
+    },
+    "npc": {
+      "url": "https://nether.wowhead.com/tooltip/npc/250077?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "NPC tooltip", "independentGroup": "wowhead",
+      "locator": "Kathris, Undead, zone 16597."
+    },
+    "hyjal": {
+      "url": "https://hyjal.cc/dungeons/hyjal-summit",
+      "read": "2026-12-23", "updated": null, "kind": "roster", "independentGroup": "hyjal",
+      "locator": "bossDetails pairs entry 250077 with portrait 136184.webp."
+    },
+    "display": {
+      "url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=1.60.1.71619&filter[ID]=136184",
+      "read": "2026-12-23", "updated": null, "kind": "client data", "independentGroup": "client",
+      "locator": "Display 136184 links model 16375 and textures 1252066 and 1252103."
+    },
+    "model": {
+      "url": "https://wago.tools/db2/CreatureModelData/csv?build=1.60.1.71619&filter[ID]=16375",
+      "read": "2026-12-23", "updated": null, "kind": "client data", "independentGroup": "client",
+      "locator": "Model 16375 uses file 1252028."
+    },
+    "listfile": {
+      "url": "https://github.com/wowdev/wow-listfile/releases/latest/download/community-listfile.csv",
+      "read": "2026-12-23", "updated": null, "kind": "file index", "independentGroup": "client",
+      "locator": "File 1252028 is banshee2.m2, and 1252066 and 1252103 are its white textures."
+    }
+  },
+  "evidence": {
+    "summary": ["method", "talents", "umbral", "blizzard"],
+    "art": ["map", "kill", "room"],
+    "npcs": ["dbm", "adventure", "npc", "hyjal"],
+    "npcs.0.displayID": ["hyjal", "display", "model", "listfile", "kill"],
+    "encounterID": ["dbm"],
+    "phases.0.when": ["dbm", "method", "kill"],
+    "phases.0.kills": ["method", "talents", "umbral", "curse"],
+    "phases.0.positions": ["room", "kill", "tavern"],
+    "phases.1.when": ["dbm", "method", "umbral", "kill"],
+    "phases.1.kills": ["dbm", "tavern", "talents", "umbral"],
+    "phases.1.positions": ["room", "kill", "method", "umbral"],
+    "abilities.Soul Vigor": ["method", "talents", "vigor"]
+  },
+  "open": [
+    "The roster and white banshee model support display 136184. Verify the portrait in the client. The Gharalis possession uses a separate entry, 254472.",
+    "Only the satellite view fixes the entrance bearing and exact rim layout. The ring and perimeter features are schematic. The first drop sector is an example, and each new wave needs unused floor. Facing follows the tank, with no directional attack inferred during Tether.",
+    "Method's mandatory swap, seven curses and 25-second Bolt debuff predate December 16. Blizzard shortened Bolt to 15 seconds and delayed its next cast. Both later log guides recommend one tank and five curse targets.",
+    "Umbral prefers a central tank. Talents and Warcraft Tavern support a ring pull, seen in Kreizo's opening and chosen for a shorter run. Kreizo sometimes stays central later. After the final Tether the tank keeps her central.",
+    "DBM saw health thresholds vary slightly. React to the cast and actual Soul Rip marks. The five seconds start at the mark. Talents recommends eight yards between targets, beyond Umbral's six-yard splash estimate. Exact fear range remains uncertain.",
+    "Blizzard reduced soul health by 20% on December 15 and by 80% on December 16. Ignore early health estimates. Stuns are supported across guides, unlike Warcraft Tavern's slow advice. Both later guides permit a fast final burn but support killing all ten. DBM saw Malady before channel end, so the channel timer alone is unsafe."
+  ]
+}
