@@ -33,7 +33,7 @@
       "name": "The Wild King"
     }
   ],
-  "summary": "Beasts shift in random order. Spirits start at 65%. Wild Form combines all three.",
+  "summary": "Beasts shift in random order. Spirits start at 65%. Webs and leaps stop in Wild Form.",
   "phases": [
     {
       "name": "Pull",
@@ -1107,9 +1107,10 @@
         },
         {
           "role": "healer",
-          "do": "top the raid and prepare for Screech.",
+          "do": "top the raid and drop Tremor before Screech.",
           "when": "Wild Form cast",
           "src": [
+            "method",
             "mmo",
             "umbral"
           ]

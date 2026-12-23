@@ -38,10 +38,10 @@
         {"role": "all", "when": "Unstable Dream", "do": "return after knockback and cast freely.", "n": [1, 2, 3], "src": ["talents", "umbral", "kill"]},
         {"role": "all", "when": "10s Dreamless Waking", "do": "finish Brambles then burst Nythus.", "src": ["method", "umbral", "talents"]},
         {"role": "tank", "when": "After each Breath of Decay", "do": "trade spots and taunt from south.", "n": [1, 2], "src": ["method", "talents", "umbral", "outpost"]},
-        {"role": "tank", "do": "Taunt after knockback or if Brambles trap the active tank.", "n": [2], "src": ["talents", "umbral"]},
+        {"role": "tank", "do": "Active tank taunts after knockback and swaps out if trapped.", "n": [2], "src": ["talents", "umbral", "classic"]},
         {"role": "melee", "when": "Brambles", "do": "cleave the stack free before hitting Nythus.", "n": [1], "src": ["method", "umbral", "kill"]},
         {"role": "ranged", "when": "B1 and B2", "do": "bait Lightning farthest out, 13 yd from everyone.", "n": [3], "src": ["method", "talents", "umbral"]},
-        {"role": "ranged", "when": "Brambles", "do": "from the stack, shoot the tank and baits free.", "n": [1, 2, 3], "src": ["umbral", "method", "talents"]},
+        {"role": "ranged", "when": "Brambles", "do": "stacked ranged free the tank and distant baits.", "n": [1, 2, 3], "src": ["umbral"]},
         {"role": "healer", "do": "Heal the raid through Agony and top off the Lightning baits.", "n": [1, 3], "src": ["method", "umbral", "talents"]},
         {"role": "healer", "when": "Brambles", "do": "heal all five immediately, tank first.", "n": [1, 2, 3], "src": ["umbral"]}
       ]
@@ -53,7 +53,7 @@
     "Crushing Brambles": "At each wave, cleave the stack, shoot outlying roots and heal trapped players immediately. Take over for a trapped tank.",
     "Crushing Embrace": "Destroy every Bramble before its 25-second cast completes or its victim dies. Stuns no longer work.",
     "Rootbound Agony": "Keep raid healing up throughout the fight.",
-    "Unstable Dream": "At full mana expect a knockback. Return to formation and taunt on landing. Use the extra mana regeneration to cover increased incoming damage.",
+    "Unstable Dream": "At full mana expect a knockback. Return to formation. The active tank taunts on landing. Use the extra mana regeneration to cover increased incoming damage.",
     "Dreamless Waking": "When the Dream ends Nythus is stunned and takes double damage for ten seconds. Clear the overlapping Brambles first, then use damage cooldowns.",
     "Anguished Outburst": "Reported when the tank is out of reach. Covered by recovering threat and position immediately and keeping raid heals going.",
     "Emerald Stasis": "No verified player assignment or trigger.",
@@ -125,6 +125,11 @@
       "read": "2026-12-23", "updated": "2026-12-23", "kind": "guide", "independentGroup": "shared-logs",
       "locator": "December 22 review of 26 kills and 14 wipes. By role, timeline, December 22 corrections."
     },
+    "classic": {
+      "url": "https://classicwowforever.com/boss-guides/nythus-the-dreambound/",
+      "read": "2026-12-23", "updated": "2026-12-23", "kind": "guide", "independentGroup": "shared-logs",
+      "locator": "Strategy by role, main tank and off-tank during Dream and waking, ranged and Lightning soaker"
+    },
     "outpost": {
       "url": "https://www.wofwforever.com/en/guides/wow-forever-hyjal-summit-boss-guide/",
       "read": "2026-12-23", "updated": "2026-12-20", "kind": "guide", "independentGroup": "method",
@@ -154,7 +159,7 @@
     "abilities.Emerald Lightning": ["method", "talents", "umbral", "plan"],
     "abilities.Crushing Brambles": ["hotfix", "method", "talents", "umbral", "kill"],
     "abilities.Crushing Embrace": ["hotfix", "talents", "conquest", "umbral"],
-    "abilities.Unstable Dream": ["method", "talents", "umbral", "kill"],
+    "abilities.Unstable Dream": ["method", "talents", "umbral", "kill", "classic"],
     "abilities.Dreamless Waking": ["method", "umbral", "talents"],
     "abilities.Rootbound Agony": ["method", "talents", "umbral"],
     "abilities.Anguished Outburst": ["umbral", "talents"],
@@ -162,7 +167,8 @@
     "abilities.Marked for Detonation": ["talents"]
   },
   "open": [
-    "DBM has no pull observations. Talents and Umbral share earlier sources and potentially overlapping logs, so they count together. Only this group supports the emergency taunts and only Umbral explicitly prioritizes healing a trapped tank.",
+    "DBM has no pull observations. Talents and Umbral share earlier sources and potentially overlapping logs. Treat Classic with the same group because its underlying kills are unspecified. Only this group supports the emergency taunts. Only Umbral explicitly assigns both distant rescues to stacked ranged and prioritizes healing a trapped tank.",
+    "Classic assigns the landing taunt to whoever holds Nythus, with the other tank ready to recover him. Talents and Umbral call for immediate threat recovery without naming a fixed tank. Use the current assignment after the latest breath. Classic places the boss at the north edge. Keep the west lip from Talents, consistent with the map and west-facing approach.",
     "Conquest recommends two stacks and Method allows one or two. Use one as Outpost and both log reviews advise. With about 18 seconds between breaths and 30 seconds of vulnerability, taking two in a row compounds Nature damage.",
     "Conquest recommends small spread groups. Method, the newer log reviews and Kreizo support a stack away from the active tank with isolated Lightning targets. Two baits provide redundancy. Keep both beyond the 12-yard jump distance. The cone represents the frontal direction, not a measured angle.",
     "The December 17 reversion concerns only the December 16 Bramble damage reduction. Health tuning, stun immunity and the new 25-second Embrace cast remain. Umbral also quotes 28 seconds from capture. The cast bar is the deadline.",
