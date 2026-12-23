@@ -108,7 +108,7 @@
         {"role": "ranged", "do": "Spread out and switch to her shield as soon as it forms.", "src": ["method", "talents"]},
         {"role": "healer", "do": "Dispel Bloom only once clear and cure Dryad poison.", "n": [1, 2], "src": ["tavern", "talents"]},
         {"role": "healer", "do": "Heal Aegis pulses and top the raid before Phasic Rend fades.", "src": ["method", "talents", "tavern"]},
-        {"role": "tank", "when": "Two Phasic Rend stacks", "do": "taunt if free.", "src": ["umbral"]}
+        {"role": "tank", "when": "Two Phasic Rend stacks", "do": "the free tank taunts Astraea.", "src": ["umbral"]}
       ]
     }
   ],
@@ -120,7 +120,7 @@
     "Fel Kindling": "Everyone spreads, healers remove all five magic debuffs.",
     "Metamorphosis": "Healers cover the demon window and tank taunts at its end.",
     "Chaotic Attack": "Keep 10 yards between players to isolate splash.",
-    "Boulder Toss": "On the turn everyone steps across the line of travel.",
+    "Boulder Toss": "When Basaltus turns, step sideways out of the boulder's path.",
     "Curse of the Mountain": "Mages and druids remove the curse immediately to prevent roots during Toss.",
     "Avalanche Wave": "Healers fill health bars before the launch.",
     "Poison Spear": "Healers cure the Dryad's poison as melee cleave her.",
@@ -166,12 +166,18 @@
     "npcs.2.id": ["astraea", "aTooltip", "dbm"],
     "phases.0.when": ["dbm", "method", "kill"],
     "phases.0.kills": ["method", "talents", "tavern"],
+    "phases.0.boss.at": ["room"],
+    "phases.0.others.0.at": ["room"],
     "phases.0.positions": ["room", "method", "tavern", "kill"],
     "phases.1.when": ["dbm", "method", "kill"],
     "phases.1.kills": ["method", "room"],
+    "phases.1.boss.at": ["room"],
+    "phases.1.others.0.at": ["room"],
     "phases.1.positions": ["room", "method", "umbral", "dbm", "kill"],
     "phases.2.when": ["dbm", "method", "kill"],
     "phases.2.kills": ["umbral", "method", "tavern"],
+    "phases.2.boss.at": ["room"],
+    "phases.2.others.0.at": ["room"],
     "phases.2.positions": ["room", "method", "umbral", "kill"],
     "abilities.Crush Armor": ["talents"],
     "abilities.Slow Poison": ["dbm", "room", "umbral"]
@@ -184,6 +190,6 @@
     "Umbral says Curse starts on the tank before rooting nearby players. Method and Tavern describe an individual root. Purge the curse immediately in either case. Only Umbral explicitly reports double boulder hits. Ranged spacing for the boulder follows the Talents reconstruction.",
     "Phasic Rend swaps differ. Talents recommends one stack, Umbral two, Method often none. Use the later Umbral advice if the second tank is free. Heal for expiration.",
     "Method, Talents and Tavern report an explosion on Bloom dispel. Umbral says dispel passes it to another player. Each carrier must clear the group first. Only Umbral recommends offensive dispel or Shield Slam to stop missiles. Focus on breaking the shield. Pool origin is disputed, so avoid all purple pools.",
-    "Archers first, a healing cooldown for demon form and pre-healing Avalanche Wave have only one independent group of explicit support. No distinct action verified for Crush Armor."
+    "Method confirms waiting for the tank to establish threat on adds. Only Talents explicitly prioritizes Archers. A healing cooldown for demon form and pre-healing Avalanche Wave also have only one independent source group. No distinct action verified for Crush Armor."
   ]
 }
