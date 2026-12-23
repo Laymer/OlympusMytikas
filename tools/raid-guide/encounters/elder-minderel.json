@@ -1,0 +1,236 @@
+{
+  "id": "elder-minderel",
+  "art": "elder-minderel",
+  "name": "Elder Minderel",
+  "aliases": ["The Restoration of Ala'ro"],
+  "initials": "EM",
+  "encounterID": 3342,
+  "raid": "hyjal-summit",
+  "npcs": [
+    {"id": 253861, "name": "Elder Minderel", "displayID": 138023},
+    {"id": 254161, "name": "Huntress Sylandris"},
+    {"id": 254160, "name": "Huntress Aelandra"},
+    {"id": 250073, "name": "Ala'ro"}
+  ],
+  "verified": "2026-12-23",
+  "build": 71619,
+  "summary": "The first heal on Ala'ro pulls. Kill both Huntresses before topping him off.",
+  "phases": [
+    {
+      "name": "Huntresses",
+      "when": "First heal",
+      "kills": "Fighting in Lunar Rage or letting a Claw bear reach its target.",
+      "boss": {"npc": 254161, "label": "Sylandris", "at": [0.69, 0.61], "facing": 180},
+      "others": [
+        {"npc": 254160, "label": "Aelandra", "at": [0.31, 0.61], "facing": 180}
+      ],
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.69, 0.738]},
+        {"role": "tank", "tag": "OT", "at": [0.31, 0.738]},
+        {"role": "melee", "tag": "M", "at": [0.795, 0.61]},
+        {"role": "ranged", "tag": "R", "at": [0.415, 0.375]},
+        {"role": "ranged", "tag": "R", "at": [0.585, 0.375]},
+        {"role": "healer", "tag": "H", "at": [0.50, 0.44]}
+      ],
+      "zones": [
+        {"n": 1, "kind": "danger", "shape": "circle", "at": [0.69, 0.61], "r": 0.17, "labelAt": [0.59, 0.68]},
+        {"n": 1, "kind": "danger", "shape": "circle", "at": [0.31, 0.61], "r": 0.17, "labelAt": [0.41, 0.68]},
+        {"n": 2, "kind": "adds", "shape": "circle", "at": [0.205, 0.29], "r": 0.08},
+        {"n": 2, "kind": "adds", "shape": "circle", "at": [0.78, 0.29], "r": 0.08},
+        {"n": 3, "kind": "adds", "shape": "circle", "at": [0.296, 0.834], "r": 0.041},
+        {"n": 4, "kind": "go", "shape": "circle", "at": [0.5, 0.816], "r": 0.077}
+      ],
+      "moves": [
+        {"role": "melee", "from": [0.619, 0.608], "to": [0.38, 0.608], "n": 1}
+      ],
+      "lines": [
+        {"role": "all", "do": "Spread for Glaives and step off Lucent Beam spots.", "src": ["talents", "room", "kill", "method", "hotfix"]},
+        {"role": "all", "when": "Lunar Rage at 50%", "do": "move past 12 yd until the 15s channel ends.", "n": [1], "src": ["dbm", "rage", "umbral", "talents"]},
+        {"role": "all", "when": "Druid of the Claw", "do": "slow and kill the bear as a hunter kites.", "n": [3], "src": ["room", "umbral"]},
+        {"role": "tank", "do": "MT takes Sylandris, OT Aelandra, one per side.", "n": [1], "src": ["method", "room", "kill"]},
+        {"role": "tank", "do": "Grab Sentinels and reclaim your Huntress after Rage.", "n": [1], "src": ["method", "room"]},
+        {"role": "melee", "do": "Start on Sylandris and swap Huntresses on each Rage.", "n": [1], "src": ["method", "talents", "umbral"]},
+        {"role": "melee", "do": "Finish Sylandris first and cleave Sentinels.", "n": [1], "src": ["method", "talents"]},
+        {"role": "ranged", "when": "Druids of the Talon", "do": "two per side kill them to stop Debilitate.", "n": [2], "src": ["room", "talents", "umbral"]},
+        {"role": "healer", "do": "Split heals between tanks and Ala'ro, keeping him below full.", "n": [4], "src": ["room", "talents", "umbral"]},
+        {"role": "healer", "when": "Both Huntresses and Claw bear dead", "do": "heal Ala'ro to full.", "n": [4], "src": ["umbral", "room"]}
+      ]
+    },
+    {
+      "name": "Minderel",
+      "when": "Ala'ro full",
+      "kills": "Claw bears reach players or Enfeeble expires before a decurse.",
+      "boss": {"at": [0.5, 0.585], "facing": 180},
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.5, 0.724]},
+        {"role": "tank", "tag": "OT", "at": [0.642, 0.644]},
+        {"role": "melee", "tag": "M", "at": [0.5, 0.49]},
+        {"role": "ranged", "tag": "R", "at": [0.417, 0.365]},
+        {"role": "ranged", "tag": "R", "at": [0.585, 0.365]},
+        {"role": "healer", "tag": "H", "at": [0.5, 0.306]}
+      ],
+      "zones": [
+        {"n": 1, "kind": "danger", "shape": "lane", "at": [0.5, 0.74], "r": 0.31, "w": 0.103, "facing": 180, "labelAt": [0.5, 0.843]},
+        {"n": 2, "kind": "adds", "shape": "circle", "at": [0.205, 0.29], "r": 0.08},
+        {"n": 2, "kind": "adds", "shape": "circle", "at": [0.78, 0.29], "r": 0.08},
+        {"n": 3, "kind": "adds", "shape": "circle", "at": [0.296, 0.834], "r": 0.041}
+      ],
+      "moves": [
+        {"role": "tank", "from": [0.536, 0.724], "to": [0.655, 0.724], "n": 1}
+      ],
+      "lines": [
+        {"role": "all", "when": "Cyclone", "do": "step out of his path until the whirlwind returns.", "n": [1], "src": ["dbm", "method", "talents", "umbral"]},
+        {"role": "all", "when": "Druid of the Claw", "do": "slow and kill the bear as a hunter kites.", "n": [3], "src": ["room", "umbral"]},
+        {"role": "all", "when": "Prismatic Affliction", "do": "decurse Enfeeble within 10s.", "src": ["method", "talents", "umbral", "spells"]},
+        {"role": "tank", "do": "Face Minderel away and swap tanks on each Faerie Fire.", "n": [1], "src": ["method", "room", "talents"]},
+        {"role": "tank", "when": "Off tank", "do": "gather Sentinels and incoming Talons on Minderel.", "n": [2], "src": ["method", "umbral"]},
+        {"role": "melee", "do": "Stay behind him and cleave the adds before burning him.", "n": [1, 2], "src": ["method", "umbral", "kill"]},
+        {"role": "ranged", "do": "Spread by the pond and kill Talons as they run in.", "n": [2], "src": ["method", "room", "kill"]},
+        {"role": "ranged", "when": "Crystallize", "do": "burst with Fire while Minderel is frozen.", "src": ["method", "talents", "umbral", "journal"]},
+        {"role": "healer", "when": "Moonfire", "do": "heal through the burn on all targets for 12s.", "src": ["talents", "umbral", "method", "spells"]},
+        {"role": "healer", "when": "After curses", "do": "cure Bloom (poison) and Wither (disease).", "src": ["method", "umbral", "spells"]}
+      ]
+    }
+  ],
+  "abilities": {
+    "Restoration of Ala'ro": "A heal starts combat. Keep the friendly bear alive but below full while the Huntresses and current Claw bear live. Finishing the heal frees Ala'ro and exposes Minderel.",
+    "Thorns Aura": "Summary and phase change cover the shield. Ignore Minderel until then.",
+    "Strength of the Moon": "Separate the Huntresses and cleave down Sentinels. Source of the buff disputed.",
+    "Glaive": "Spread to limit jumps, reduced to two on December 16.",
+    "Lucent Beam": "Step off each marked patch immediately.",
+    "Lunar Rage": "Each Huntress starts her own five-second cast at half health. Even tanks clear the 12-yard pulse area and wait out the channel. Switch to the other Huntress and reclaim after the effect.",
+    "Debilitate": "The ice platform druids drain Ala'ro. Assign a ranged pair per platform, then catch Talons running in during the boss phase. Minderel's own drain is covered by healing Ala'ro.",
+    "Berserk": "Slow and kite each Druid of the Claw while the raid kills it in both phases.",
+    "Blackthorne Sentinel": "Both phases need pickups and cleave to protect healers.",
+    "Cyclone": "Evade both legs of the whirlwind. Tank turns the boss away and sidesteps the cast.",
+    "Prismatic Affliction": "All dispellers help. Remove Enfeeble before it bursts, then Bloom poison and Wither disease.",
+    "Faerie Fire": "Swap the armored target out on every application.",
+    "Moonfire": "Keep healing all targets of this undispellable burn.",
+    "Crystallize": "Use the freeze for burst, especially Fire spells."
+  },
+  "sources": {
+    "dbm": {
+      "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/HyjalSummit/RestorationofAlaro.lua",
+      "read": "2026-12-23", "updated": null, "kind": "pull observations", "independentGroup": "dbm",
+      "locator": "Encounter registration, cast observations and aura warnings. No creature ID registered."
+    },
+    "adventure": {
+      "url": "https://github.com/fooxytv/AdventureGuideClassic/blob/50ecf9d7aa15c14d4a6ebca8a7c67fe21d571686/data/Raids/forever/Hyjal_Summit.lua",
+      "read": "2026-12-23", "updated": null, "kind": "roster", "independentGroup": "adventure",
+      "locator": "Elder Minderel encounter ID and NPC list."
+    },
+    "hotfix": {
+      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281",
+      "read": "2026-12-23", "updated": "2026-12-18", "kind": "official hotfixes", "independentGroup": "blizzard",
+      "locator": "Hyjal Summit, December 10 and 16 health, damage and recast changes, December 17 heal pull. No change on December 18."
+    },
+    "method": {
+      "url": "https://www.method.gg/wow-forever/raids/hyjal-summit/elder-minderel",
+      "read": "2026-12-23", "updated": "2026-12-15", "kind": "boss guide", "independentGroup": "method",
+      "locator": "Jurdi, role cards and both strategy sections with pull and boss placement diagrams viewed facing south."
+    },
+    "talents": {
+      "url": "https://talentsforever.com/raids/hyjal-summit/elder-minderel",
+      "read": "2026-12-23", "updated": "2026-12-19", "kind": "kill analysis", "independentGroup": "forever-logs",
+      "locator": "Roles and abilities. Includes Umbral Market and GingiTV among sources, so counted with Umbral."
+    },
+    "room": {
+      "url": "https://talentsforever.com/raids/hyjal-summit/elder-minderel/video",
+      "read": "2026-12-23", "updated": "2026-12-21", "kind": "reconstruction", "independentGroup": "forever-logs",
+      "locator": "Poster, transcript 0:14-1:42 setup and ice, 1:46-2:37 switches and healing cutoff, 2:45-4:04 boss."
+    },
+    "umbral": {
+      "url": "https://umbralmarket.com/forever/guides/hyjal-summit/elder-minderel",
+      "read": "2026-12-23", "updated": "2026-12-23", "kind": "kill analysis", "independentGroup": "forever-logs",
+      "locator": "December 22 correction and 26 kills. Pull, timing the last heal, tank alternatives, kill priorities and dispels."
+    },
+    "map": {
+      "url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/hyjal-summit-satellite-map-wow-forever-1024x732.webp",
+      "read": "2026-12-23", "updated": null, "kind": "satellite map", "independentGroup": "warcraft-tavern",
+      "locator": "Southwestern snow bowl directly south of the pond with twin ice floes."
+    },
+    "kill": {
+      "url": "https://www.youtube.com/watch?v=L1VzfUB7zlY",
+      "read": "2026-12-23", "updated": "2026-12-19", "kind": "kill footage", "independentGroup": "kreizo",
+      "locator": "Sampled 26:28-31:52. Pond edge pull, Sylandris and beams 26:37-27:07, Talon platforms 27:20 and 27:42-29:10, Claw by shore 27:36 and 29:37, freed bear, Cyclone and converging adds 30:28-31:15."
+    },
+    "figures": {
+      "url": "https://umbralmarket.com/forever/explore/hyjal-summit/bosses.data?v=1796866877",
+      "read": "2026-12-23", "updated": null, "kind": "model index", "independentGroup": "forever-logs",
+      "locator": "Elder Minderel, figures[0].npc."
+    },
+    "model": {
+      "url": "https://umbralmarket.com/forever/explore/_m/v1796866877/meta/npc/138023.json",
+      "read": "2026-12-23", "updated": null, "kind": "model metadata", "independentGroup": "forever-logs",
+      "locator": "_umbral.display 138023 on build 1.60.1.71346."
+    },
+    "elder": {
+      "url": "https://nether.wowhead.com/tooltip/npc/253861?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "NPC tooltip", "independentGroup": "wowhead",
+      "locator": "Minderel at 34, 56.4 in zone 16597."
+    },
+    "sylandris": {
+      "url": "https://nether.wowhead.com/tooltip/npc/254161?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "NPC tooltip", "independentGroup": "wowhead",
+      "locator": "Huntress Sylandris sightings east of Minderel."
+    },
+    "aelandra": {
+      "url": "https://nether.wowhead.com/tooltip/npc/254160?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "NPC tooltip", "independentGroup": "wowhead",
+      "locator": "Huntress Aelandra sightings west of Minderel."
+    },
+    "alaro": {
+      "url": "https://nether.wowhead.com/tooltip/npc/250073?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "NPC tooltip", "independentGroup": "wowhead",
+      "locator": "Ala'ro at 34, 57.1 south of Minderel."
+    },
+    "rage": {
+      "url": "https://nether.wowhead.com/tooltip/spell/1306794?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "spell tooltip", "independentGroup": "wowhead",
+      "locator": "Cast length and damage radius."
+    },
+    "journal": {
+      "url": "https://forever.warcraftdb.com/api/data/node/encounter/355",
+      "read": "2026-12-23", "updated": null, "kind": "encounter database", "independentGroup": "warcraftdb",
+      "locator": "Crystallize and model entries for Minderel and Ala'ro. Only negative placeholders for display info."
+    },
+    "spells": {
+      "url": "https://zephras.com/forever/enUS/npc/253861/",
+      "read": "2026-12-23", "updated": null, "kind": "spell data", "independentGroup": "forever-logs",
+      "locator": "Ability table, including Wither disease slow, Bloom poison and Enfeeble curse. Also uses Warcraft Logs."
+    }
+  },
+  "evidence": {
+    "summary": ["hotfix", "method", "talents", "umbral"],
+    "art": ["map", "kill", "method", "room"],
+    "npcs": ["adventure", "elder", "sylandris", "aelandra", "alaro", "journal"],
+    "npcs.0": ["adventure", "elder", "spells"],
+    "npcs.0.displayID": ["figures", "model"],
+    "npcs.1": ["sylandris"],
+    "npcs.2": ["aelandra"],
+    "npcs.3": ["alaro", "talents"],
+    "encounterID": ["dbm", "adventure"],
+    "aliases": ["dbm", "talents", "umbral"],
+    "phases.0.when": ["hotfix", "room", "umbral"],
+    "phases.0.kills": ["dbm", "method", "talents", "umbral"],
+    "phases.0.positions": ["method", "talents", "room", "kill", "map", "sylandris", "aelandra", "alaro"],
+    "phases.0.moves": ["method", "room"],
+    "phases.0.zones.4": ["method", "kill"],
+    "phases.0.zones.5": ["alaro", "method", "kill"],
+    "phases.1.when": ["dbm", "method", "talents", "umbral"],
+    "phases.1.kills": ["umbral", "method", "talents"],
+    "phases.1.positions": ["method", "talents", "kill", "map"],
+    "phases.1.moves": ["method", "room", "umbral"],
+    "phases.1.zones.3": ["method", "kill"]
+  },
+  "open": [
+    "Minderel display 138023 comes from one model index on 71346, unverified in the live client. Warcraft DB substitutes negative NPC numbers. The huntress IDs rely on Wowhead, while the names and assignments also appear in guides and footage.",
+    "The huntress sides use north up, reversing Method's south-facing diagram. Both rings show potential danger at each separate 50% cast. Pull them apart and dodge outward, then return when the channel ends. Tank facings, exact handoffs, kite path and margins are schematic. The southwest Claw marker shows the observed approach, not a guaranteed spawn.",
+    "Umbral allows either huntress first. Method and Talents start with Sylandris. The huntress switch arrow shows the first switch. Reverse it on the next Rage.",
+    "Strength of the Moon is attributed to the Huntresses by Method and to Sentinels by Umbral. Talents leaves the source unresolved. Thorns ownership and exact immunity also differ. Separate Huntresses, cleave Sentinels and delay hitting Minderel in either case.",
+    "Method offers tank kiting and Umbral chain stuns. Talents advises a hunter and slows without stuns. Use a hunter so both tanks stay available. DBM and later guides support roughly one Claw per minute over Method's 30 seconds. Act on spawns, including in the boss phase.",
+    "Faerie Fire swaps follow Method and Talents to cover the armor loss. Umbral's December 22 review found one tank can hold throughout, so a swap is a strategy choice.",
+    "Method describes Wither as damaging. Zephras and Talents describe a slow. Dispel the disease after more urgent effects. Use cast cues instead of pre-December 16 Cyclone, Beam and Prismatic timers. The Cyclone lane follows the chosen facing and the sidestep can go either way.",
+    "No fixed health threshold for ignoring adds is sufficiently corroborated."
+  ]
+}
