@@ -10,11 +10,11 @@
   "build": 71619,
   "entrances": [
     {
-      "name": "Nordrassil",
+      "name": "Summit gate",
       "zone": "Mount Hyjal",
       "at": [
-        89,
-        32
+        89.8,
+        32.7
       ],
       "mapID": 2482,
       "on": [
@@ -22,12 +22,13 @@
         0.352
       ],
       "leads": "Bandalar",
-      "way": "Winterspring’s Darkwhisper Gorge on foot › Fayran Elthas (FP) 68.6, 44 › NE",
+      "way": "Walk Winterspring’s Darkwhisper Gorge › Fayran Elthas FP 68.6, 44 › road east",
       "src": [
+        "icy",
+        "stacks",
         "nerds",
-        "outpost",
+        "gorge",
         "travel",
-        "dungeon",
         "tavern"
       ]
     }
@@ -39,7 +40,7 @@
       "bosses": [
         "bandalar"
       ],
-      "note": "Look for a Summit Hippogryph to fly back after each wing."
+      "note": "Look for a Summit Hippogryph for the return flight."
     },
     {
       "name": "A · Verdant Labyrinth",
@@ -85,7 +86,7 @@
     }
   ],
   "bring": [
-    "No key, attunement or reputation required.",
+    "No key or attunement required.",
     "Start with 2 tanks. Plan for up to 4 at Council.",
     "Assign dispels and an interrupt rotation before pulling."
   ],
@@ -292,15 +293,15 @@
       "independentGroup": "db2",
       "read": "2026-12-23",
       "updated": null,
-      "locator": "Map.db2 and UiMapAssignment, build 71427, entry 2981"
+      "locator": "Map.db2 and UiMapAssignment, build 71427, entry 2981. File header describes an outdoor point near the entrance."
     },
     "openmap": {
       "url": "https://raw.githubusercontent.com/openmap-world/openmap/main/OpenMap/Data/Forever/Places.lua",
-      "kind": "game data",
-      "independentGroup": "db2",
+      "kind": "map data",
+      "independentGroup": "icy-veins",
       "read": "2026-12-23",
       "updated": null,
-      "locator": "Forever instances, Hyjal Summit on map 2482"
+      "locator": "Forever instances, 2981 on map 2482. The entrance coordinates come from Icy Veins."
     },
     "dbm": {
       "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/HyjalSummit/HyjalSummitTrash.lua",
@@ -517,6 +518,54 @@
       "updated": "2026-12-17",
       "independentGroup": "forever-tavern",
       "locator": "Bandalar setup and Gharalis the Abyssal, descent into a flooded cave and round platform"
+    },
+    "icy": {
+      "url": "https://www.icy-veins.com/wow-forever/hyjal-summit-overview",
+      "kind": "raid guide",
+      "independentGroup": "icy-veins",
+      "read": "2026-12-23",
+      "updated": "2026-12-18",
+      "locator": "Hyjal Summit Attunement and Entrance. Gate waypoint on zone map 2482 at 89.81, 32.68."
+    },
+    "openmapBuild": {
+      "url": "https://raw.githubusercontent.com/openmap-world/openmap/main/tools/map-data/build.py",
+      "kind": "map generator",
+      "independentGroup": "icy-veins",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Forever raid entrance overrides, lines 190–196. Source for the Hyjal pin is Icy Veins."
+    },
+    "stacks": {
+      "url": "https://foreverstacks.com/raids/hyjal-summit/",
+      "kind": "raid guide",
+      "independentGroup": "foreverstacks",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Entrances. Hyjal Summit gate at 89.8, 32.7 marked checked on the Forever map. Summit road east from the shared flight point. First visit through Darkwhisper Gorge."
+    },
+    "gorge": {
+      "url": "https://mmonerds.com/guides/mount-hyjal-guide-wow-forever/",
+      "kind": "travel guide",
+      "independentGroup": "mmonerds",
+      "read": "2026-12-23",
+      "updated": "2026-12-08",
+      "locator": "Getting from Everlook to the Tainted Foothills on foot through Darkwhisper Gorge. Used only for zone access."
+    },
+    "keys": {
+      "url": "https://www.azebott.com/raid/hyjal-summit",
+      "kind": "raid database",
+      "independentGroup": "azebott",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "Keys & Attunements explicitly states no key is needed. No entrance pin."
+    },
+    "flight": {
+      "url": "https://nether.wowhead.com/forever/tooltip/npc/260729",
+      "kind": "NPC identity",
+      "independentGroup": "wowhead",
+      "read": "2026-12-23",
+      "updated": null,
+      "locator": "The return vehicle recorded in HyjalSummitTrash is a Summit Hippogryph."
     }
   },
   "evidence": {
@@ -566,15 +615,18 @@
       "nerds",
       "outpost",
       "council",
-      "cave"
+      "cave",
+      "icy",
+      "keys"
     ],
     "entrances.0.at": [
-      "dungeon",
-      "nerds",
-      "outpost",
-      "tavern"
+      "icy",
+      "openmap",
+      "openmapBuild",
+      "stacks"
     ],
     "entrances.0.mapID": [
+      "icy",
       "dungeon",
       "openmap"
     ],
@@ -585,7 +637,9 @@
     "entrances.0.way": [
       "nerds",
       "outpost",
-      "travel"
+      "travel",
+      "gorge",
+      "stacks"
     ],
     "sections.4.gate": [
       "tavern",
@@ -611,7 +665,9 @@
     "bring.0": [
       "tavern",
       "nerds",
-      "outpost"
+      "outpost",
+      "icy",
+      "keys"
     ],
     "bring.1": [
       "nerds",
@@ -688,7 +744,8 @@
       "dbm",
       "sylvestris",
       "kathris",
-      "tracker"
+      "tracker",
+      "flight"
     ],
     "sections.1.gate": [
       "tavern",
@@ -702,11 +759,12 @@
     ]
   },
   "open": [
-    "OpenMap places the entrance at 89.8, 32.7. Dungeon Maps and three guides agree on 89, 32. Both map exports count as one group. No live waypoint test.",
-    "Talents and Outpost use Wowhead for travel. The initial approach is on foot from Winterspring. Subsequent trips can use the Summit of Eternity flight point.",
+    "The pin is for the summit gate. Icy Veins gives 89.81, 32.68 and Forever Stacks marks 89.8, 32.7 as checked on the map. OpenMap explicitly uses Icy Veins and counts with it. Dungeon Maps gives 89, 32 as a nearby exterior point, consistent with the approximate approach in Tavern, MMONerds and Outpost. The exact instance crossing and live waypoint remain untested.",
+    "Talents and Outpost use Wowhead for travel. The initial approach is on foot from Winterspring. Subsequent trips can use the Summit of Eternity flight point. MMONerds gives Fayran at 68.6, 44.0, versus 68.6, 44.1 on Forever Stacks.",
+    "Tavern also states no reputation is needed. Other sources address keys and attunement without naming reputation explicitly.",
     "The satellite image crops the western plateau and hides underground routes. NPC samples confirm the plateau west of Minderel. Lines show connections, not individual turns or tunnel lengths.",
     "Gharalis has no tooltip coordinates. His platform is placed using the possession form of Kathris, not her separate fight. The flooded cave and burial room are shown alongside the lake to keep the surface readable.",
     "The lower level is offset from the crossroads. Council and Nythus occupy one chamber. The Wild King has a separate platform in the footage, with no confirmed world coordinates. Only the Tavern Nythus guide documents the intervening portal. Its label carries a question mark.",
-    "The Tavern composition totals 21. Its Council guide allows two to four tanks after the nerfs. MMONerds suggests four to five, Outpost four. Four is a preparation target, not a requirement. DBM confirms a return flight but does not independently identify every wing endpoint."
+    "The Tavern composition totals 21. Its Council guide allows two to four tanks after the nerfs. MMONerds suggests four to five, Outpost four. Four is a preparation target. DBM confirms a return flight but does not independently identify every wing endpoint."
   ]
 }

@@ -16,18 +16,18 @@
     {
       "name": "Imps",
       "when": "Pull to 80%",
-      "kills": "Dying imps blink and explode within 10 yards unless interrupted.",
+      "kills": "When an imp blinks, kick Phase Explosion or move 10 yards clear.",
       "boss": {"at": [0.5, 0.242], "facing": 180},
       "spots": [
         {"role": "tank", "tag": "T", "at": [0.5, 0.375]},
-        {"role": "melee", "tag": "M", "at": [0.41, 0.434]},
-        {"role": "melee", "tag": "M", "at": [0.59, 0.434]},
-        {"role": "ranged", "tag": "R", "at": [0.363, 0.55]},
+        {"role": "melee", "tag": "M", "at": [0.437, 0.458]},
+        {"role": "melee", "tag": "M", "at": [0.563, 0.458]},
+        {"role": "ranged", "tag": "R", "at": [0.381, 0.55]},
         {"role": "healer", "tag": "H", "at": [0.5, 0.55]},
-        {"role": "ranged", "tag": "R", "at": [0.637, 0.55]}
+        {"role": "ranged", "tag": "R", "at": [0.619, 0.55]}
       ],
       "zones": [
-        {"shape": "cone", "kind": "go", "n": 1, "at": [0.5, 0.242], "arc": 90, "facing": 180, "r": 0.433, "labelAt": [0.5, 0.64]},
+        {"shape": "cone", "kind": "go", "n": 1, "at": [0.5, 0.242], "arc": 60, "facing": 180, "r": 0.433, "labelAt": [0.5, 0.64]},
         {"shape": "circle", "kind": "danger", "n": 2, "at": [0.836, 0.808], "r": 0.091, "labelAt": [0.836, 0.808]},
         {"shape": "circle", "kind": "adds", "n": 3, "at": [0.5, 0.122], "r": 0.061, "labelAt": [0.5, 0.122]}
       ],
@@ -51,14 +51,14 @@
       "boss": {"at": [0.749, 0.47], "facing": 270},
       "spots": [
         {"role": "tank", "tag": "T", "at": [0.616, 0.47]},
-        {"role": "melee", "tag": "M", "at": [0.557, 0.38]},
-        {"role": "melee", "tag": "M", "at": [0.557, 0.56]},
-        {"role": "ranged", "tag": "R", "at": [0.441, 0.333]},
+        {"role": "melee", "tag": "M", "at": [0.533, 0.407]},
+        {"role": "melee", "tag": "M", "at": [0.533, 0.533]},
+        {"role": "ranged", "tag": "R", "at": [0.441, 0.351]},
         {"role": "healer", "tag": "H", "at": [0.441, 0.47]},
-        {"role": "ranged", "tag": "R", "at": [0.441, 0.607]}
+        {"role": "ranged", "tag": "R", "at": [0.441, 0.589]}
       ],
       "zones": [
-        {"shape": "cone", "kind": "go", "n": 1, "at": [0.749, 0.47], "arc": 90, "facing": 270, "r": 0.433, "labelAt": [0.351, 0.47]},
+        {"shape": "cone", "kind": "go", "n": 1, "at": [0.749, 0.47], "arc": 60, "facing": 270, "r": 0.433, "labelAt": [0.351, 0.47]},
         {"shape": "circle", "kind": "danger", "n": 2, "at": [0.836, 0.808], "r": 0.091, "labelAt": [0.836, 0.808]},
         {"shape": "circle", "kind": "adds", "n": 4, "at": [0.87, 0.47], "r": 0.061, "labelAt": [0.87, 0.47]}
       ],
@@ -82,14 +82,14 @@
       "boss": {"at": [0.251, 0.47], "facing": 90},
       "spots": [
         {"role": "tank", "tag": "T", "at": [0.384, 0.47]},
-        {"role": "melee", "tag": "M", "at": [0.443, 0.56]},
-        {"role": "melee", "tag": "M", "at": [0.443, 0.38]},
-        {"role": "ranged", "tag": "R", "at": [0.559, 0.607]},
+        {"role": "melee", "tag": "M", "at": [0.467, 0.533]},
+        {"role": "melee", "tag": "M", "at": [0.467, 0.407]},
+        {"role": "ranged", "tag": "R", "at": [0.559, 0.589]},
         {"role": "healer", "tag": "H", "at": [0.559, 0.47]},
-        {"role": "ranged", "tag": "R", "at": [0.559, 0.333]}
+        {"role": "ranged", "tag": "R", "at": [0.559, 0.351]}
       ],
       "zones": [
-        {"shape": "cone", "kind": "go", "n": 1, "at": [0.251, 0.47], "arc": 90, "facing": 90, "r": 0.433, "labelAt": [0.649, 0.47]},
+        {"shape": "cone", "kind": "go", "n": 1, "at": [0.251, 0.47], "arc": 60, "facing": 90, "r": 0.433, "labelAt": [0.649, 0.47]},
         {"shape": "circle", "kind": "danger", "n": 2, "at": [0.836, 0.808], "r": 0.091, "labelAt": [0.836, 0.808]},
         {"shape": "circle", "kind": "adds", "n": 5, "at": [0.13, 0.47], "r": 0.061, "labelAt": [0.13, 0.47]}
       ],
@@ -113,14 +113,14 @@
       "boss": {"at": [0.35, 0.558], "facing": 90},
       "spots": [
         {"role": "tank", "tag": "T", "at": [0.483, 0.558]},
-        {"role": "melee", "tag": "M", "at": [0.542, 0.648]},
-        {"role": "melee", "tag": "M", "at": [0.542, 0.468]},
-        {"role": "ranged", "tag": "R", "at": [0.658, 0.695]},
+        {"role": "melee", "tag": "M", "at": [0.566, 0.621]},
+        {"role": "melee", "tag": "M", "at": [0.566, 0.495]},
+        {"role": "ranged", "tag": "R", "at": [0.658, 0.677]},
         {"role": "healer", "tag": "H", "at": [0.658, 0.558]},
-        {"role": "ranged", "tag": "R", "at": [0.658, 0.421]}
+        {"role": "ranged", "tag": "R", "at": [0.658, 0.439]}
       ],
       "zones": [
-        {"shape": "cone", "kind": "go", "n": 1, "at": [0.35, 0.558], "arc": 90, "facing": 90, "r": 0.433, "labelAt": [0.748, 0.558]},
+        {"shape": "cone", "kind": "go", "n": 1, "at": [0.35, 0.558], "arc": 60, "facing": 90, "r": 0.433, "labelAt": [0.748, 0.558]},
         {"shape": "circle", "kind": "danger", "n": 2, "at": [0.836, 0.808], "r": 0.091, "labelAt": [0.836, 0.808]},
         {"shape": "circle", "kind": "adds", "n": 3, "at": [0.5, 0.122], "r": 0.061, "labelAt": [0.5, 0.122]},
         {"shape": "circle", "kind": "adds", "n": 4, "at": [0.87, 0.47], "r": 0.061, "labelAt": [0.87, 0.47]},
@@ -165,7 +165,7 @@
     "video": {"url": "https://talentsforever.com/raids/barrow-deeps/umbrinoth/video", "read": "2026-12-23", "updated": "2026-12-21", "kind": "reconstruction", "independentGroup": "shared-clears", "locator": "Page modified December 21, video uploaded December 19. Room poster, 0:15 through 0:24, then the narrated plan from Slash through Berserk."},
     "um": {"url": "https://umbralmarket.com/forever/guides/barrow-deeps/umbrinoth", "read": "2026-12-23", "updated": "2026-12-23", "kind": "log review", "independentGroup": "shared-clears", "locator": "December 22 corrections, 20 kills and 14 wipes. Includes Drive. Portal directions, dispels and last wave."},
     "spawn": {"url": "https://spawnwise.net/umbrinoth-boss-guide-wow-forever/", "read": "2026-12-23", "updated": "2026-12-22", "kind": "guide", "independentGroup": "shared-clears", "locator": "Summon, maps and tactics. Cites Drive, Defile and Umbral Market. See conflicting tactics below."},
-    "classic": {"url": "https://classicwowforever.com/boss-guides/umbrinoth/", "read": "2026-12-23", "updated": "2026-12-23", "kind": "guide", "independentGroup": "shared-clears", "locator": "Unlock, tank and melee roles, healer spacing for Chaos and Fiery Remains. Underlying spell data and kills may overlap the other log summaries."},
+    "classic": {"url": "https://classicwowforever.com/boss-guides/umbrinoth/", "read": "2026-12-23", "updated": "2026-12-23", "kind": "guide", "independentGroup": "shared-clears", "locator": "Infernal Slash angle, Phase Explosion, roles, Chaos spacing and Fiery Remains. Underlying spell data and kills may overlap the other log summaries."},
     "kill": {"url": "https://www.youtube.com/watch?v=aetn61vldmE", "read": "2026-12-23", "updated": null, "kind": "kill video", "independentGroup": "shared-clears", "locator": "Ahmpy, 1:30:20 raid plan and 1:36:20 room. Final pull sampled from 2:16:20 to 2:24:10, including Felhunters at 2:21:00."},
     "map": {
       "url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/barrow-deeps-satellite-map-wow-forever-1024x846.webp",
@@ -191,6 +191,9 @@
       "independentGroup": "blizzard",
       "locator": "December 10 raid melee adjustment and subsequent Barrow Deeps changes through December 18. No named Umbrinoth change."
     },
+    "cone": {"url": "https://wago.tools/db2/SpellTargetRestrictions/csv?build=1.60.1.71619&filter%5BSpellID%5D=1295687", "read": "2026-12-23", "updated": null, "kind": "client data", "independentGroup": "client-db2", "locator": "Build 71619, SpellTargetRestrictions row 352270 for spell 1295687. ConeDegrees is 60."},
+    "slash": {"url": "https://nether.wowhead.com/tooltip/spell/1295687?dataEnv=16&locale=0", "read": "2026-12-23", "updated": null, "kind": "spell tooltip", "independentGroup": "wowhead", "locator": "Forever spell 1295687 is Infernal Slash. Frontal damage is shared."},
+    "remains": {"url": "https://nether.wowhead.com/tooltip/spell/1308537?dataEnv=16&locale=0", "read": "2026-12-23", "updated": null, "kind": "spell tooltip", "independentGroup": "wowhead", "locator": "Fiery Remains, death trigger and 15-yard range. The tooltip does not specify the center."},
     "wh": {"url": "https://nether.wowhead.com/tooltip/npc/259913?dataEnv=16&locale=0", "read": "2026-12-23", "updated": null, "kind": "npc tooltip", "independentGroup": "wowhead", "locator": "Forever NPC 259913, name and location cluster."},
     "hyjal": {"url": "https://hyjal.cc/npc/259913/umbrinoth", "read": "2026-12-23", "updated": null, "kind": "npc database", "independentGroup": "hyjal", "locator": "Details, NPC ID and The Barrow Deeps."}
   },
@@ -200,22 +203,28 @@
     "npcs": ["wh", "hyjal", "tf"],
     "encounterID": ["dbm", "tf"],
     "npcs.0.displayID": ["tf"],
+    "abilities.Infernal Slash": ["slash", "method", "um"],
+    "abilities.Fiery Remains": ["remains", "classic", "tf"],
     "phases.0.when": ["method", "tf", "um"],
-    "phases.0.kills": ["method", "tf", "um"],
+    "phases.0.kills": ["method", "tf", "um", "classic"],
     "phases.0.positions": ["method", "tf", "um"],
+    "phases.0.zones.0.arc": ["cone", "classic"],
     "phases.0.zones.1": ["method"],
     "phases.1.when": ["method", "tf", "um"],
     "phases.1.kills": ["method", "tf", "um"],
     "phases.1.positions": ["method", "tf", "um"],
+    "phases.1.zones.0.arc": ["cone", "classic"],
     "phases.1.zones.1": ["method"],
     "phases.1.boss": ["method"],
     "phases.2.when": ["method", "tf", "um"],
     "phases.2.kills": ["method", "tf", "um"],
     "phases.2.positions": ["method", "tf", "um"],
+    "phases.2.zones.0.arc": ["cone", "classic"],
     "phases.2.zones.1": ["method"],
     "phases.3.when": ["method", "tf", "um"],
     "phases.3.kills": ["method", "tf", "um"],
     "phases.3.positions": ["method", "tf", "um"],
+    "phases.3.zones.0.arc": ["cone", "classic"],
     "phases.3.zones.1": ["method"],
     "phases.3.boss": ["method"],
     "phases.3.zones.5": ["classic", "tf"]
@@ -223,12 +232,12 @@
   "open": [
     "AdventureGuideClassic has no matching record in the Forever raid data. DBM lacks combat observations and a creature ID. Only Talents Forever explicitly identifies display 144614, citing Wowhead. Check the portrait in client.",
     "Talents Forever includes Ahmpy. Spawnwise uses Drive and Defile, overlapping both log guides. Classic cites logs and footage without identifying each pull. These sources count as one group.",
-    "Spawnwise and Classic rotate Slash groups. Method and the revised Umbral plan favor everyone sharing each hit. Talents turns the boss just for Slash. Diagrams show the shared frontal at impact, with a schematic angle. The exact debuff scaling is disputed.",
+    "Spawnwise and Classic rotate Slash groups. Method and the revised Umbral plan favor everyone sharing each hit. Talents turns the boss just for Slash. Diagrams show the shared 60-degree frontal at impact per build 71619 and Classic. Distances are schematic. The exact debuff scaling is disputed.",
     "Spawnwise advises dodging Rain. The December 22 Umbral correction and both other main guides say it hits everyone.",
     "Some accounts describe only two marks. Method distinguishes tank fire from the random Infernal mark and Umbral also reports flames under the tank. Keep moving even when the tank also takes Doom.",
     "Portal sides match the raid plan. The exact pre-60% move east comes from Method. West at 20% is one of its options. Only Method specifies the south edge for Chaos and cautions against blocking future portals. The southeast marker shows one example. Shift along the south wall as Infernals accumulate. Umbral and Classic support the 10-yard clearance. No floor measurements are established.",
     "The burn and western hounds use the same end of the room. Three portals reopen and one ranged player resumes kiting across the room. Disregard advice to ignore all adds literally because Fel Infusion still needs a stun.",
     "Berserk is reported at 8:30 to 8:34. DBM cites Wowhead, without a pull. Use the earlier target. Cave In follows the final wave, often near 15%, so use the cast.",
-    "Fiery Remains on the corpse comes from a single evidence group. Spawnwise places the effect at leftover tears instead. Classic specifically advises melee to step out and tells the tank to take every Slash. No source establishes a safe early tank exit. Verify the origin and timing of the burst on a future clear."
+    "The Fiery Remains tooltip supports a 15-yard burst on death. Only one evidence group centers it on the corpse. Spawnwise places the effect at leftover tears instead. Classic specifically advises melee to step out and tells the tank to take every Slash. No source establishes a safe early tank exit. Verify the origin and timing of the burst on a future clear."
   ]
 }

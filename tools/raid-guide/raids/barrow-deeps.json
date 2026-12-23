@@ -28,7 +28,8 @@
         "openmap",
         "runs",
         "sketch",
-        "hidden"
+        "hidden",
+        "openmapBuild"
       ],
       "mapID": 2482
     },
@@ -51,7 +52,8 @@
         "openmap",
         "runs",
         "sketch",
-        "patch"
+        "patch",
+        "openmapBuild"
       ],
       "mapID": 1452
     },
@@ -245,8 +247,8 @@
       "read": "2026-12-23",
       "updated": null,
       "kind": "addon",
-      "independentGroup": "openmap",
-      "locator": "Forever entrances for 3052 and 2974, map IDs and outdoor pins"
+      "independentGroup": "icy-veins",
+      "locator": "Forever entrances for 3052 and 2974. The outdoor raid coordinates come from Icy Veins."
     },
     "dungeons": {
       "url": "https://github.com/KullThran/DungeonMaps/blob/main/DungeonMaps/Data/Entrances.lua#L21-L33",
@@ -471,6 +473,14 @@
       "kind": "guide",
       "independentGroup": "zockify",
       "locator": "Prison unlock, one Brooch for the group, assigning all shards to one player and handing in the quest"
+    },
+    "openmapBuild": {
+      "url": "https://raw.githubusercontent.com/openmap-world/openmap/main/tools/map-data/build.py#L190-L196",
+      "read": "2026-12-23",
+      "updated": null,
+      "kind": "addon",
+      "independentGroup": "icy-veins",
+      "locator": "Lines 190–196 attribute the raid pins to Icy Veins and list both rounded positions for The Barrow Deeps."
     }
   },
   "evidence": {
@@ -629,11 +639,13 @@
     ],
     "entrances.0.at": [
       "openmap",
-      "ice"
+      "ice",
+      "openmapBuild"
     ],
     "entrances.1.at": [
       "openmap",
-      "ice"
+      "ice",
+      "openmapBuild"
     ],
     "entrances.2.alliance": [
       "hold",
@@ -662,10 +674,20 @@
       "runs",
       "clear",
       "ice"
+    ],
+    "entrances.0": [
+      "openmap",
+      "ice",
+      "openmapBuild"
+    ],
+    "entrances.1": [
+      "openmap",
+      "ice",
+      "openmapBuild"
     ]
   },
   "open": [
-    "Outdoor pins are approximate. Used Icy Veins and OpenMap agreement over 70,62 and 51,47 from Nutri. Spawnwise supports the Hyjal ramp but gives 70.1,62.0. Dungeon Maps gives 71.1,62.8. The 52.8,40.4 Winterspring point in Outpost is the quartermaster, not the door.",
+    "Each outdoor entrance has several route witnesses but only one verified source for its displayed pin. The question marks on the two entrances flag those approximate coordinates. OpenMap rounds Icy Veins' 68.87,62.47 and 49.79,47.16. WoW Forever Raid also credits Icy Veins. Nutri gives 70,62 and 51,47. Spawnwise supports the Hyjal ramp but gives 70.1,62.0. Dungeon Maps gives 71.1,62.8. The 52.8,40.4 Winterspring point in Outpost is the quartermaster.",
     "Summit of Eternity is close in a straight line. The zone map shows a ridge. Follow Icy Veins and Ratchet Reserve from Tainted Foothills instead. Blackmaw coordinates identify the outdoor tunnel only.",
     "Different guides favor Khalith or Well from Hyjal. Label the area. The single Well point aligns with the western pool relative to Khalith and Chillhowl and with the minimap during the pull. The early sketch omitted Well.",
     "Entry labels indicate approach tunnels. Exact spawn tiles, minor forks and vertical separation are approximate. The complete satellite is the main source for tunnel outlines. The gate is at the ice end between Chillhowl and Amethrax, as seen at 46:28 in Ahmpy's run. The dashed route crosses the crystal area in projection. Amethrax is accessible before opening the gate.",

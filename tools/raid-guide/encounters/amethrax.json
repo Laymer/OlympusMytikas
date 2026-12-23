@@ -15,21 +15,21 @@
       "name": "Whole fight",
       "when": "",
       "kills": "Miss a taunt and the next Crystal Breaker can hit the raid.",
-      "boss": {"at": [0.727, 0.455], "facing": 90},
+      "boss": {"at": [0.665, 0.455], "facing": 90},
       "spots": [
-        {"role": "tank", "tag": "MT", "at": [0.853, 0.45]},
-        {"role": "tank", "tag": "OT", "at": [0.648, 0.389]},
-        {"role": "melee", "tag": "M", "at": [0.633, 0.481]},
+        {"role": "tank", "tag": "MT", "at": [0.853, 0.455]},
+        {"role": "tank", "tag": "OT", "at": [0.615, 0.368]},
+        {"role": "melee", "tag": "M", "at": [0.552, 0.433]},
         {"role": "ranged", "tag": "R", "at": [0.319, 0.459]},
         {"role": "healer", "tag": "H", "at": [0.423, 0.459]}
       ],
       "zones": [
         {"n": 1, "shape": "circle", "kind": "danger", "at": [0.545, 0.225], "r": 0.09},
         {"n": 2, "shape": "circle", "kind": "go", "at": [0.696, 0.69], "r": 0.075},
-        {"n": 3, "shape": "cone", "kind": "danger", "at": [0.727, 0.455], "facing": 90, "r": 0.153, "arc": 120, "labelAt": [0.816, 0.532]}
+        {"n": 3, "shape": "cone", "kind": "danger", "at": [0.665, 0.455], "facing": 90, "r": 0.217, "arc": 60, "labelAt": [0.769, 0.477]}
       ],
       "moves": [
-        {"role": "all", "from": [0.724, 0.512], "to": [0.702, 0.612], "n": 2}
+        {"role": "all", "from": [0.671, 0.512], "to": [0.702, 0.612], "n": 2}
       ],
       "lines": [
         {"role": "all", "when": "Attunement or Expulsion", "do": "follow him clear of the new crystal.", "n": [1, 2], "src": ["dbm", "method", "umbral", "belgium"]},
@@ -83,6 +83,11 @@
       "url": "https://nether.wowhead.com/tooltip/spell/1303673?dataEnv=16&locale=0",
       "read": "2026-12-23", "updated": null, "kind": "spell tooltip", "independentGroup": "game-spells",
       "locator": "Forever Jagged Wounds aura duration and vulnerability."
+    },
+    "breakerAngle": {
+      "url": "https://wago.tools/db2/SpellTargetRestrictions/csv?build=1.60.1.71619&filter%5BSpellID%5D=1322304",
+      "read": "2026-12-23", "updated": null, "kind": "spell data", "independentGroup": "forever-db2",
+      "locator": "SpellTargetRestrictions row 357085 for Crystal Breaker (1322304) lists ConeDegrees 45 on build 71619."
     },
     "breaker": {
       "url": "https://nether.wowhead.com/tooltip/spell/1322304?dataEnv=16&locale=0",
@@ -142,6 +147,7 @@
     "phases.0.zones.0": ["dbm", "method", "umbral"],
     "phases.0.zones.1": ["method", "kill", "room"],
     "phases.0.zones.2": ["breaker", "dbm", "method"],
+    "phases.0.zones.2.arc": ["breakerAngle"],
     "abilities.Geode Pulse": ["dbm", "method", "umbral", "hotfix"],
     "abilities.Amethyst Attunement": ["dbm", "tavern", "method", "umbral"],
     "abilities.Crystal Breaker": ["breaker", "dbm", "method", "umbral"],
@@ -153,7 +159,7 @@
   },
   "open": [
     "Check portrait rendering in the live client.",
-    "The satellite map supplies the detailed north-up wall outline. The two outcrops and east-to-south route agree with kill footage. The numbered areas illustrate a previous drop, a next clear stretch and a frontal with unmeasured angle. They are not fixed spawns or exact distances.",
+    "The satellite map supplies the detailed north-up wall outline. The two outcrops and east-to-south route agree with kill footage. The numbered areas illustrate a previous drop, a next clear stretch and the frontal. Distances and drop locations are illustrative. Crystal Breaker has a 45-degree cone in build 71619. The red area rounds up to 60 degrees, the smallest supported arc, to show the full danger area.",
     "Warcraft Tavern and WoWForever.be say to wait for stacks to expire before swapping. That risks losing threat. Taunt on every hit so the same tank takes alternate hits about 19 seconds apart. The December 16 change from 20 to 15 seconds supersedes early advice. Umbral reports a smaller vulnerability than the Forever aura and Method. Omit damage amounts.",
     "Method gives three Breakers. DBM and Talents allow two. DBM saw two Geode Pulses on its pull. Umbral also reports a possible third Pulse. React to actual casts instead of counting. Umbral alone explicitly advises pausing damage during taunts.",
     "DBM observed the first burn roughly four seconds after either long cast ends. Umbral alone gives a 25-yard radius. Leave on the cast and avoid old drops. The schematic circle is illustrative. Clockwise is one consistent route, not a required direction.",

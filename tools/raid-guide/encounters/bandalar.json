@@ -24,7 +24,7 @@
         {"role": "healer", "tag": "H", "at": [0.37, 0.57]}
       ],
       "zones": [
-        {"n": 1, "kind": "danger", "shape": "cone", "at": [0.655, 0.5], "facing": 90, "arc": 90, "r": 0.248, "labelAt": [0.827, 0.402]},
+        {"n": 1, "kind": "danger", "shape": "cone", "at": [0.655, 0.5], "facing": 90, "arc": 60, "r": 0.248, "labelAt": [0.86, 0.44]},
         {"n": 2, "kind": "adds", "shape": "circle", "at": [0.528, 0.5], "r": 0.105, "labelAt": [0.471, 0.5]},
         {"n": 3, "kind": "go", "shape": "circle", "at": [0.47, 0.17], "r": 0.062, "labelAt": [0.47, 0.17]},
         {"n": 3, "kind": "go", "shape": "circle", "at": [0.17, 0.5], "r": 0.062, "labelAt": [0.17, 0.5]},
@@ -37,7 +37,7 @@
       ],
       "lines": [
         {"role": "all", "when": "Treant on you", "do": "lead it to the OT behind Bandalar.", "n": [2], "src": ["umbral", "room"]},
-        {"role": "all", "when": "Heaven's Wrath", "do": "marked players except MT split to empty edges.", "n": [3], "src": ["umbral", "talents", "nerds", "kill"]},
+        {"role": "all", "when": "Heaven's Wrath", "do": "marked players except MT split to empty edges.", "n": [3], "src": ["umbral"]},
         {"role": "all", "do": "Stay 10+ yards from everyone until you explode, then return.", "n": [3], "src": ["umbral", "room", "nerds", "kill"]},
         {"role": "tank", "when": "Pull", "do": "MT turns him east and takes Wild Slash alone.", "n": [1], "src": ["talents", "room", "umbral", "nerds"]},
         {"role": "tank", "when": "Wrath on MT", "do": "back up to 8 yards from him without turning him.", "n": [1], "src": ["umbral"]},
@@ -62,6 +62,11 @@
     "figures": {"url": "https://umbralmarket.com/forever/explore/hyjal-summit/bosses.data?v=1796866877", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Match the boss or individual figure by name. The figure number selects the model metadata."},
     "figure136071": {"url": "https://umbralmarket.com/forever/explore/_m/v1796866877/meta/npc/136071.json", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Bandalar, Summit Guardian. The _umbral record gives display 136071 on 1.60.1.71346."},
     "display136071": {"url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=1.60.1.71619&filter%5BID%5D=136071", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "forever-db2", "locator": "CreatureDisplayInfo row 136071, model 16331, extra 0. Confirms the display exists in build 71619."},
+    "slash": {
+      "url": "https://wago.tools/db2/SpellTargetRestrictions/csv?build=1.60.1.71619&filter%5BSpellID%5D=1250494",
+      "read": "2026-12-23", "updated": null, "kind": "spell data", "independentGroup": "forever-db2",
+      "locator": "Build 71619, SpellTargetRestrictions row 344470 for Wild Slash (1250494), ConeDegrees 60."
+    },
     "dbm": {
       "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/HyjalSummit/Bandalar.lua",
       "read": "2026-12-23", "updated": null, "kind": "pull observations", "independentGroup": "dbm",
@@ -132,7 +137,8 @@
     "phases.0.when": ["dbm", "umbral", "kill"],
     "phases.0.kills": ["nerds", "talents", "umbral"],
     "phases.0.positions": ["room", "umbral", "nerds", "kill"],
-    "abilities.Wild Slash": ["dbm", "nerds", "room", "hotfix"],
+    "phases.0.zones.0.arc": ["slash"],
+    "abilities.Wild Slash": ["slash", "dbm", "nerds", "room", "hotfix"],
     "abilities.Force of Nature": ["dbm", "umbral", "nerds", "kill", "hotfix"],
     "abilities.Thorns Aura": ["talents", "umbral", "nerds", "hotfix"],
     "abilities.Entangling Roots": ["dbm", "nerds", "umbral", "talents"],
@@ -142,8 +148,8 @@
   },
   "open": [
     "Check portrait rendering in the live client.",
-    "Talents specifies east, Umbral the far edge and MMONerds the top of the room. East is the far side from the western stairs. The cone angle and three clear rim spots illustrate the strategy, not measured boundaries or fixed targets.",
-    "Only Umbral specifies how far the marked MT backs away. The 8 yards are from the boss. Everyone still needs to keep at least 10 yards from each marked player.",
+    "Talents specifies east, Umbral the far edge and MMONerds the top of the room. East is the far side from the western stairs. The 60-degree Wild Slash cone comes from the build 71619 spell record alone. The three rim spots are examples of separate exits.",
+    "Only Umbral explicitly exempts the marked MT from running to the edge and specifies how far to back away. The 8 yards are from the boss. Everyone still needs to keep at least 10 yards from each marked player.",
     "MMONerds estimates five seconds for Wrath. Wowhead shows 5.2 seconds in spell text and six on the aura. DBM and both later guides report six. Move immediately and return on detonation.",
     "Umbral calls for immediate removal of all roots. Talents and MMONerds prioritize marked players. Start at once and prioritize any remaining rooted marks as Wrath lands.",
     "Talents suggests pausing melee attacks at low health. Umbral finds sustained attacks viable after the damage cuts. Both call for group healing through Thorns.",

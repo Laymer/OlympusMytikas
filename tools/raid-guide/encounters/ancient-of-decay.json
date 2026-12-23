@@ -15,9 +15,9 @@
       "name": "Whole fight",
       "when": "",
       "kills": "Dispelling Mycosis in the group leaves fungus that reinfects allies.",
-      "boss": {"at": [0.67, 0.44], "facing": 90},
+      "boss": {"at": [0.67, 0.425], "facing": 90},
       "spots": [
-        {"role": "tank", "tag": "MT", "at": [0.807, 0.44]},
+        {"role": "tank", "tag": "MT", "at": [0.80, 0.425]},
         {"role": "tank", "tag": "OT", "at": [0.665, 0.555]},
         {"role": "melee", "tag": "M", "at": [0.565, 0.44]},
         {"role": "ranged", "tag": "R", "at": [0.376, 0.395]},
@@ -26,7 +26,7 @@
       "zones": [
         {"n": 1, "kind": "danger", "shape": "circle", "at": [0.505, 0.254], "r": 0.092, "labelAt": [0.505, 0.235]},
         {"n": 2, "kind": "go", "shape": "circle", "at": [0.495, 0.72], "r": 0.11, "labelAt": [0.48, 0.741]},
-        {"n": 3, "kind": "danger", "shape": "cone", "at": [0.67, 0.44], "r": 0.213, "arc": 90, "facing": 90, "labelAt": [0.807, 0.537]}
+        {"n": 3, "kind": "danger", "shape": "cone", "at": [0.67, 0.425], "r": 0.18, "arc": 120, "facing": 90, "labelAt": [0.784, 0.513]}
       ],
       "moves": [
         {"role": "all", "from": [0.47, 0.405], "to": [0.496, 0.295], "n": 1},
@@ -59,6 +59,16 @@
     "figures": {"url": "https://umbralmarket.com/forever/explore/hyjal-summit/bosses.data?v=1796866877", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Match the boss or individual figure by name. The figure number selects the model metadata."},
     "figure137771": {"url": "https://umbralmarket.com/forever/explore/_m/v1796866877/meta/npc/137771.json", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Ancient of Decay. The _umbral record gives display 137771 on 1.60.1.71346."},
     "display137771": {"url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=1.60.1.71619&filter%5BID%5D=137771", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "forever-db2", "locator": "CreatureDisplayInfo row 137771, model 188, extra 0. Confirms the display exists in build 71619."},
+    "breath": {
+      "url": "https://nether.wowhead.com/tooltip/spell/1258572?dataEnv=16&locale=0",
+      "read": "2026-12-23", "updated": null, "kind": "spell tooltip", "independentGroup": "wowhead",
+      "locator": "Forever spell 1258572 is Rotting Breath with a 15-yard range."
+    },
+    "breathArc": {
+      "url": "https://wago.tools/db2/SpellTargetRestrictions/csv?build=1.60.1.71619&filter%5BSpellID%5D=1258572",
+      "read": "2026-12-23", "updated": null, "kind": "spell data", "independentGroup": "forever-db2",
+      "locator": "Build 71619, SpellTargetRestrictions row 345883. Spell 1258572 has ConeDegrees 120."
+    },
     "dbm": {
       "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/HyjalSummit/AncientofDecay.lua",
       "read": "2026-12-23", "updated": null, "kind": "combat observations", "independentGroup": "dbm",
@@ -132,13 +142,14 @@
     "phases.0.spots.1": ["method", "nerds", "tavern"],
     "phases.0.zones.0": ["method", "umbral", "room"],
     "phases.0.zones.1": ["room"],
-    "phases.0.zones.2": ["method", "tavern", "nerds"],
+    "phases.0.zones.2": ["method", "tavern", "nerds", "breath", "breathArc"],
+    "phases.0.zones.2.arc": ["breathArc"],
     "phases.0.moves.0": ["method", "room", "umbral"],
     "phases.0.moves.1": ["room"],
     "abilities.Mycosis": ["dbm", "method", "umbral", "blizzard"],
     "abilities.Putrefaction": ["dbm", "blizzard", "kill", "talents"],
     "abilities.Spore Explosion": ["dbm", "blizzard", "umbral", "nerds"],
-    "abilities.Rotting Breath": ["method", "tavern", "umbral"],
+    "abilities.Rotting Breath": ["method", "tavern", "umbral", "dbm", "breath", "breathArc"],
     "abilities.Putrid Strike": ["dbm", "method", "umbral"],
     "abilities.Spore-Scarred": ["method", "talents", "umbral"],
     "abilities.Marked for Detonation": ["talents", "umbral"]
@@ -148,7 +159,7 @@
     "Blizzard halved mushroom spawns on December 16 and limited Spore Explosion damage to once per three seconds. DBM's six per second may predate tuning. Neither that count nor a new absolute rate is assumed. The December 10, 15 and 16 Mycosis reductions do not remove the need for precise dispels.",
     "Method gives a seven-second channel every 30–40 seconds. DBM reports eight seconds and roughly 51 seconds between starts. The December 19 kill and later guides support DBM. Use the cast itself and keep clear of mushrooms that burst after it ends.",
     "Method names two Mycosis targets, newer guides three. All carriers go out first. The exact source of Spore-Scarred differs between patch exposure and disease removal. Avoid all fungus and heal by stacks.",
-    "MMONerds recommends two stacks and DBM defaults to a two-stack alert. Method allows one or two. Use the later guides' swap after every breath. Talents places both tanks together, but Method, MMONerds and Warcraft Tavern reserve the cone for one. The OT stages on the flank. The cone angle and exact flank marker are illustrative.",
+    "MMONerds recommends two stacks and DBM defaults to a two-stack alert. Method allows one or two. Use the later guides' swap after every breath. Talents places both tanks together, but Method, MMONerds and Warcraft Tavern reserve the cone for one. The OT stages on the flank. Build 71619 specifies a 120-degree cone. Its drawn range and the precise flank marker are schematic.",
     "Clockwise from the east roots to the southern gap follows Talents' reconstruction. The kill confirms the terrain and movement, not the compass direction. Method supports moving opposite the dispels. Other groups reverse direction or delay movement. Both targets rotate with the raid. Root outlines and distances are approximate.",
     "Umbral specifically warns about a breath as Putrefaction ends. Its footage overlaps Talents, which also cites the Tavern guide, so count those guides as one group."
   ]
