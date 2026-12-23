@@ -14,3 +14,18 @@ Back up WTF and the addon with WoW closed. Exercise each supported client with c
 - [ ] Switch languages and inspect the member date and Mytikas version headers and tooltips. Toggle the minimap twice and reload.
 
 Record build, locale, clean or upgraded settings and results in the PR. The automated startup checks cannot establish rendering, real server delivery or battleground restrictions. Use synthetic records only.
+
+## Raid Guide
+
+Unrun on all three interfaces. Record build, language, settings history and results.
+
+1. With WoW closed, back up the addon and WTF, install the candidate and restart fully.
+2. Check login, reload, previous settings and all fourteen tabs at minimum width.
+3. Open Raid Guide and inspect the first RLE background for missing, inverted or corrupted artwork.
+4. Inspect the three maps, portraits, model and initials fallbacks and unconfirmed locations.
+5. Try boss navigation, manual phases, role emphasis and hover links at minimum and large sizes.
+6. Check all eight languages, especially Korean, Russian and Ukrainian.
+7. Use `/mytikas raid` inside each raid. Verify raid selection and Escape.
+8. Open and navigate during combat and death. Check for protected-action errors and unwanted messages.
+9. Try outdoor waypoints. Confirm directions stay readable when the client lacks waypoint support.
+10. Run `/guildy shots raids`, review the pages, cancel with `/guildy shots stop` and check restoration. Verify the explanation on 11509 and 20506.
