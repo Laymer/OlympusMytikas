@@ -14,7 +14,7 @@
     {
       "name": "Whole fight",
       "when": "",
-      "kills": "A missed Horror drains the raid. Leaving the lake resets the boss.",
+      "kills": "A missed Horror drains the raid. Leaving the lake can reset the boss.",
       "boss": {"at": [0.57, 0.325], "facing": 0},
       "spots": [
         {"role": "tank", "tag": "MT", "at": [0.57, 0.19]},
