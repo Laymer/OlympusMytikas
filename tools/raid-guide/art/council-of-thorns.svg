@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <rect x="0" y="0" width="1024" height="1024" fill="#17181C"/>
+  <ellipse cx="432" cy="93" rx="213" ry="89" fill="#2F333C" stroke="#6B707A" stroke-width="10"/>
+  <ellipse cx="432" cy="931" rx="213" ry="89" fill="#2F333C" stroke="#6B707A" stroke-width="10"/>
+  <path d="M 28 429 L 74 283 177 149 355 62 567 61 722 134 806 240 861 333 H 1024 V 691 H 861 L 807 784 711 896 567 966 345 962 175 875 73 740 28 595 Z" fill="#2F333C"/>
+  <g fill="none" stroke="#6B707A" stroke-width="10">
+    <path d="M 61 311 L 120 207 245 105 M 622 85 L 722 134 806 240 861 333 H 1024"/>
+    <path d="M 61 713 L 120 817 245 919 M 622 939 L 711 896 807 784 861 691 H 1024"/>
+  </g>
+  <g fill="#414651" stroke="#6B707A" stroke-width="10">
+    <polygon points="841,303 866,278 906,278 931,303 931,343 906,368 866,368 841,343"/>
+    <polygon points="841,681 866,656 906,656 931,681 931,721 906,746 866,746 841,721"/>
+  </g>
+  <g fill="#2A2D35" stroke="#545C67" stroke-width="6">
+    <circle cx="886" cy="323" r="29"/>
+    <circle cx="886" cy="701" r="29"/>
+  </g>
+  <g fill="none" stroke="#424751" stroke-width="5">
+    <path d="M 846 399 L 919 429 975 387 1024 404 M 919 429 L 906 501 970 542 1024 526 M 906 501 L 824 518"/>
+    <path d="M 970 542 L 951 602 997 644 1024 640 M 951 602 L 897 590 842 628"/>
+  </g>
+  <circle cx="441" cy="512" r="409" fill="#2F333C" stroke="#646C75" stroke-width="9"/>
+  <g fill="none" stroke="#49505B" stroke-width="6">
+    <circle cx="441" cy="512" r="387"/>
+    <circle cx="441" cy="512" r="365"/>
+  </g>
+  <polygon points="441,161 489,385 687,266 568,464 792,512 568,560 687,758 489,639 441,863 393,639 195,758 314,560 90,512 314,464 195,266 393,385" fill="#353A44" stroke="#434A55" stroke-width="6"/>
+  <polygon points="441,235 469,484 718,512 469,540 441,789 413,540 164,512 413,484" fill="#2F333C"/>
+  <polygon points="0,311 76,349 55,374 84,430 59,458 77,525 54,555 82,602 63,624 80,656 0,697" fill="#17181C"/>
+  <polyline points="76,349 55,374 84,430 59,458 77,525 54,555 82,602 63,624 80,656" fill="none" stroke="#6B707A" stroke-width="10"/>
+</svg>
