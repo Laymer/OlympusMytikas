@@ -1,0 +1,234 @@
+{
+  "id": "umbrinoth",
+  "art": "umbrinoth",
+  "name": "Umbrinoth",
+  "raid": "barrow-deeps",
+  "aliases": ["The hidden ninth boss"],
+  "initials": "UM",
+  "verified": "2026-12-23",
+  "build": 71619,
+  "encounterID": 3488,
+  "npcs": [
+    {"name": "Umbrinoth", "id": 259913, "displayID": 144614}
+  ],
+  "summary": "Resurrect Sonya and speak to her. Save cooldowns for 20% when all three portals reopen.",
+  "phases": [
+    {
+      "name": "Imps",
+      "when": "Pull to 80%",
+      "kills": "Dying imps blink and explode within 10 yards unless interrupted.",
+      "boss": {"at": [0.5, 0.242], "facing": 180},
+      "spots": [
+        {"role": "tank", "tag": "T", "at": [0.5, 0.375]},
+        {"role": "melee", "tag": "M", "at": [0.41, 0.434]},
+        {"role": "melee", "tag": "M", "at": [0.59, 0.434]},
+        {"role": "ranged", "tag": "R", "at": [0.363, 0.55]},
+        {"role": "healer", "tag": "H", "at": [0.5, 0.55]},
+        {"role": "ranged", "tag": "R", "at": [0.637, 0.55]}
+      ],
+      "zones": [
+        {"shape": "cone", "kind": "go", "n": 1, "at": [0.5, 0.242], "arc": 90, "facing": 180, "r": 0.433, "labelAt": [0.5, 0.64]},
+        {"shape": "circle", "kind": "danger", "n": 2, "at": [0.836, 0.808], "r": 0.091, "labelAt": [0.836, 0.808]},
+        {"shape": "circle", "kind": "adds", "n": 3, "at": [0.5, 0.122], "r": 0.061, "labelAt": [0.5, 0.122]}
+      ],
+      "lines": [
+        {"role": "all", "when": "Infernal Slash", "do": "all share in front, 5 yards apart.", "n": [1], "src": ["method", "tf", "um"]},
+        {"role": "all", "when": "Doom", "do": "get 5 yards clear, then decurse before 10 sec.", "src": ["method", "tf", "um"]},
+        {"role": "all", "when": "Non-tank Chaos", "do": "get dispelled in a corner, then run 10 yd.", "n": [2], "src": ["method", "tf", "um"]},
+        {"role": "tank", "do": "Hold north, face the raid and grab both imp waves at 80%.", "n": [1, 3], "src": ["method", "um"]},
+        {"role": "tank", "when": "Marks", "do": "stay closest and walk fire away from the raid.", "n": [1], "src": ["method", "um"]},
+        {"role": "melee", "when": "80%", "do": "stun and cleave both imp packs on the boss.", "n": [3], "src": ["method", "tf", "um"]},
+        {"role": "melee", "when": "Phase Explosion", "do": "kick blinking imps or run 10 yards away.", "n": [3], "src": ["method", "tf", "um"]},
+        {"role": "ranged", "when": "80%", "do": "burn imps, kick Phase Explosion or run 10 yards.", "n": [3], "src": ["method", "tf", "um"]},
+        {"role": "healer", "when": "Chaos", "do": "dispel at the wall, stay 10 yards from Infernals.", "n": [2], "src": ["method", "tf", "um"]},
+        {"role": "healer", "do": "Top the raid for Rain of Chaos and each shared Slash.", "n": [1], "src": ["method", "tf", "um"]}
+      ]
+    },
+    {
+      "name": "Felguard",
+      "when": "Near 60%",
+      "kills": "A Felguard in melee can kill its target and heal itself.",
+      "boss": {"at": [0.749, 0.47], "facing": 270},
+      "spots": [
+        {"role": "tank", "tag": "T", "at": [0.616, 0.47]},
+        {"role": "melee", "tag": "M", "at": [0.557, 0.38]},
+        {"role": "melee", "tag": "M", "at": [0.557, 0.56]},
+        {"role": "ranged", "tag": "R", "at": [0.441, 0.333]},
+        {"role": "healer", "tag": "H", "at": [0.441, 0.47]},
+        {"role": "ranged", "tag": "R", "at": [0.441, 0.607]}
+      ],
+      "zones": [
+        {"shape": "cone", "kind": "go", "n": 1, "at": [0.749, 0.47], "arc": 90, "facing": 270, "r": 0.433, "labelAt": [0.351, 0.47]},
+        {"shape": "circle", "kind": "danger", "n": 2, "at": [0.836, 0.808], "r": 0.091, "labelAt": [0.836, 0.808]},
+        {"shape": "circle", "kind": "adds", "n": 4, "at": [0.87, 0.47], "r": 0.061, "labelAt": [0.87, 0.47]}
+      ],
+      "lines": [
+        {"role": "all", "when": "Infernal Slash", "do": "all share in front, 5 yards apart.", "n": [1], "src": ["method", "tf", "um"]},
+        {"role": "all", "when": "Doom", "do": "get 5 yards clear, then decurse before 10 sec.", "src": ["method", "tf", "um"]},
+        {"role": "all", "when": "Non-tank Chaos", "do": "get dispelled in a corner, then run 10 yd.", "n": [2], "src": ["method", "tf", "um"]},
+        {"role": "tank", "do": "Move east before 60% and aim Slash at the raid.", "n": [1, 4], "src": ["method"]},
+        {"role": "tank", "when": "Marks", "do": "stay closest and walk fire away from the raid.", "n": [1], "src": ["method", "um"]},
+        {"role": "melee", "when": "Felguard", "do": "chain stuns and kill it without taking threat.", "n": [4], "src": ["method", "um"]},
+        {"role": "ranged", "when": "60%", "do": "one player kites the Felguard away from the raid.", "n": [4], "src": ["method", "tf", "um"]},
+        {"role": "ranged", "when": "Felguard", "do": "slow it and focus it down.", "n": [4], "src": ["method", "tf", "um"]},
+        {"role": "healer", "when": "Chaos", "do": "dispel at the wall, stay 10 yards from Infernals.", "n": [2], "src": ["method", "tf", "um"]},
+        {"role": "healer", "do": "Top the raid for Rain of Chaos and each shared Slash.", "n": [1], "src": ["method", "tf", "um"]}
+      ]
+    },
+    {
+      "name": "Hounds",
+      "when": "Near 40%",
+      "kills": "Fel Infusion heals the boss and cuts the damage he takes.",
+      "boss": {"at": [0.251, 0.47], "facing": 90},
+      "spots": [
+        {"role": "tank", "tag": "T", "at": [0.384, 0.47]},
+        {"role": "melee", "tag": "M", "at": [0.443, 0.56]},
+        {"role": "melee", "tag": "M", "at": [0.443, 0.38]},
+        {"role": "ranged", "tag": "R", "at": [0.559, 0.607]},
+        {"role": "healer", "tag": "H", "at": [0.559, 0.47]},
+        {"role": "ranged", "tag": "R", "at": [0.559, 0.333]}
+      ],
+      "zones": [
+        {"shape": "cone", "kind": "go", "n": 1, "at": [0.251, 0.47], "arc": 90, "facing": 90, "r": 0.433, "labelAt": [0.649, 0.47]},
+        {"shape": "circle", "kind": "danger", "n": 2, "at": [0.836, 0.808], "r": 0.091, "labelAt": [0.836, 0.808]},
+        {"shape": "circle", "kind": "adds", "n": 5, "at": [0.13, 0.47], "r": 0.061, "labelAt": [0.13, 0.47]}
+      ],
+      "lines": [
+        {"role": "all", "when": "Infernal Slash", "do": "all share in front, 5 yards apart.", "n": [1], "src": ["method", "tf", "um"]},
+        {"role": "all", "when": "Doom", "do": "get 5 yards clear, then decurse before 10 sec.", "src": ["method", "tf", "um"]},
+        {"role": "all", "when": "Non-tank Chaos", "do": "get dispelled in a corner, then run 10 yd.", "n": [2], "src": ["method", "tf", "um"]},
+        {"role": "tank", "do": "Move west by 40%, face the raid and grab stunned hounds.", "n": [1, 5], "src": ["method", "um"]},
+        {"role": "tank", "when": "Marks", "do": "stay closest and walk fire away from the raid.", "n": [1], "src": ["method", "um"]},
+        {"role": "melee", "when": "Fel Infusion", "do": "stun all four hounds as the beams appear.", "n": [5], "src": ["method", "tf", "um"]},
+        {"role": "ranged", "when": "After stuns", "do": "cleave the Felhunters on the boss.", "n": [5], "src": ["method", "tf", "um"]},
+        {"role": "ranged", "when": "Before 20%", "do": "save a stun and damage cooldowns.", "n": [5], "src": ["method", "um"]},
+        {"role": "healer", "when": "Chaos", "do": "dispel at the wall, stay 10 yards from Infernals.", "n": [2], "src": ["method", "tf", "um"]},
+        {"role": "healer", "do": "Top the raid for Rain of Chaos and each shared Slash.", "n": [1], "src": ["method", "tf", "um"]}
+      ]
+    },
+    {
+      "name": "Burn",
+      "when": "20%",
+      "kills": "Berserk overwhelms the tank around 8:30 if you chase the adds.",
+      "boss": {"at": [0.35, 0.558], "facing": 90},
+      "spots": [
+        {"role": "tank", "tag": "T", "at": [0.483, 0.558]},
+        {"role": "melee", "tag": "M", "at": [0.542, 0.648]},
+        {"role": "melee", "tag": "M", "at": [0.542, 0.468]},
+        {"role": "ranged", "tag": "R", "at": [0.658, 0.695]},
+        {"role": "healer", "tag": "H", "at": [0.658, 0.558]},
+        {"role": "ranged", "tag": "R", "at": [0.658, 0.421]}
+      ],
+      "zones": [
+        {"shape": "cone", "kind": "go", "n": 1, "at": [0.35, 0.558], "arc": 90, "facing": 90, "r": 0.433, "labelAt": [0.748, 0.558]},
+        {"shape": "circle", "kind": "danger", "n": 2, "at": [0.836, 0.808], "r": 0.091, "labelAt": [0.836, 0.808]},
+        {"shape": "circle", "kind": "adds", "n": 3, "at": [0.5, 0.122], "r": 0.061, "labelAt": [0.5, 0.122]},
+        {"shape": "circle", "kind": "adds", "n": 4, "at": [0.87, 0.47], "r": 0.061, "labelAt": [0.87, 0.47]},
+        {"shape": "circle", "kind": "adds", "n": 5, "at": [0.13, 0.47], "r": 0.061, "labelAt": [0.13, 0.47]},
+        {"shape": "ring", "kind": "danger", "n": 6, "at": [0.35, 0.558], "r": 0.174, "labelAt": [0.35, 0.732]}
+      ],
+      "lines": [
+        {"role": "all", "when": "Infernal Slash", "do": "all share in front, 5 yards apart.", "n": [1], "src": ["method", "tf", "um"]},
+        {"role": "all", "when": "Doom", "do": "get 5 yards clear, then decurse before 10 sec.", "src": ["method", "tf", "um"]},
+        {"role": "all", "when": "Non-tank Chaos", "do": "get dispelled in a corner, then run 10 yd.", "n": [2], "src": ["method", "tf", "um"]},
+        {"role": "tank", "do": "Stay west facing the raid, use defensives before Cave In.", "n": [1, 5], "src": ["method"]},
+        {"role": "tank", "when": "Marks", "do": "stay closest and walk fire away from the raid.", "n": [1], "src": ["method", "um"]},
+        {"role": "melee", "when": "Fel Infusion", "do": "stun four hounds, then burn only the boss.", "n": [5], "src": ["method", "um"]},
+        {"role": "melee", "when": "As he dies", "do": "move 15 yards out for Fiery Remains.", "n": [6], "src": ["classic", "tf"]},
+        {"role": "ranged", "when": "20%", "do": "one kites the Felguard, others burn only the boss.", "n": [4], "src": ["method", "tf", "um"]},
+        {"role": "healer", "when": "Chaos", "do": "dispel at the wall, stay 10 yards from Infernals.", "n": [2], "src": ["method", "tf", "um"]},
+        {"role": "healer", "do": "Heal through Rain and imps, top all before Cave In stuns.", "n": [3], "src": ["method", "tf", "um"]}
+      ]
+    }
+  ],
+  "abilities": {
+    "Infernal Slash": "Everyone shares each frontal. The tank points into the loose group. Healers prepare for repeated hits.",
+    "Rain of Chaos": "Heal the raid through this unavoidable damage, including during the burn.",
+    "Marks of the Legion": "Handle Doom, the tank trail and the other Chaos mark concurrently.",
+    "Mark of Doom": "Stay nearest as tank. The target needs 5 yards of room and a curse removal before ten seconds.",
+    "Mark of Chaos": "Tank keeps walking on clean floor. Other target leaves for the corner and gets dispelled there.",
+    "Legion Flame": "Walk the tank trail away from the rest of the raid.",
+    "Hellfire": "After dropping an Infernal, leave its 10-yard area clear.",
+    "Nether Tear": "North imps at 80%, east Felguard at 60%, west Felhunters at 40%, then all three again at 20%.",
+    "Fel Blast": "Tank collects the first imps. Heal through the last pack.",
+    "Phase Explosion": "Interrupt low imps after the blink or get clear of the burst.",
+    "Leeching Strike": "Keep the Felguard from connecting through stuns, slows and ranged kiting.",
+    "Fel Infusion": "Stun all four channels at 40% and again at 20%.",
+    "Might of the Legion": "Tank uses defensives during the last wave when swings accelerate.",
+    "Cave In": "Top everyone and protect the tank before the raid stun.",
+    "Berserk": "Use saved damage cooldowns on the boss from 20%.",
+    "Fiery Remains": "Melee step back as the boss dies."
+  },
+  "sources": {
+    "method": {"url": "https://www.method.gg/wow-forever/raids/the-barrow-deeps/umbrinoth", "read": "2026-12-23", "updated": "2026-12-22", "kind": "guide", "independentGroup": "method", "locator": "Celz, Quick Strats and Mechanics & Strategy, including the positioning plan and both variants of Mark of Chaos."},
+    "tf": {"url": "https://talentsforever.com/raids/barrow-deeps/umbrinoth", "read": "2026-12-23", "updated": "2026-12-19", "kind": "log review", "independentGroup": "shared-clears", "locator": "Roles, deaths in 42 wipes, six kills and source notes on the model. Includes Ahmpy and the Defile log."},
+    "video": {"url": "https://talentsforever.com/raids/barrow-deeps/umbrinoth/video", "read": "2026-12-23", "updated": "2026-12-19", "kind": "reconstruction", "independentGroup": "shared-clears", "locator": "Room poster, 0:15 through 0:24, then the narrated plan from Slash through Berserk."},
+    "um": {"url": "https://umbralmarket.com/forever/guides/barrow-deeps/umbrinoth", "read": "2026-12-23", "updated": "2026-12-23", "kind": "log review", "independentGroup": "shared-clears", "locator": "December 22 corrections, 20 kills and 14 wipes. Includes Drive. Portal directions, dispels and last wave."},
+    "spawn": {"url": "https://spawnwise.net/umbrinoth-boss-guide-wow-forever/", "read": "2026-12-23", "updated": "2026-12-22", "kind": "guide", "independentGroup": "shared-clears", "locator": "Summon, maps and tactics. Cites Drive, Defile and Umbral Market. See conflicting tactics below."},
+    "classic": {"url": "https://classicwowforever.com/boss-guides/umbrinoth/", "read": "2026-12-23", "updated": "2026-12-22", "kind": "guide", "independentGroup": "shared-clears", "locator": "Unlock, melee advice and Fiery Remains. Underlying spell data and kills may overlap the other log summaries."},
+    "kill": {"url": "https://www.youtube.com/watch?v=aetn61vldmE", "read": "2026-12-23", "updated": null, "kind": "kill video", "independentGroup": "shared-clears", "locator": "Ahmpy, 1:30:20 raid plan and 1:36:20 room. Final pull sampled from 2:16:20 to 2:24:10, including Felhunters at 2:21:00."},
+    "map": {
+      "url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/barrow-deeps-satellite-map-wow-forever-1024x846.webp",
+      "read": "2026-12-23",
+      "updated": null,
+      "kind": "satellite map",
+      "independentGroup": "tavern",
+      "locator": "Square room at the end of the north passage from the raised octagonal platform."
+    },
+    "dbm": {
+      "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/BarrowDeeps/Umbrinoth.lua",
+      "read": "2026-12-23",
+      "updated": null,
+      "kind": "encounter module",
+      "independentGroup": "dbm",
+      "locator": "SetEncounterID and SetZone. Logs requested, Berserk value attributed to Wowhead."
+    },
+    "hotfix": {
+      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281",
+      "read": "2026-12-23",
+      "updated": "2026-12-18",
+      "kind": "hotfix notes",
+      "independentGroup": "blizzard",
+      "locator": "December 10 raid melee adjustment and subsequent Barrow Deeps changes through December 18. No named Umbrinoth change."
+    },
+    "wh": {"url": "https://nether.wowhead.com/tooltip/npc/259913?dataEnv=16&locale=0", "read": "2026-12-23", "updated": null, "kind": "npc tooltip", "independentGroup": "wowhead", "locator": "Forever NPC 259913, name and location cluster."},
+    "hyjal": {"url": "https://hyjal.cc/npc/259913/umbrinoth", "read": "2026-12-23", "updated": null, "kind": "npc database", "independentGroup": "hyjal", "locator": "Details, NPC ID and The Barrow Deeps."}
+  },
+  "evidence": {
+    "summary": ["spawn", "classic", "method", "um"],
+    "art": ["map", "kill", "method", "video"],
+    "npcs": ["wh", "hyjal", "tf"],
+    "encounterID": ["dbm", "tf"],
+    "npcs.0.displayID": ["tf"],
+    "phases.0.when": ["method", "tf", "um"],
+    "phases.0.kills": ["method", "tf", "um"],
+    "phases.0.positions": ["method", "tf", "um"],
+    "phases.0.zones.1": ["method", "tf", "um"],
+    "phases.1.when": ["method", "tf", "um"],
+    "phases.1.kills": ["method", "tf", "um"],
+    "phases.1.positions": ["method", "tf", "um"],
+    "phases.1.zones.1": ["method", "tf", "um"],
+    "phases.1.boss": ["method"],
+    "phases.2.when": ["method", "tf", "um"],
+    "phases.2.kills": ["method", "tf", "um"],
+    "phases.2.positions": ["method", "tf", "um"],
+    "phases.2.zones.1": ["method", "tf", "um"],
+    "phases.3.when": ["method", "tf", "um"],
+    "phases.3.kills": ["method", "tf", "um"],
+    "phases.3.positions": ["method", "tf", "um"],
+    "phases.3.zones.1": ["method", "tf", "um"],
+    "phases.3.boss": ["method"],
+    "phases.3.zones.5": ["classic", "tf"]
+  },
+  "open": [
+    "AdventureGuideClassic has no matching record in the Forever raid data. DBM lacks combat observations and a creature ID. Only Talents Forever explicitly identifies display 144614, citing Wowhead. Check the portrait in client.",
+    "Talents Forever includes Ahmpy. Spawnwise uses Drive and Defile, overlapping both log guides. Classic cites logs and footage without identifying each pull. These sources count as one group.",
+    "Spawnwise and Classic rotate Slash groups. Method and the revised Umbral plan favor everyone sharing each hit. Talents turns the boss just for Slash. Diagrams show the shared frontal at impact, with a schematic angle. The exact debuff scaling is disputed.",
+    "Spawnwise advises dodging Rain. The December 22 Umbral correction and both other main guides say it hits everyone.",
+    "Some accounts describe only two marks. Method distinguishes tank fire from the random Infernal mark and Umbral also reports flames under the tank. Keep moving even when the tank also takes Doom.",
+    "Portal sides match the raid plan. The exact pre-60% move east comes from Method. West at 20% is one of its options. The southeast corner illustrates a free south edge for Chaos. Shift along the wall as Infernals accumulate. No floor measurements are established.",
+    "The burn and western hounds use the same end of the room. Three portals reopen and one ranged player resumes kiting across the room. Disregard advice to ignore all adds literally because Fel Infusion still needs a stun.",
+    "Berserk is reported at 8:30 to 8:34. DBM cites Wowhead, without a pull. Use the earlier target. Cave In follows the final wave, often near 15%, so use the cast.",
+    "Fiery Remains on the corpse comes from a single evidence group. Spawnwise places the effect at leftover tears instead. Confirm the origin and timing on a future clear."
+  ]
+}

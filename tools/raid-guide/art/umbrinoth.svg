@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <rect x="0" y="0" width="1024" height="1024" fill="#17181C"/>
+  <rect x="28" y="21" width="968" height="946" fill="#24272E" stroke="#424751" stroke-width="8"/>
+  <polygon points="58,50 966,50 966,937 592,937 592,1024 432,1024 432,937 58,937" fill="#2F333C"/>
+  <path d="M 75 69 H 949 V 918 H 75 Z" fill="none" stroke="#3B4149" stroke-width="12"/>
+  <g fill="none" stroke="#485A47" stroke-width="7">
+    <path d="M 300 50 L 269 143 L 290 245 L 202 298 L 145 298 L 58 365 M 202 298 L 205 379 L 173 480 L 197 583 L 126 643 L 58 758 M 197 583 L 332 590 L 462 681 L 643 744 L 740 810 L 856 937 M 643 744 L 608 872 L 646 937"/>
+    <path d="M 724 50 L 649 121 L 673 210 L 785 249 L 886 337 L 966 355 M 649 121 L 565 140 L 503 50 M 785 249 L 853 189 L 899 50"/>
+  </g>
+  <path d="M 432 1024 V 937 H 58 V 50 H 966 V 937 H 592 V 1024" fill="none" stroke="#6B707A" stroke-width="10"/>
+  <g fill="#414651" stroke="#6B707A" stroke-width="7">
+    <rect x="25" y="222" width="64" height="79"/>
+    <rect x="25" y="689" width="64" height="79"/>
+    <rect x="935" y="222" width="64" height="79"/>
+    <rect x="935" y="689" width="64" height="79"/>
+    <rect x="367" y="890" width="74" height="76"/>
+    <rect x="583" y="890" width="74" height="76"/>
+  </g>
+  <path d="M 450 947 H 574 M 450 964 H 574 M 450 981 H 574 M 450 998 H 574" fill="none" stroke="#555B65" stroke-width="7"/>
+</svg>
