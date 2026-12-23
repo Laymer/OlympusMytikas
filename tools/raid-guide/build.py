@@ -395,20 +395,30 @@ def main():
     parser.add_argument("--output", type=Path, default=ROOT)
     args = parser.parse_args()
     files = outputs(args.page)
+    count = len(files) - 1
+    total = sum(len(files[f]) for f in files if f != DATA)
+    if not args.page:
+        # Keep the existing package inventory as the only manifest. Authors
+        # can add a raid without touching the runtime or maintaining two lists.
+        inventory = "scripts/required-assets.txt"
+        prefix = MEDIA + "/"
+        entries = [line for line in (ROOT/inventory).read_text().splitlines() if not line.startswith(prefix)]
+        entries.extend(sorted(f for f in files if f.startswith(prefix)))
+        files[inventory] = ("\n".join(entries) + "\n").encode()
     if args.check:
         if not args.page:
             for name, data in files.items():
                 target = args.output / name
                 require(target.is_file() and target.read_bytes() == data, f"stale {name}")
             require({p.name for p in (args.output/MEDIA).iterdir()} ==
-                    {Path(f).name for f in files if f != DATA}, "unexpected generated assets")
+                    {Path(f).name for f in files if f.startswith(prefix)}, "unexpected generated assets")
     else:
         require(not args.page or args.output.resolve() != ROOT, "scoped builds need a scratch --output")
         for name, data in files.items():
             target = args.output / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
-    print(f"{args.page or 'Full guide'}: {len(files)-1} textures, {sum(len(files[f]) for f in files if f != DATA)} bytes")
+    print(f"{args.page or 'Full guide'}: {count} textures, {total} bytes")
 
 
 @cache

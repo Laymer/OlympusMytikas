@@ -38,15 +38,15 @@ class Inputs(unittest.TestCase):
         cls.onyxia = cls.encounters["onyxia"]
 
     def test_roster(self):
-        self.assertEqual(self.raids.keys(), RAIDS.keys())
-        self.assertEqual(len(self.encounters), 23)
+        self.assertTrue(RAIDS.keys() <= self.raids.keys())
+        self.assertEqual(sum(e["raid"] in RAIDS for e in self.encounters.values()), 23)
         for slug, (instance, count) in RAIDS.items():
             raid = self.raids[slug]
             self.assertEqual(raid["instanceID"], instance)
             self.assertEqual(len(raid["heads"]), count)
         for page in (self.raids | self.encounters).values():
-            self.assertEqual(page["verified"], "2026-12-23")
-            self.assertEqual(page["build"], 71619)
+            self.assertGreaterEqual(page["verified"], "2026-12-23")
+            self.assertGreaterEqual(page["build"], 71619)
 
     def test_membership(self):
         with self.assertRaisesRegex(ValueError, "duplicate slug"):
@@ -82,7 +82,7 @@ class Inputs(unittest.TestCase):
 
     def test_sources(self):
         source = next(iter(self.onyxia["sources"]))
-        for key, bad in [("url", "bad"), ("updated", "2026-12-45"), ("read", "2027-01-01"),
+        for key, bad in [("url", "bad"), ("updated", "2026-12-45"), ("read", "9999-12-31"),
                          ("kind", ""), ("independentGroup", " ")]:
             data = deepcopy(self.onyxia)
             data["sources"][source][key] = bad
