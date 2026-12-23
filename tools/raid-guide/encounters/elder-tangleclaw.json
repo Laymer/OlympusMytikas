@@ -5,7 +5,7 @@
   "aliases": [],
   "initials": "ET",
   "encounterID": 3486,
-  "npcs": [{"id": 259904, "name": "Elder Tangleclaw"}],
+  "npcs": [{"id": 259904, "name": "Elder Tangleclaw", "displayID": 145087}],
   "art": "elder-tangleclaw",
   "verified": "2026-12-23",
   "build": 71619,
@@ -57,6 +57,9 @@
     "Berserk": "Listed on Warcraft Wiki with no actionable timer. Neither DBM nor the post-launch guides establish a trigger."
   },
   "sources": {
+    "figures": {"url": "https://umbralmarket.com/forever/explore/barrow-deeps/bosses.data?v=1796865455", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Match the boss or individual figure by name. The figure number selects the model metadata."},
+    "figure145087": {"url": "https://umbralmarket.com/forever/explore/_m/v1796866877/meta/npc/145087.json", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Elder Tangleclaw. The _umbral record gives display 145087 on 1.60.1.71346."},
+    "display145087": {"url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=1.60.1.71619&filter%5BID%5D=145087", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "forever-db2", "locator": "CreatureDisplayInfo row 145087, model 17702, extra 0. Confirms the display exists in build 71619."},
     "dbm": {
       "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/BarrowDeeps/ElderTangleclaw.lua",
       "read": "2026-12-23", "updated": null, "kind": "pull observations", "independentGroup": "dbm",
@@ -119,6 +122,7 @@
     }
   },
   "evidence": {
+    "npcs.0.displayID": ["figures", "figure145087", "display145087"],
     "npcs": ["dbm", "adventure"],
     "encounterID": ["dbm", "adventure"],
     "summary": ["umbral", "belgium", "method"],
@@ -139,7 +143,7 @@
     "abilities.Berserk": ["wiki"]
   },
   "open": [
-    "No display ID confirmed for NPC 259904 in the roster, Hyjal or Wowhead tooltip. Fall back to the NPC model or ET.",
+    "Check portrait rendering in the live client.",
     "The satellite map and Ahmpy's minimap anchor the west approach. Talents supplies the hut-facing setup. The ring marks the vicinity of the summons, with no fixed element slots or measured radius. Role discs illustrate one spread.",
     "Method, PullPlan and WoWForever.be recommend Wind before Water. Umbral's December 22 revision and Talents put Water second to prevent repeat traps. Use this order unless the tank needs Wind earlier. Talents, Umbral and PullPlan share footage or logs, so count them together.",
     "Method and PullPlan allow melee to break close bubbles and delay some rescues. Follow the newer ranged assignment on every bubble so melee can keep killing Fire. DBM confirms a bubble survives its totem.",

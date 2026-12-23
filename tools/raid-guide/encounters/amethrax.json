@@ -5,7 +5,7 @@
   "aliases": [],
   "initials": "AM",
   "encounterID": 3484,
-  "npcs": [{"id": 259907, "name": "Amethrax"}],
+  "npcs": [{"id": 259907, "name": "Amethrax", "displayID": 144670}],
   "art": "amethrax",
   "verified": "2026-12-23",
   "build": 71619,
@@ -56,6 +56,9 @@
     "Crystal Revenants": "Clear nearby enemies before pulling. No confirmed scripted add wave or reliable target switch."
   },
   "sources": {
+    "figures": {"url": "https://umbralmarket.com/forever/explore/barrow-deeps/bosses.data?v=1796865455", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Match the boss or individual figure by name. The figure number selects the model metadata."},
+    "figure144670": {"url": "https://umbralmarket.com/forever/explore/_m/v1796866877/meta/npc/144670.json", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Amethrax. The _umbral record gives display 144670 on 1.60.1.71346."},
+    "display144670": {"url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=1.60.1.71619&filter%5BID%5D=144670", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "forever-db2", "locator": "CreatureDisplayInfo row 144670, model 17159, extra 0. Confirms the display exists in build 71619."},
     "dbm": {
       "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/BarrowDeeps/Amethrax.lua",
       "read": "2026-12-23", "updated": null, "kind": "pull observations", "independentGroup": "dbm",
@@ -128,6 +131,7 @@
     }
   },
   "evidence": {
+    "npcs.0.displayID": ["figures", "figure144670", "display144670"],
     "npcs": ["dbm", "adventure", "npc"],
     "encounterID": ["dbm", "adventure"],
     "summary": ["belgium", "method", "kill", "umbral"],
@@ -148,7 +152,7 @@
     "abilities.Crystal Revenants": ["hotfix", "logs", "kill", "tavern"]
   },
   "open": [
-    "No verified display ID for 259907 in the combat module, roster or Forever NPC tooltip. Fall back to the NPC model or AM.",
+    "Check portrait rendering in the live client.",
     "The satellite map supplies the detailed north-up wall outline. The two outcrops and east-to-south route agree with kill footage. The numbered areas illustrate a previous drop, a next clear stretch and a frontal with unmeasured angle. They are not fixed spawns or exact distances.",
     "Warcraft Tavern and WoWForever.be say to wait for stacks to expire before swapping. That risks losing threat. Taunt on every hit so the same tank takes alternate hits about 19 seconds apart. The December 16 change from 20 to 15 seconds supersedes early advice. Umbral reports a smaller vulnerability than the Forever aura and Method. Omit damage amounts.",
     "Method gives three Breakers. DBM and Talents allow two. Umbral also reports occasional extra Pulses. React to actual casts instead of counting. Umbral alone explicitly advises pausing damage during taunts.",

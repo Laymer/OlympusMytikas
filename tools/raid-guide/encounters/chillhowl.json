@@ -5,7 +5,7 @@
   "aliases": [],
   "initials": "CH",
   "encounterID": 3491,
-  "npcs": [{"id": 259867, "name": "Chillhowl"}],
+  "npcs": [{"id": 259867, "name": "Chillhowl", "displayID": 141938}],
   "art": "chillhowl",
   "verified": "2026-12-23",
   "build": 71619,
@@ -61,6 +61,9 @@
     "Rime Slam": "Use mitigation at high stacks and spot heal the tank after impact."
   },
   "sources": {
+    "figures": {"url": "https://umbralmarket.com/forever/explore/barrow-deeps/bosses.data?v=1796865455", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Match the boss or individual figure by name. The figure number selects the model metadata."},
+    "figure141938": {"url": "https://umbralmarket.com/forever/explore/_m/v1796866877/meta/npc/141938.json", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Chillhowl. The _umbral record gives display 141938 on 1.60.1.71346."},
+    "display141938": {"url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=1.60.1.71619&filter%5BID%5D=141938", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "forever-db2", "locator": "CreatureDisplayInfo row 141938, model 17070, extra 0. Confirms the display exists in build 71619."},
     "dbm": {
       "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/BarrowDeeps/Chillhowl.lua",
       "read": "2026-12-23", "updated": null, "kind": "pull observations", "independentGroup": "dbm",
@@ -118,6 +121,7 @@
     }
   },
   "evidence": {
+    "npcs.0.displayID": ["figures", "figure141938", "display141938"],
     "npcs": ["dbm", "adventure"],
     "encounterID": ["dbm", "adventure"],
     "summary": ["belgium", "room", "umbral", "kill"],
@@ -133,7 +137,7 @@
     "abilities.Bitter Cold": ["dbm", "method", "logs", "wiki"]
   },
   "open": [
-    "No verified display ID for 259867 in the combat module or roster. Use the NPC model or CH. Deepscar Matriarch is obsolete prerelease identification.",
+    "Check portrait rendering in the live client. Deepscar Matriarch is obsolete prerelease identification.",
     "The satellite map provides the north-up outline. Ahmpy's minimap places the fight on snow east of the pond. Method illustrates a different pull on the pond. The southern rock setup comes from Talents Forever. Facing and the next clean spot illustrate one rotation, and either direction works.",
     "Talents Forever and Umbral share footage and logs. Treat their two-tank first-Smash swap as one recommendation. WoWForever.be suggests each Rime Slam or 15 to 20 stacks, Method keys off tank danger and Umbral also permits one tank for quick kills. There is no fixed stack threshold.",
     "Method associates stacks with Rime Slam. The December 22 Umbral correction and Talents attribute them to melee hits. Umbral also describes broader frost vulnerability, while the tooltip specifies Rime Slam. Use the stack count for mitigation without asserting how stacks accrue.",

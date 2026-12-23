@@ -6,7 +6,7 @@
   "initials": "KD",
   "encounterID": 3489,
   "npcs": [
-    {"id": 259902, "name": "Khalith the Dreadspinner"},
+    {"id": 259902, "name": "Khalith the Dreadspinner", "displayID": 144154},
     {"id": 271308, "name": "Broodweaver Arrax"}
   ],
   "art": "khalith",
@@ -66,6 +66,9 @@
     "Berserk": "If Khalith dies, finish Arrax immediately."
   },
   "sources": {
+    "figures": {"url": "https://umbralmarket.com/forever/explore/barrow-deeps/bosses.data?v=1796865455", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Match the boss or individual figure by name. The figure number selects the model metadata."},
+    "figure144154": {"url": "https://umbralmarket.com/forever/explore/_m/v1796866877/meta/npc/144154.json", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Khalith the Dreadspinner. The _umbral record gives display 144154 on 1.60.1.71346."},
+    "display144154": {"url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=1.60.1.71619&filter%5BID%5D=144154", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "forever-db2", "locator": "CreatureDisplayInfo row 144154, model 2243, extra 0. Confirms the display exists in build 71619."},
     "dbm": {
       "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/BarrowDeeps/KhaliththeDreadspinner.lua",
       "read": "2026-12-23", "updated": null, "kind": "pull observations", "independentGroup": "dbm",
@@ -141,6 +144,7 @@
     }
   },
   "evidence": {
+    "npcs.0.displayID": ["figures", "figure144154", "display144154"],
     "npcs": ["dbm", "adventure", "khalith", "arrax"],
     "npcs.1": ["dbm", "arrax"],
     "encounterID": ["dbm", "adventure"],
@@ -166,7 +170,7 @@
     "abilities.Berserk": ["method", "umbral"]
   },
   "open": [
-    "No verified display IDs for either creature in the roster or Forever NPC tooltips. Use model or initials fallback.",
+    "Check portrait rendering in the live client. No verified display ID for Broodweaver Arrax. Use its model or initials.",
     "Talents Forever illustrates the tank north with ranged and healers together south. Method shows the opposite facing and Infinity spreads the back line. The drawing uses the Talents setup as an example. The exact web boundary, light positions, loop direction and moving spider placement are illustrative.",
     "Only Umbral explicitly says a fixated tank should move Arrax while maintaining threat. Talents includes tanks among targets yet advises keeping Arrax still. Keep her central by default, moving only to avoid capture.",
     "Infinity reports shared health but also a wipe with one spider dead and the other high. Prefer Umbral's December 22 correction and Method's coordinated finish. Avoid relying on an exact enrage delay or a fixed kill order.",
