@@ -76,7 +76,7 @@
   "abilities": {
     "Shrouding Bolt": "One tank holds the boss after the duration and recast change. Keep the tank topped off and others behind her.",
     "Shriek": "Melee alternate interrupts to prevent raid silence and return in time after each channel.",
-    "Tortured Mind": "Mages and druids remove all five curses before the 12-second mind control.",
+    "Tortured Mind": "Mages and druids remove all five curses immediately. Each uncleared curse expires after 12 seconds and triggers mind control.",
     "Haunt": "Heal the raid through the pulses. Be ready again as each channel ends.",
     "Soul Tether": "She returns to the middle near 30%, 20% and 10%. Repeat the second diagram, shifting to fresh floor each time.",
     "Aura of Fear": "Clear the center on cast start. The central danger only applies during the channel.",
