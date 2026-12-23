@@ -1,0 +1,143 @@
+{
+  "id": "chillhowl",
+  "raid": "barrow-deeps",
+  "name": "Chillhowl",
+  "aliases": [],
+  "initials": "CH",
+  "encounterID": 3491,
+  "npcs": [{"id": 259867, "name": "Chillhowl"}],
+  "art": "chillhowl",
+  "verified": "2026-12-23",
+  "build": 71619,
+  "summary": "Clear the room, spread out and follow the tank around each Snowdrift ice patch.",
+  "phases": [
+    {
+      "name": "Whole fight",
+      "when": "",
+      "kills": "Furious Smash hits everyone within 20 yards as Squall ends.",
+      "boss": {"at": [0.585, 0.59], "facing": 90},
+      "spots": [
+        {"role": "tank", "tag": "MT", "at": [0.725, 0.59]},
+        {"role": "tank", "tag": "OT", "at": [0.664, 0.49]},
+        {"role": "melee", "tag": "M", "at": [0.532, 0.505]},
+        {"role": "melee", "tag": "M", "at": [0.48, 0.59]},
+        {"role": "melee", "tag": "M", "at": [0.502, 0.677]},
+        {"role": "ranged", "tag": "R", "at": [0.237, 0.439]},
+        {"role": "ranged", "tag": "R", "at": [0.227, 0.558]},
+        {"role": "ranged", "tag": "R", "at": [0.319, 0.768]},
+        {"role": "healer", "tag": "H", "at": [0.369, 0.403]},
+        {"role": "healer", "tag": "H", "at": [0.366, 0.655]}
+      ],
+      "zones": [
+        {"n": 1, "shape": "ring", "kind": "danger", "at": [0.585, 0.59], "r": 0.205, "labelAt": [0.608, 0.716]},
+        {"n": 2, "shape": "circle", "kind": "go", "at": [0.743, 0.3], "r": 0.084}
+      ],
+      "moves": [
+        {"role": "melee", "from": [0.438, 0.59], "to": [0.302, 0.589], "n": 1},
+        {"role": "tank", "from": [0.738, 0.542], "to": [0.743, 0.391], "n": 2}
+      ],
+      "lines": [
+        {"role": "all", "when": "Stalagmite Upheaval", "do": "keep 5 yards apart throughout the fight.", "src": ["method", "logs", "wiki"]},
+        {"role": "all", "when": "Snowlder Toss at you", "do": "sidestep 6 yards as he throws.", "src": ["dbm", "method", "logs", "umbral"]},
+        {"role": "all", "when": "Frigid Squall", "do": "run past 20 yards until Smash lands, tanks too.", "n": [1], "src": ["dbm", "method", "umbral", "wiki"]},
+        {"role": "tank", "do": "Face him away from the raid by the big south pillar.", "src": ["room"]},
+        {"role": "tank", "when": "High Bitter Cold", "do": "use a defensive for Rime Slam.", "src": ["method", "logs", "umbral"]},
+        {"role": "tank", "when": "After Smash", "do": "swap tanks and lead him 30 yards to clean snow.", "n": [2], "src": ["room", "umbral"]},
+        {"role": "melee", "do": "Fan out behind him and only rejoin him on fresh snow.", "n": [2], "src": ["room", "umbral", "kill"]},
+        {"role": "ranged", "do": "Stand 20+ yards back and backpedal during Squall.", "n": [1], "src": ["logs", "room"]},
+        {"role": "healer", "when": "Blizzard", "do": "use raid cooldowns as everyone runs out.", "n": [1], "src": ["method", "room", "umbral"]},
+        {"role": "healer", "do": "Top up spike targets and heal the tank after Rime Slam.", "src": ["method", "logs"]}
+      ]
+    }
+  ],
+  "abilities": {
+    "Stalagmite Upheaval": "Everyone keeps spacing throughout the fight. Healers restore spike targets.",
+    "Snowlder Toss": "The target moves beyond the impact radius as the snowball launches.",
+    "Frigid Squall": "Everyone runs against the pull through the end of the channel.",
+    "Blizzard": "Healers cover raid damage during the pull.",
+    "Furious Smash": "Clear the red ring before the channel ends. This also applies to the tanks.",
+    "Snowdrift": "Avoid each patch after Smash and relocate on clean ground.",
+    "Bitter Cold": "Share permanent stacks between two tanks by swapping after Smash.",
+    "Rime Slam": "Use mitigation at high stacks and spot heal the tank after impact."
+  },
+  "sources": {
+    "dbm": {
+      "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/BarrowDeeps/Chillhowl.lua",
+      "read": "2026-12-23", "updated": null, "kind": "pull observations", "independentGroup": "dbm",
+      "locator": "Encounter registration, seven pulls for channel timing, cast duration and target change on Toss."
+    },
+    "adventure": {
+      "url": "https://github.com/fooxytv/AdventureGuideClassic/blob/50ecf9d7aa15c14d4a6ebca8a7c67fe21d571686/data/Raids/forever/The_Barrow_Deeps.lua",
+      "read": "2026-12-23", "updated": null, "kind": "roster", "independentGroup": "adventure",
+      "locator": "Chillhowl entry, lines 17–35."
+    },
+    "hotfix": {
+      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281",
+      "read": "2026-12-23", "updated": "2026-12-18", "kind": "hotfixes", "independentGroup": "blizzard",
+      "locator": "Barrow Deeps, December 10, 15 and 16. The duplicate spike hit was fixed and health and damage reduced."
+    },
+    "method": {
+      "url": "https://www.method.gg/wow-forever/raids/the-barrow-deeps/chillhowl",
+      "read": "2026-12-23", "updated": "2026-12-17", "kind": "guide", "independentGroup": "method",
+      "locator": "Quick Strats by role, Encounter Mechanics and Encounter Strategy."
+    },
+    "logs": {
+      "url": "https://talentsforever.com/raids/barrow-deeps/chillhowl",
+      "read": "2026-12-23", "updated": "2026-12-19", "kind": "guide", "independentGroup": "shared-logs",
+      "locator": "Jobs by role, abilities and tank swap FAQ. Cites Method for Squall and Smash, excluded as independent confirmation of that sequence."
+    },
+    "room": {
+      "url": "https://talentsforever.com/raids/barrow-deeps/chillhowl/video",
+      "read": "2026-12-23", "updated": "2026-12-21", "kind": "reconstruction", "independentGroup": "shared-logs",
+      "locator": "Poster, setup at 0:14–0:29, movement from 1:24, rotation and swaps from 2:05."
+    },
+    "umbral": {
+      "url": "https://umbralmarket.com/forever/guides/barrow-deeps/chillhowl",
+      "read": "2026-12-23", "updated": "2026-12-23", "kind": "guide", "independentGroup": "shared-logs",
+      "locator": "Walkthrough checked December 22, roles and ability table. Shares Pikaboo footage and the Rhapsody kill with Talents Forever."
+    },
+    "belgium": {
+      "url": "https://wowforever.be/guides/raids/barrow-deeps/",
+      "read": "2026-12-23", "updated": "2026-12-22", "kind": "guide", "independentGroup": "wowforever",
+      "locator": "Chillhowl section on clearing the room, spread, pull and alternative swaps."
+    },
+    "wiki": {
+      "url": "https://warcraft.wiki.gg/wiki/Chillhowl",
+      "read": "2026-12-23", "updated": "2026-12-18", "kind": "spell descriptions", "independentGroup": "game-spells",
+      "locator": "Forever abilities including Bitter Cold, Toss, Upheaval and Smash radii."
+    },
+    "satellite": {
+      "url": "https://www.warcrafttavern.com/wp-content/uploads/2026/12/barrow-deeps-satellite-map-wow-forever-1024x846.webp",
+      "read": "2026-12-23", "updated": null, "kind": "map", "independentGroup": "game-map",
+      "locator": "Snow basin east of the blue frozen pool, south of the passage to the crystals."
+    },
+    "kill": {
+      "url": "https://www.youtube.com/watch?v=aetn61vldmE&t=1860s",
+      "read": "2026-12-23", "updated": "2026-12-18", "kind": "kill footage", "independentGroup": "ahmpy",
+      "locator": "31:00–33:08. Snowfield and minimap at pull, escape and patch at 31:48–31:56, reposition at 32:00–32:10 and second escape around 32:40."
+    }
+  },
+  "evidence": {
+    "npcs": ["dbm", "adventure"],
+    "encounterID": ["dbm", "adventure"],
+    "summary": ["belgium", "room", "umbral", "kill"],
+    "art": ["satellite", "kill", "room"],
+    "phases.0.when": ["method", "dbm", "kill"],
+    "phases.0.kills": ["dbm", "method", "umbral", "wiki"],
+    "phases.0.positions": ["satellite", "room", "kill", "method", "umbral"],
+    "phases.0.boss": ["room"],
+    "phases.0.zones.0": ["method", "wiki", "umbral"],
+    "phases.0.zones.1": ["room", "umbral", "kill"],
+    "abilities.Stalagmite Upheaval": ["method", "wiki", "hotfix"],
+    "abilities.Blizzard": ["method", "hotfix", "logs"],
+    "abilities.Bitter Cold": ["dbm", "method", "logs", "wiki"]
+  },
+  "open": [
+    "No verified display ID for 259867 in the combat module or roster. Use the NPC model or CH. Deepscar Matriarch is obsolete prerelease identification.",
+    "The satellite map provides the north-up outline. Ahmpy's minimap places the fight on snow east of the pond. Method illustrates a different pull on the pond. The southern rock setup comes from Talents Forever. Facing and the next clean spot illustrate one rotation, and either direction works.",
+    "Talents Forever and Umbral share footage and logs. Treat their two-tank first-Smash swap as one recommendation. WoWForever.be suggests each Rime Slam or 15 to 20 stacks, Method keys off tank danger and Umbral also permits one tank for quick kills. There is no fixed stack threshold.",
+    "Method associates stacks with Rime Slam. The December 22 Umbral correction and Talents attribute them to melee hits. Umbral also describes broader frost vulnerability, while the tooltip specifies Rime Slam. Use the stack count for mitigation without asserting how stacks accrue.",
+    "Method suggests dodging after the Toss cast and the log guides on the turn. Move as he throws so the original position is clear before impact. Target eligibility and Blizzard's outer range vary by source. Apply the dodge to anyone targeted and heal through the storm.",
+    "The official Forever record through December 18 changes damage and health, with no change to the positioning sequence."
+  ]
+}
