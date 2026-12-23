@@ -61,10 +61,10 @@
       ],
       "lines": [
         {"role": "all", "when": "Cast starts", "do": "clear the center to avoid fear.", "n": [1], "src": ["method", "umbral", "talents", "dbm"]},
-        {"role": "all", "when": "Soul Rip", "do": "spread 8 yards apart on fresh outer floor in 5 sec.", "n": [2], "src": ["talents", "room"]},
+        {"role": "all", "when": "Soul Rip on you", "do": "spread 8 yards apart at a clean edge in 5 sec.", "n": [2], "src": ["talents", "room"]},
         {"role": "all", "when": "Stun ends", "do": "leave your pool and avoid it all fight.", "n": [2], "src": ["umbral", "talents", "dbm", "kill"]},
-        {"role": "tank", "when": "First two waves end", "do": "take her to a clean part of the ring.", "src": ["talents", "room"]},
-        {"role": "tank", "when": "Last wave ends", "do": "hold her in the center.", "n": [1], "src": ["talents", "kill"]},
+        {"role": "tank", "when": "First two channels end", "do": "take her to a clean part of the ring.", "src": ["talents", "room"]},
+        {"role": "tank", "when": "Last channel ends", "do": "hold her in the center.", "n": [1], "src": ["talents", "kill"]},
         {"role": "melee", "when": "Souls leave pools", "do": "stun the leaders and cleave them down.", "n": [3], "src": ["umbral", "talents", "method", "tavern"]},
         {"role": "melee", "when": "Channel ends", "do": "get back to Kathris to kick Shriek.", "src": ["umbral", "talents"]},
         {"role": "ranged", "when": "Souls spawn", "do": "AoE and finish the ones nearest Kathris first.", "n": [3], "src": ["method", "umbral", "talents"]},
