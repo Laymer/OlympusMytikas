@@ -7,7 +7,7 @@
   "encounterID": 3340,
   "initials": "SS",
   "npcs": [
-    {"id": 257638, "name": "Sylvestris Dusksong"},
+    {"id": 257638, "name": "Sylvestris Dusksong", "displayID": 140306},
     {"id": 250071, "name": "Stormwraith"}
   ],
   "verified": "2026-12-23",
@@ -130,6 +130,9 @@
     "Shoot": "Cover the landing group after mounted leaps and regain the archer immediately."
   },
   "sources": {
+    "figures": {"url": "https://umbralmarket.com/forever/explore/hyjal-summit/bosses.data?v=1796866877", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Match the boss or individual figure by name. The figure number selects the model metadata."},
+    "figure140306": {"url": "https://umbralmarket.com/forever/explore/_m/v1796866877/meta/npc/140306.json", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Sylvestris Dusksong. The _umbral record gives display 140306 on 1.60.1.71346."},
+    "display140306": {"url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=1.60.1.71619&filter%5BID%5D=140306", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "forever-db2", "locator": "CreatureDisplayInfo row 140306, model 18310, extra 163440. Confirms the display exists in build 71619."},
     "dbm": {
       "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/HyjalSummit/SylvestrisandStormwraith.lua",
       "kind": "pull observations", "read": "2026-12-23", "updated": null, "independentGroup": "dbm",
@@ -202,6 +205,7 @@
     }
   },
   "evidence": {
+    "npcs.0.displayID": ["figures", "figure140306", "display140306"],
     "encounterID": ["dbm","adventure"],
     "npcs": ["adventure","archer","bird","zephras"],
     "npcs.0": ["archer","adventure"],
@@ -229,7 +233,7 @@
     "abilities.Shoot": ["umbral","room"]
   },
   "open": [
-    "No verified display IDs in the Forever NPC records checked. Retain the NPC and initials fallback.",
+    "Check portrait rendering in the live client. No verified display ID for Stormwraith. Use its model or initials.",
     "The satellite gives the west approach and east nest. The kill shows the open rim and columns. Contours, column spacing, example landing and Rain patches are schematic. Mounted heads are offset to show both targets on the same mount.",
     "MMONerds gives 75/50 and DBM observed roughly 79/55 on one pull without establishing a trigger. The kneel and mount in Kreizo support Method and the revised Umbral 80/60 thresholds.",
     "December 16 hotfix supersedes Method's inconsistent curse counts and short duration and Zephras's older recast estimate. Talents and Umbral share log qckp28KxvbjN3FRr fight 66 and Naowh footage. Both repeat Blizzard for curse values.",

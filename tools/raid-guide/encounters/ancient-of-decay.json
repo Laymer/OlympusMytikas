@@ -6,7 +6,7 @@
   "raid": "hyjal-summit",
   "encounterID": 3344,
   "initials": "AD",
-  "npcs": [{"id": 250076, "name": "Ancient of Decay"}],
+  "npcs": [{"id": 250076, "name": "Ancient of Decay", "displayID": 137771}],
   "verified": "2026-12-23",
   "build": 71619,
   "summary": "Clear trash. Start by the east roots and rotate clockwise, leaving fungus behind.",
@@ -56,6 +56,9 @@
     "Marked for Detonation": "Omitted. No casts found by either post-hotfix guide."
   },
   "sources": {
+    "figures": {"url": "https://umbralmarket.com/forever/explore/hyjal-summit/bosses.data?v=1796866877", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Match the boss or individual figure by name. The figure number selects the model metadata."},
+    "figure137771": {"url": "https://umbralmarket.com/forever/explore/_m/v1796866877/meta/npc/137771.json", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Ancient of Decay. The _umbral record gives display 137771 on 1.60.1.71346."},
+    "display137771": {"url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=1.60.1.71619&filter%5BID%5D=137771", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "forever-db2", "locator": "CreatureDisplayInfo row 137771, model 188, extra 0. Confirms the display exists in build 71619."},
     "dbm": {
       "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/HyjalSummit/AncientofDecay.lua",
       "read": "2026-12-23", "updated": null, "kind": "combat observations", "independentGroup": "dbm",
@@ -118,6 +121,7 @@
     }
   },
   "evidence": {
+    "npcs.0.displayID": ["figures", "figure137771", "display137771"],
     "summary": ["talents", "room", "umbral"],
     "art": ["map", "room", "kill", "wowhead"],
     "encounterID": ["dbm"],
@@ -140,7 +144,7 @@
     "abilities.Marked for Detonation": ["talents", "umbral"]
   },
   "open": [
-    "No display ID confirmed in the Forever tooltip, Hyjal or Zephras NPC record. Use the NPC model or AD fallback.",
+    "Check portrait rendering in the live client.",
     "Blizzard halved mushroom spawns on December 16 and limited Spore Explosion damage to once per three seconds. DBM's six per second may predate tuning. Neither that count nor a new absolute rate is assumed. The December 10, 15 and 16 Mycosis reductions do not remove the need for precise dispels.",
     "Method gives a seven-second channel every 30–40 seconds. DBM reports eight seconds and roughly 51 seconds between starts. The December 19 kill and later guides support DBM. Use the cast itself and keep clear of mushrooms that burst after it ends.",
     "Method names two Mycosis targets, newer guides three. All carriers go out first. The exact source of Spore-Scarred differs between patch exposure and disease removal. Avoid all fungus and heal by stacks.",

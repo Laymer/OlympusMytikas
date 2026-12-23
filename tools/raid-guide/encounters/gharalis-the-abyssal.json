@@ -7,7 +7,7 @@
   "encounterID": 3345,
   "initials": "GA",
   "npcs": [
-    {"id": 250075, "name": "Gharalis the Abyssal"},
+    {"id": 250075, "name": "Gharalis the Abyssal", "displayID": 138177},
     {"id": 254472, "name": "Kathris"}
   ],
   "verified": "2026-12-23",
@@ -107,6 +107,9 @@
     "Piercing Wail": "Heal up before the ghost reaches 40%. The raid cannot heal during the stun."
   },
   "sources": {
+    "figures": {"url": "https://umbralmarket.com/forever/explore/hyjal-summit/bosses.data?v=1796866877", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Match the boss or individual figure by name. The figure number selects the model metadata."},
+    "figure138177": {"url": "https://umbralmarket.com/forever/explore/_m/v1796866877/meta/npc/138177.json", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Gharalis the Abyssal. The _umbral record gives display 138177 on 1.60.1.71346."},
+    "display138177": {"url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=1.60.1.71619&filter%5BID%5D=138177", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "forever-db2", "locator": "CreatureDisplayInfo row 138177, model 16715, extra 0. Confirms the display exists in build 71619."},
     "dbm": {
       "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/HyjalSummit/GharalistheAbyssal.lua",
       "read": "2026-12-23", "updated": null, "kind": "pull observations", "independentGroup": "dbm",
@@ -184,6 +187,7 @@
     }
   },
   "evidence": {
+    "npcs.0.displayID": ["figures", "figure138177", "display138177"],
     "encounterID": ["dbm", "adventure"],
     "npcs": ["dbm", "adventure", "body", "ghost"],
     "npcs.1": ["dbm", "ghost"],
@@ -213,6 +217,6 @@
     "Only the shared guide group gives the eight-yard spacing and explicitly describes the healer threat and bleeds in the ghost phase. The Wail tooltip confirms the stun duration.",
     "The disk has no fixed entrance visible in the reviewed footage. Stand spacing follows Method's overhead, with compass rotation unconfirmed. Facing, pool drops, washes and the body's resting point illustrate one pull. The center pickup is consistent.",
     "DBM describes killing the banshee to cause revival. Guides and the clear instead show a timed return with health carried forward. Use burst on the ghost to aim for one window. Umbral also offers burst on the revived body for slower groups.",
-    "The ghost is Kathris 254472. Kathris the Haunted 250077 belongs to encounter 3346. No verified display IDs in the Forever tooltips or Zephras records."
+    "Check portrait rendering in the live client. No verified display ID for Kathris. Use its model or initials. The ghost is Kathris 254472. Kathris the Haunted 250077 belongs to encounter 3346."
   ]
 }

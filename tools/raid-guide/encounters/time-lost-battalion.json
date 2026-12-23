@@ -7,8 +7,8 @@
   "encounterID": 3339,
   "initials": "TB",
   "npcs": [
-    {"id": 250081, "name": "Vaelorian"},
-    {"id": 250080, "name": "Basaltus"},
+    {"id": 250081, "name": "Vaelorian", "displayID": 136165},
+    {"id": 250080, "name": "Basaltus", "displayID": 136166},
     {"id": 261790, "name": "Astraea"}
   ],
   "verified": "2026-12-23",
@@ -131,6 +131,11 @@
     "Crush Armor": "Game data mention only, no verified raid response."
   },
   "sources": {
+    "figures": {"url": "https://umbralmarket.com/forever/explore/hyjal-summit/bosses.data?v=1796866877", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Match the boss or individual figure by name. The figure number selects the model metadata."},
+    "figure136165": {"url": "https://umbralmarket.com/forever/explore/_m/v1796866877/meta/npc/136165.json", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Vaelorian. The _umbral record gives display 136165 on 1.60.1.71346."},
+    "display136165": {"url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=1.60.1.71619&filter%5BID%5D=136165", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "forever-db2", "locator": "CreatureDisplayInfo row 136165, model 7369, extra 161562. Confirms the display exists in build 71619."},
+    "figure136166": {"url": "https://umbralmarket.com/forever/explore/_m/v1796866877/meta/npc/136166.json", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Basaltus. The _umbral record gives display 136166 on 1.60.1.71346."},
+    "display136166": {"url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=1.60.1.71619&filter%5BID%5D=136166", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "forever-db2", "locator": "CreatureDisplayInfo row 136166, model 205, extra 0. Confirms the display exists in build 71619."},
     "dbm": {"url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/HyjalSummit/TimeLostBattalion.lua", "read": "2026-12-23", "updated": null, "kind": "pull observations", "independentGroup": "dbm", "locator": "Encounter ID, Astraea comment, observed order, target loss at Boulder Toss, aura warnings"},
     "adventure": {"url": "https://github.com/fooxytv/AdventureGuideClassic/blob/50ecf9d7aa15c14d4a6ebca8a7c67fe21d571686/data/Raids/forever/Hyjal_Summit.lua", "read": "2026-12-23", "updated": null, "kind": "roster", "independentGroup": "adventure", "locator": "Time-Lost Battalion encounterID, NPC table empty"},
     "hotfix": {"url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281", "read": "2026-12-23", "updated": "2026-12-19", "kind": "official hotfixes", "independentGroup": "blizzard", "locator": "Through December 18, see Hyjal Summit entries on December 10 and 16"},
@@ -150,6 +155,8 @@
     "kill": {"url": "https://www.youtube.com/watch?v=L1VzfUB7zlY&t=328s", "read": "2026-12-23", "updated": "2026-12-19", "kind": "kill footage", "independentGroup": "kreizo", "locator": "5:29 entry, 6:09-6:19 late handoff, 6:29 Wave, 6:59-7:19 Dryad and Sapling, 7:29-7:49 shield, pool and return, 8:09-8:29 fire and Toss"}
   },
   "evidence": {
+    "npcs.0.displayID": ["figures", "figure136165", "display136165"],
+    "npcs.1.displayID": ["figures", "figure136166", "display136166"],
     "encounterID": ["dbm", "adventure"],
     "summary": ["method", "umbral", "kill", "tavern"],
     "art": ["map", "kill", "room"],
@@ -170,7 +177,7 @@
     "abilities.Slow Poison": ["dbm", "room", "umbral"]
   },
   "open": [
-    "No verified display IDs in Zephras or the three Forever NPC tooltips. Use NPC portraits or initials.",
+    "Check portrait rendering in the live client. No verified display ID for Astraea. Use its model or initials.",
     "Markers show the first pass at each handoff. MT and OT mean current boss tank and free tank, not fixed people. The path west of the statue and suggested pickup angles follow the Talents reconstruction. The satellite and Kreizo confirm the walled clearing, entry, ring road and statue, not precise pickup coordinates. The kill also uses the trees and the street for tanking. Fire, Toss and Bloom locations are examples, not fixed targets.",
     "Talents and Umbral share evidence including Savix footage. Count them together. Umbral's later analysis puts departure on a delay after 50%. Method and Talents say about 40%, MMONerds says 35%, and Kreizo shows Vaelorian at 27% at 6:19. Stay on the outgoing target while active. On the second pass Method and Talents expect arrivals at 10%, Umbral after death. Use actual entries, never wait on a percentage for taunts.",
     "December 16 hotfix supersedes Method's four Kindling targets and the early lethal Toss advice. Five need dispels. Ten yards is a spacing buffer after the Chaotic Attack radius reduction. Method and Talents allow a Brand swap, Umbral and Tavern also support walking with the boss.",

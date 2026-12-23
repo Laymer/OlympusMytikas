@@ -6,7 +6,7 @@
   "raid": "hyjal-summit",
   "encounterID": 3337,
   "initials": "BA",
-  "npcs": [{"id": 249790, "name": "Bandalar, Summit Guardian"}],
+  "npcs": [{"id": 249790, "name": "Bandalar, Summit Guardian", "displayID": 136071}],
   "verified": "2026-12-23",
   "build": 71619,
   "summary": "Only the MT stands in front. Kill Treants, clear roots and split the three Wrath marks.",
@@ -59,6 +59,9 @@
     "Savage Guidance and Lunar Guidance": "Omitted. Neither guide gives the raid an active response to these druid buffs."
   },
   "sources": {
+    "figures": {"url": "https://umbralmarket.com/forever/explore/hyjal-summit/bosses.data?v=1796866877", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Match the boss or individual figure by name. The figure number selects the model metadata."},
+    "figure136071": {"url": "https://umbralmarket.com/forever/explore/_m/v1796866877/meta/npc/136071.json", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "umbral-models", "locator": "Bandalar, Summit Guardian. The _umbral record gives display 136071 on 1.60.1.71346."},
+    "display136071": {"url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=1.60.1.71619&filter%5BID%5D=136071", "read": "2026-12-23", "updated": null, "kind": "model data", "independentGroup": "forever-db2", "locator": "CreatureDisplayInfo row 136071, model 16331, extra 0. Confirms the display exists in build 71619."},
     "dbm": {
       "url": "https://github.com/DeadlyBossMods/DBM-Vanilla/blob/5e90d33f18373f47f6287e4ee56c883d9eef2bb5/DBM-Raids-Forever/HyjalSummit/Bandalar.lua",
       "read": "2026-12-23", "updated": null, "kind": "pull observations", "independentGroup": "dbm",
@@ -121,6 +124,7 @@
     }
   },
   "evidence": {
+    "npcs.0.displayID": ["figures", "figure136071", "display136071"],
     "summary": ["dbm", "umbral", "nerds"],
     "art": ["map", "kill", "room"],
     "encounterID": ["dbm"],
@@ -137,7 +141,7 @@
     "abilities.Savage Guidance and Lunar Guidance": ["talents", "umbral"]
   },
   "open": [
-    "Hyjal links the right creature to a matching portrait numbered 136071, but does not identify it as a client display ID. Verify in Forever before replacing the NPC model fallback.",
+    "Check portrait rendering in the live client.",
     "Talents specifies east, Umbral the far edge and MMONerds the top of the room. East is the far side from the western stairs. The cone angle and three clear rim spots illustrate the strategy, not measured boundaries or fixed targets.",
     "Only Umbral specifies how far the marked MT backs away. The 8 yards are from the boss. Everyone still needs to keep at least 10 yards from each marked player.",
     "MMONerds estimates five seconds for Wrath. Wowhead shows 5.2 seconds in spell text and six on the aura. DBM and both later guides report six. Move immediately and return on detonation.",
